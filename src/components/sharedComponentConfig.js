@@ -61,7 +61,7 @@ export const appTextConfig = {
     zh: {
         preferences: '語言與外觀設定',
         companyTabs: '巴士公司',
-        companyNames: { kmb: '九巴', ctb: '城巴' },
+        companyNames: { kmb: '九巴', ctb: '城巴 (Beta)' },
         ctbMainMonitor: '城巴主螢幕（暫未提供）',
         ctbAuxMonitor: '城巴輔螢幕（暫未提供）',
         appSubtitle: '動態乘客資訊顯示屏模擬器',
@@ -117,7 +117,7 @@ export const appTextConfig = {
     en: {
         preferences: 'Language and appearance',
         companyTabs: 'Bus company',
-        companyNames: { kmb: 'KMB', ctb: 'CTB' },
+        companyNames: { kmb: 'KMB', ctb: 'CTB (Beta)' },
         ctbMainMonitor: 'CTB main monitor (not implemented yet)',
         ctbAuxMonitor: 'CTB auxiliary monitor (not implemented yet)',
         appSubtitle: 'Passenger information simulator',

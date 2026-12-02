@@ -3,9 +3,9 @@
 @theme {
     --animate-bullet-pulse: bulletPulse 1.25s step-start infinite;
     --animate-heading-fade-in: headingFadeIn 0.45s ease-in-out;
-    --animate-compact-arrow-first: compactArrowFirst 3s step-end infinite;
-    --animate-compact-arrow-second: compactArrowSecond 3s step-end infinite;
-    --animate-compact-arrow-third: compactArrowThird 3s step-end infinite;
+    --animate-compact-arrow-first: compactArrowFirst 3s linear infinite;
+    --animate-compact-arrow-second: compactArrowSecond 3s linear infinite;
+    --animate-compact-arrow-third: compactArrowThird 3s linear infinite;
 
     @keyframes headingFadeIn {
         from { opacity: 0; }

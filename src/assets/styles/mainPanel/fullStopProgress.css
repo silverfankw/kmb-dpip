@@ -3,6 +3,11 @@
     height: 100%;
 }
 
+.stop-progress-display--short {
+    display: flex;
+    justify-content: center;
+}
+
 .stop-progress-row {
     --stop-line-size: 1.8cqw;
     --stop-line-position: 85%;
@@ -28,6 +33,17 @@
     flex: 1 1 0;
     min-width: 0;
     height: 100%;
+}
+
+.stop-progress-display--short .stop-progress-row {
+    width: auto;
+    max-width: 94%;
+}
+
+.stop-progress-display--short .stop-progress {
+    flex: 0 1 8cqw;
+    width: 8cqw;
+    max-width: 8cqw;
 }
 
 .stop-progress__line {
@@ -135,7 +151,7 @@
 }
 
 .stop-progress__marker--current {
-    animation: stop-progress-pulse 1.25s step-start infinite;
+    animation: stop-progress-pulse 1.25s linear infinite;
 }
 
 .stop-progress__marker-border {
@@ -203,6 +219,12 @@
     --stop-line-position: 88%;
 }
 
+.main-display-panel--wide .stop-progress-display--short .stop-progress {
+    flex: 0 1 5cqw;
+    width: 5cqw;
+    max-width: 5cqw;
+}
+
 .stop-progress--wide .stop-name {
     font-size: 1.045cqw;
 }
@@ -243,10 +265,10 @@
 }
 
 @keyframes stop-progress-pulse {
-    0%, 100% {
+    0%, 49.999%, 100% {
         transform: scale(1.25);
     }
-    50% {
+    50%, 99.999% {
         transform: scale(1.55);
     }
 }

@@ -1,5 +1,5 @@
 import '@styles/mainPanel/mainDisplayPanel.css'
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { shallowEqual, useSelector } from "react-redux"
 
 import { LoadingSpinner } from '@components'
@@ -20,6 +20,7 @@ import {
 const EMPTY_STOPS = []
 
 export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, screenTarget, isWide = false }) {
+    const progressDisplayRef = useRef(null)
     const { routeDetail, currentStopIndex, isLoading } = useSelector(state => ({
         routeDetail: state.routeSelection.routeDetail,
         currentStopIndex: state.routeSelection.currentStopIndex,
@@ -78,11 +79,69 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
         () => stops.slice(windowStart, windowEnd),
         [stops, windowStart, windowEnd]
     )
+    const isShortFullStopRoute = stopCount > 0 && stopCount <= 10
     const isDenseFullStopPage = visibleStops.length > 36
     const progressRowWidthRatio = windowStart > 0
         ? (visibleStops.length + leadingCount + trailingCount) /
             (isWide ? WIDE_STOP_PROGRESS_WINDOW_SIZE : STOP_PROGRESS_WINDOW_SIZE)
         : 1
+
+    useLayoutEffect(() => {
+        const display = progressDisplayRef.current
+        if (isLoading || activeDisplayStage !== 1 || !display) return
+
+        const fitEnglishStopNames = () => {
+            const bounds = display.getBoundingClientRect()
+            if (!bounds.width || !bounds.height) return
+
+            const texts = Array.from(display.querySelectorAll('.stop-name--english'))
+            for (const text of texts) {
+                if (text.style.getPropertyValue('--stop-name-en-fit') !== '1') {
+                    text.style.setProperty('--stop-name-en-fit', '1')
+                }
+            }
+
+            const measurements = texts.map(text => {
+                const marker = text.parentElement.getBoundingClientRect()
+                const [originX, originY] = window.getComputedStyle(text).transformOrigin.split(' ').map(parseFloat)
+                const x = marker.left + text.offsetLeft + originX
+                const y = marker.top + text.offsetTop + originY
+                const name = text.getBoundingClientRect()
+                const scale = Math.max(0, Math.min(
+                    1,
+                    name.top < bounds.top + 2 ? (y - bounds.top - 2) / (y - name.top) : 1,
+                    name.right > bounds.right - 2 ? (bounds.right - x - 2) / (name.right - x) : 1
+                ))
+                return { text, value: String(scale) }
+            })
+
+            for (const { text, value } of measurements) {
+                if (text.style.getPropertyValue('--stop-name-en-fit') !== value) {
+                    text.style.setProperty('--stop-name-en-fit', value)
+                }
+            }
+        }
+
+        let disposed = false
+        let pendingFrame = null
+        const scheduleFit = () => {
+            if (disposed || pendingFrame !== null) return
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null
+                if (!disposed) fitEnglishStopNames()
+            })
+        }
+
+        fitEnglishStopNames()
+        const observer = new ResizeObserver(scheduleFit)
+        observer.observe(display)
+        document.fonts.ready.then(scheduleFit)
+        return () => {
+            disposed = true
+            observer.disconnect()
+            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
+        }
+    }, [isLoading, activeDisplayStage, routeKey, windowStart, windowEnd, isWide, isShortFullStopRoute, isDenseFullStopPage])
 
     const panelClassName = [
         "main-display-panel",
@@ -120,7 +179,10 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
                                 isWide={isWide}
                             />
                         ) : (
-                            <div className={`stop-progress-display${isDenseFullStopPage ? " stop-progress-display--dense" : ""}`}>
+                            <div
+                                ref={progressDisplayRef}
+                                className={`stop-progress-display${isShortFullStopRoute ? " stop-progress-display--short" : ""}${isDenseFullStopPage ? " stop-progress-display--dense" : ""}`}
+                            >
                                 <div
                                     className="stop-progress-row"
                                     style={{ '--stop-progress-width-ratio': progressRowWidthRatio }}

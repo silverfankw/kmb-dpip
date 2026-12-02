@@ -37,7 +37,6 @@
     mask-composite: exclude;
     opacity: 0;
     pointer-events: none;
-    animation: route-query-border-shimmer 6s linear infinite paused;
     transition: opacity 0.2s ease;
 }
 
@@ -50,7 +49,7 @@
 
 .route-query :is(.routeInputSelect__control:not(.routeInputSelect__control--is-disabled), .route-query__mobile-trigger:enabled):focus-within::after {
     opacity: 1;
-    animation-play-state: running;
+    animation: route-query-border-shimmer 6s linear infinite;
 }
 
 @media (hover: hover) {
@@ -63,7 +62,7 @@
 
     .route-query :is(.routeInputSelect__control:not(.routeInputSelect__control--is-disabled), .route-query__mobile-trigger:enabled):hover::after {
         opacity: 1;
-        animation-play-state: running;
+        animation: route-query-border-shimmer 6s linear infinite;
     }
 }
 

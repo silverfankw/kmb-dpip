@@ -6,28 +6,32 @@ export const useKeyboardNavigation = ({
     onHome,
     onEnd,
     isUserSelectedRoute = true,
-    debounceMs = 50,
+    debounceMs = 30,
     isDisabled = false,
 }) => {
 
     const debounceRef = useRef(null)
 
+    const callbacksRef = useRef({ onPrev, onNext, onHome, onEnd, isDisabled })
+    callbacksRef.current = { onPrev, onNext, onHome, onEnd, isDisabled }
+
     const handleKeyboardControl = useCallback(
         (key) => {
-            if (debounceRef.current || isDisabled) return
+            const { onPrev: prev, onNext: next, onHome: home, onEnd: end, isDisabled: disabled } = callbacksRef.current
+            if (debounceRef.current || disabled) return
 
             switch (key) {
                 case "ArrowLeft":
-                    onPrev?.()
+                    prev?.()
                     break
                 case "ArrowRight":
-                    onNext?.()
+                    next?.()
                     break
                 case "Home":
-                    onHome?.()
+                    home?.()
                     break
                 case "End":
-                    onEnd?.()
+                    end?.()
                     break
                 default:
                     return
@@ -37,7 +41,7 @@ export const useKeyboardNavigation = ({
                 debounceRef.current = null
             }, debounceMs)
         },
-        [onPrev, onNext, onHome, onEnd, debounceMs, isDisabled]
+        [debounceMs]
     )
 
     useEffect(() => {

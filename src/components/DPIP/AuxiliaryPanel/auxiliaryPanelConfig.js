@@ -32,7 +32,10 @@ export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
     return { fontSize: `${fontSize}cqw` }
 }
 
-export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false) => {
+export const hasMaximumCurrentChineseFont = (stopName = "") =>
+    stringWidth(stopName) <= CURRENT_STOP_FONT_CONFIG.zh.shrinkThreshold
+
+export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, compactWrapped = false) => {
     if (!stopName) return {}
 
     const visualLength = stringWidth(stopName)
@@ -46,7 +49,8 @@ export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false) =
             config.minSingleLine,
             config.singleLine
         )
-        return { fontSize: `${willWrap ? config.wrapped : singleLineSize}cqw` }
+        const wrappedSize = compactWrapped ? config.wrapped - 0.15 : config.wrapped
+        return { fontSize: `${willWrap ? wrappedSize : singleLineSize}cqw` }
     }
 
     return { fontSize: getCurrentStopFontSize(visualLength, config) }

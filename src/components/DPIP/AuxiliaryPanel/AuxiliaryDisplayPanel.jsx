@@ -15,12 +15,12 @@ const styles = {
         "select-none",
         "grid",
         "grid-cols-[10fr_90fr]",
-        "grid-rows-[3.125fr_0.0125fr_1.75fr_0.0125fr_1.75fr]",
+        "grid-rows-[minmax(0,3.125fr)_0.025fr_minmax(0,1.75fr)_0.0125fr_minmax(0,1.75fr)]",
     ].join(" "),
 
-    arrowContainer: "@container text-center bg-[#EE0000]",
+    arrowContainer: "@container min-h-0 text-center bg-[#EE0000]",
     arrowIcon: "justify-center",
-    currentStopContainer: "flex flex-col bg-white text-black"
+    currentStopContainer: "min-h-0 flex flex-col bg-white text-black"
 }
 
 export const AuxiliaryDisplayPanel = memo(function AuxiliaryDisplayPanel({ monitorStyle, screenTarget }) {

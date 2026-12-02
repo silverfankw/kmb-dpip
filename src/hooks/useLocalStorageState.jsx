@@ -9,11 +9,13 @@ export const useLocalStorageState = () => {
     const pendingDataRef = useRef(null)
     const timeoutRef = useRef(null)
 
-    const saveToLocalStorageNow = useCallback((data) => {
+    const saveToLocalStorageNow = useCallback((data, syncState = false) => {
         try {
             localStorage.setItem(USER_SELECTION_KEY, JSON.stringify(data))
-            setStoredData(data)
-            setHasStoredData(true)
+            if (syncState) {
+                setStoredData(data)
+                setHasStoredData(true)
+            }
         } catch (error) {
             console.error('Error saving to localStorage:', error)
         }

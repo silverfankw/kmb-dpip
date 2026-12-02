@@ -109,11 +109,10 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
     useEffect(() => {
         if (Notice) return
 
-        // One observer handles both resize fitting and language visibility changes.
+        // Observe the container for resize fitting; language changes are handled by useLayoutEffect.
         const observer = new ResizeObserver(fitNames)
-        for (const element of [containerRef.current, zhRef.current, enRef.current]) {
-            if (element) observer.observe(element)
-        }
+        if (containerRef.current) observer.observe(containerRef.current)
+        document.fonts.ready.then(fitNames)
         return () => observer.disconnect()
     }, [fitNames, Notice])
 

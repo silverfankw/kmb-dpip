@@ -4,7 +4,6 @@ import {
     changeBoundThunk,
     selectIsPrevStopAvailable,
     selectIsNextStopAvailable,
-    selectNavigationState,
     selectIsBoundSwitchable,
     toPrevStop,
     toNextStop,
@@ -19,7 +18,8 @@ import { getControlPanelText } from './controlPanelConfig'
 
 export const NavButtonGroup = ({ navigation, compact = false }) => {
     const dispatch = useDispatch()
-    const { currentStopIndex, isUserSelectedRoute } = useSelector(selectNavigationState)
+    const isFirstStop = useSelector(state => state.routeSelection.currentStopIndex === 0)
+    const isUserSelectedRoute = useSelector(state => state.routeSelection.isUserSelectedRoute)
     const isPrevStopAvailable = useSelector(selectIsPrevStopAvailable)
     const isNextStopAvailable = useSelector(selectIsNextStopAvailable)
     const isBoundSwitchable = useSelector(selectIsBoundSwitchable)
@@ -64,7 +64,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
             {!compact && <ControlButton
                 icon={<RestartAltIcon />}
                 accessibleLabel={appText.resetToFirstStop}
-                disabled={navigation ? !navigation.canReset : !isUserSelectedRoute || currentStopIndex === 0}
+                disabled={navigation ? !navigation.canReset : !isUserSelectedRoute || isFirstStop}
                 shortcut="Home"
                 shortcutLabel="Home"
                 onClick={navigation?.onReset ?? (() => dispatch(resetToFirstStop()))}

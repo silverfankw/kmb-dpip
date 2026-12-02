@@ -216,10 +216,12 @@
         box-shadow: inset 0 0 0 3px var(--control-primary-text);
         opacity: 0;
         pointer-events: none;
+        will-change: opacity;
         animation: next-stop-glow 2.8s ease-in-out infinite;
     }
 
     .control-button[data-emphasis="next"]:not(:disabled) .control-button__icon {
+        will-change: transform;
         animation: next-stop-nudge 2.8s ease-in-out infinite;
     }
 

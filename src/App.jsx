@@ -183,7 +183,10 @@ const App = () => {
 		}
 	}, [hasStoredData, routes, handleRestoreSelection, isUserSelectedRoute])
 
+	const storedSelectionRef = useRef({ isUserSelectedRoute, routeDetail, currentStopIndex })
+
 	useEffect(() => {
+		storedSelectionRef.current = { isUserSelectedRoute, routeDetail, currentStopIndex }
 		if (isUserSelectedRoute && routeDetail && Object.keys(routeDetail).length > 0) {
 			const dataToStore = buildStoredSelection(routeDetail, currentStopIndex, true)
 
@@ -195,8 +198,9 @@ const App = () => {
 
 	useEffect(() => {
 		const handleBeforeUnload = () => {
-			if (isUserSelectedRoute && routeDetail && Object.keys(routeDetail).length > 0) {
-				const dataToStore = buildStoredSelection(routeDetail, currentStopIndex)
+			const { isUserSelectedRoute: hasRoute, routeDetail: detail, currentStopIndex: stopIdx } = storedSelectionRef.current
+			if (hasRoute && detail && Object.keys(detail).length > 0) {
+				const dataToStore = buildStoredSelection(detail, stopIdx)
 
 				if (dataToStore) {
 					saveToLocalStorageNow(dataToStore)
@@ -206,7 +210,7 @@ const App = () => {
 
 		window.addEventListener('beforeunload', handleBeforeUnload)
 		return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-	}, [isUserSelectedRoute, routeDetail, currentStopIndex, saveToLocalStorageNow])
+	}, [saveToLocalStorageNow])
 
 
 	// Ref used for full screen function
@@ -223,7 +227,7 @@ const App = () => {
 		onEnd: isKmb ? (isBoundSwitchable ? () => dispatch(changeBoundThunk()) : undefined)
 			: (ctbNavigation.canSwitchDirection ? ctbNavigation.onSwitchDirection : undefined),
 		isUserSelectedRoute: isKmb ? isUserSelectedRoute : Boolean(ctbRoute?.stops.length),
-		debounceMs: 100,
+		debounceMs: 30,
 		isDisabled: false,
 	})
 

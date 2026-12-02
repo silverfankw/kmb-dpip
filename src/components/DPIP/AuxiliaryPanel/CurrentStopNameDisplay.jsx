@@ -1,5 +1,9 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { getCurrentStopEnglishMeasurementStyle, getStopNameStyle } from './auxiliaryPanelConfig'
+import {
+    getCurrentStopEnglishMeasurementStyle,
+    getStopNameStyle,
+    hasMaximumCurrentChineseFont,
+} from './auxiliaryPanelConfig'
 import '@styles/auxiliaryPanel/currentStopName.css'
 
 export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ stopZh = "", stopEn = "" }) {
@@ -8,7 +12,10 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
     const [willWrap, setWillWrap] = useState(false)
     const zhStyle = useMemo(() => getStopNameStyle(stopZh, "zh"), [stopZh])
     const enMeasurementStyle = useMemo(() => getCurrentStopEnglishMeasurementStyle(stopEn), [stopEn])
-    const enStyle = useMemo(() => getStopNameStyle(stopEn, "en", willWrap), [stopEn, willWrap])
+    const enStyle = useMemo(
+        () => getStopNameStyle(stopEn, "en", willWrap, hasMaximumCurrentChineseFont(stopZh)),
+        [stopEn, stopZh, willWrap]
+    )
 
     useLayoutEffect(() => {
         const wrapper = enWrapperRef.current

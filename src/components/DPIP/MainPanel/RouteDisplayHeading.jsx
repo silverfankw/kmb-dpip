@@ -9,8 +9,10 @@ import {
 } from './mainPanelConfig'
 
 const STAGE_ZERO_DEST_EN_MIN_FONT_SCALE = 0.95
+const STAGE_ZERO_DEST_MAX_SCALE_X = 1.08
 const MOBILE_DESTINATION_ZH_FONT_SCALE = 0.66
 const MOBILE_DESTINATION_EN_FONT_SCALE = 1
+const MOBILE_FIRST_STOP_DESTINATION_EN_FONT_SCALE = 0.94
 
 export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageChange, isWide = false }) {
 
@@ -90,19 +92,22 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                     }
                 }).filter(Boolean)
                 let destinationWidth
-                let justify
                 if (destination) {
+                    const boardStyle = window.getComputedStyle(element)
+                    const boardContentWidth = Math.max(0, element.clientWidth -
+                        parseFloat(boardStyle.paddingLeft) - parseFloat(boardStyle.paddingRight))
+                    const columnGap = parseFloat(boardStyle.columnGap) || 0
+                    const fixedColumnsWidth = Array.from(element.children)
+                        .filter(child => child !== destination)
+                        .reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
+                    const maxWidth = Math.max(0, boardContentWidth - fixedColumnsWidth - columnGap * 3)
                     const { paddingLeft, paddingRight } = window.getComputedStyle(destination)
                     const padding = parseFloat(paddingLeft) + parseFloat(paddingRight)
-                    const maxWidth = container.clientWidth * parseFloat(
-                        window.getComputedStyle(element).getPropertyValue('--stage-zero-destination-max-width')
-                    ) / 100
                     const textWidth = Math.max(0,
                         ...measurements.filter(item => item.isDestination).map(item => item.textWidth)
                     )
-                    const width = Math.min(maxWidth, textWidth + padding)
+                    const width = Math.min(maxWidth, textWidth * STAGE_ZERO_DEST_MAX_SCALE_X + padding)
                     destinationWidth = `${width}px`
-                    justify = width < maxWidth ? 'center' : 'start'
                     for (const item of measurements) {
                         if (item.isDestination) item.availableWidth = Math.max(0, width - padding)
                     }
@@ -128,15 +133,13 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                 if (destinationWidth && element.style.getPropertyValue('--stage-zero-destination-width') !== destinationWidth) {
                     element.style.setProperty('--stage-zero-destination-width', destinationWidth)
                 }
-                if (justify && element.style.getPropertyValue('--stage-zero-justify') !== justify) {
-                    element.style.setProperty('--stage-zero-justify', justify)
-                }
-                for (const { text, textWidth, availableWidth, isEnglish } of measurements) {
+                for (const { text, textWidth, availableWidth, isDestination, isEnglish } of measurements) {
                     if (!textWidth || !availableWidth) continue
                     const fitScale = availableWidth / textWidth
+                    const maxScaleX = isDestination && !isWide ? STAGE_ZERO_DEST_MAX_SCALE_X : 1
                     const fontScale = isEnglish && fitScale < STAGE_ZERO_DEST_EN_MIN_FONT_SCALE
                         ? STAGE_ZERO_DEST_EN_MIN_FONT_SCALE : 1
-                    const transform = `scale(${fontScale}) scaleX(${Math.min(fitScale, 1) / fontScale})`
+                    const transform = `scale(${fontScale}) scaleX(${Math.min(fitScale, maxScaleX) / fontScale})`
                     if (text.style.transform !== transform) text.style.transform = transform
                 }
                 if (chineseOffset && element.style.getPropertyValue('--wide-destination-zh-offset') !== chineseOffset) {
@@ -176,7 +179,8 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                     }
                 }
                 const fontScale = stage === 1
-                    ? MOBILE_DESTINATION_ZH_FONT_SCALE : MOBILE_DESTINATION_EN_FONT_SCALE
+                    ? MOBILE_DESTINATION_ZH_FONT_SCALE
+                    : isFirstStop ? MOBILE_FIRST_STOP_DESTINATION_EN_FONT_SCALE : MOBILE_DESTINATION_EN_FONT_SCALE
                 inlineDestination.style.fontSize = `${Math.floor(minSize * fontScale * 10) / 10}px`
                 const textHeight = inlineDestination.getBoundingClientRect().height
                 const scaleY = textHeight > 0
