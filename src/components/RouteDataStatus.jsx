@@ -1,4 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux'
+import { Button, Text } from '@radix-ui/themes'
 import { getRoutesThunk } from '@store/routeSlice'
 import { getAppTextConfig } from './sharedComponentConfig'
 import '@styles/routeSearch/routeDataStatus.css'
@@ -21,7 +22,7 @@ export const RouteDataStatus = () => {
 
     return (
         <div className="route-data-status">
-            <div role="status">
+            <Text as="div" size="2" color="gray" role="status">
                 <span>{error ? text.routeDataUnavailable
                     : dataStatus.source === 'snapshot' ? text.routeDataSnapshot
                         : dataStatus.source === 'cache' ? text.routeDataCached : text.routeDataOnline}</span>
@@ -31,10 +32,17 @@ export const RouteDataStatus = () => {
                 {dataStatus?.refreshing && <span> · {text.routeDataRefreshing}</span>}
                 {dataStatus?.refreshError && <span> · {text.routeDataRefreshFailed}</span>}
                 {dataStatus?.cacheWarning && <span> · {text.routeDataCacheFailed}</span>}
-            </div>
-            <button type="button" disabled={isLoading || dataStatus?.refreshing} onClick={retry}>
+            </Text>
+            <Button
+                type="button"
+                variant="outline"
+                color="gray"
+                size="2"
+                disabled={isLoading || dataStatus?.refreshing}
+                onClick={retry}
+            >
                 {text.routeDataRetry}
-            </button>
+            </Button>
         </div>
     )
 }

@@ -2,6 +2,7 @@ export * from './DPIP'
 
 export { Background } from "./Background"
 export { AppToolbar } from './AppToolbar'
+export { CustomRoutePage } from './CustomRoutePage'
 export { Button } from './Button'
 export { ErrorMessage } from './ErrorMessage'
 export { Footer } from './Footer'

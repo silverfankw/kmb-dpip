@@ -39,6 +39,10 @@
     padding-inline: max(12px, 1cqw);
 }
 
+.route-heading-board:not(.route-heading-board--wide) .route-heading-board__destination {
+    padding-right: 0.1cqw;
+}
+
 .route-heading-board:not(.route-heading-board--wide) .route-heading-board__destination-zh {
     font-size: 44cqh;
     line-height: 0.9;
@@ -165,6 +169,7 @@
 
 .route-heading-inline--first-stop .route-heading-inline__label {
     font-size: 3.5cqw;
+    font-weight: 500;
 }
 
 .route-heading-inline__number {
@@ -173,6 +178,7 @@
     margin-inline: 0.25rem;
     width: max-content;
     font-size: 6.5cqw;
+    font-weight: 500;
     text-align: center;
     scale: 1 1.1;
 }
@@ -201,6 +207,7 @@
 
 .route-heading-inline__destination {
     font-size: 5.2cqw;
+    font-weight: 500;
     white-space: nowrap;
 }
 
@@ -219,7 +226,7 @@
 }
 
 .route-heading-inline--english .route-heading-inline__destination {
-    font-size: 4.5cqw;
+    font-size: 5cqw;
     transform: scaleY(1.2);
 }
 

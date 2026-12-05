@@ -1,16 +1,9 @@
 .route-query {
-    --route-query-muted: #94a3b8;
-    --route-query-accent: #7dd3fc;
-    --route-query-hover: rgba(148, 163, 184, 0.12);
-    --route-query-shimmer: #38bdf8;
+    --route-query-muted: var(--gray-11);
+    --route-query-accent: var(--accent-11);
+    --route-query-hover: var(--gray-a3);
+    --route-query-shimmer: var(--accent-9);
     min-width: 0;
-}
-
-.route-query[data-theme="light"] {
-    --route-query-muted: #64748b;
-    --route-query-accent: #0369a1;
-    --route-query-hover: #e2e8f0;
-    --route-query-shimmer: #0284c7;
 }
 
 .route-query :is(.routeInputSelect__control, .route-query__mobile-trigger) {
@@ -146,31 +139,12 @@
 }
 
 .route-query__clear {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--route-query-muted);
+    width: 36px;
+    height: 36px;
+    margin: 0 2px;
     cursor: pointer;
     touch-action: manipulation;
-}
-
-.route-query__clear:focus-visible {
-    outline: 2px solid var(--route-query-accent);
-    outline-offset: -3px;
-}
-
-@media (hover: hover) {
-    .route-query__clear:hover {
-        background: var(--route-query-hover);
-        color: var(--route-query-accent);
-    }
 }
 
 .routeInputSelect__input {

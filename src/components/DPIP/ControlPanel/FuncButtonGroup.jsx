@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
+import { Text } from '@radix-ui/themes'
+import { IdCard, Maximize, Ratio } from 'lucide-react'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { setCustomizeDriverInfoToggle } from '@store/userPreferenceSlice'
-import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined'
-import FullscreenIcon from '@mui/icons-material/Fullscreen'
-import AspectRatioIcon from '@mui/icons-material/AspectRatio'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 import { useWindowSize } from '@hooks'
@@ -18,7 +17,7 @@ export const MonitorModeButton = ({ isMainMonitorWide, onToggleMainMonitorStyle 
     return (
         <ControlButton
             tone="display"
-            icon={<AspectRatioIcon />}
+            icon={<Ratio size={20} />}
             label={isDesktop
                 ? isMainMonitorWide ? text.normal : text.wide
                 : isMainMonitorWide ? text.returnToNormal : text.tryWide}
@@ -72,7 +71,7 @@ export const FuncButtonGroup = ({
                 )}
                 <ControlButton
                     tile
-                    icon={<FullscreenIcon />}
+                    icon={<Maximize size={18} />}
                     label={isDesktop ? text.mainScreenShort : text.mainScreen}
                     supportingText={!isDesktop && isMainMonitorWide ? text.fullscreenWideDisabled : undefined}
                     accessibleLabel={isMainMonitorWide ? `${appText.fullscreenMain} · ${text.fullscreenWideDisabled}` : appText.fullscreenMain}
@@ -82,7 +81,7 @@ export const FuncButtonGroup = ({
                 />
                 {includeAuxiliary && <ControlButton
                     tile
-                    icon={<FullscreenIcon />}
+                    icon={<Maximize size={18} />}
                     label={isDesktop ? text.auxiliaryScreenShort : text.auxiliaryScreen}
                     accessibleLabel={appText.fullscreenSec}
                     tooltip={fullscreenDisabled ? fullscreenDisabledReason : appText.fullscreenSec}
@@ -91,7 +90,7 @@ export const FuncButtonGroup = ({
                 />}
                 <ControlButton
                     tile
-                    icon={<BadgeOutlinedIcon />}
+                    icon={<IdCard size={18} />}
                     label={text.driver}
                     accessibleLabel={appText.customizeDriverInfo}
                     tooltip={appText.driverInfoTooltip}
@@ -101,7 +100,7 @@ export const FuncButtonGroup = ({
                     onClick={() => dispatch(setCustomizeDriverInfoToggle(!customizeDriverInfoToggle))}
                 />
             </div>
-            {fullscreenFailed && <p className="control-panel__error" role="alert">{text.fullscreenError}</p>}
+            {fullscreenFailed && <Text as="p" size="1" color="red" className="control-panel__error" role="alert">{text.fullscreenError}</Text>}
         </>
     )
 }

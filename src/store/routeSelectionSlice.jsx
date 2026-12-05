@@ -90,13 +90,17 @@ export const selectRouteThunk = createAsyncThunk(
 
             dispatch(setRouteHasTwoBound(hasOppositeBound(routes, selectedRoute)))
 
-            if (requestedRouteKey === currentRouteKey && currentSelection.routeDetail?.stops?.length > 0) {
+            if (
+                !selectedRoute.isCustom &&
+                requestedRouteKey === currentRouteKey &&
+                currentSelection.routeDetail?.stops?.length > 0
+            ) {
                 dispatch(setCurrentStopIndex(0))
                 dispatch(setIsUserSelectedRoute(true))
                 return selectedRoute
             }
 
-            const { route, bound, service_type, orig_tc, orig_en, dest_tc, dest_en, specialRemark } = selectedRoute
+            const { route, bound, service_type, orig_tc, orig_en, dest_tc, dest_en, specialRemark, isCustom, customId } = selectedRoute
 
             dispatch(setCurrentStopIndex(0))
             dispatch(setRouteDetail({
@@ -112,6 +116,7 @@ export const selectRouteThunk = createAsyncThunk(
                 dest_en,
                 service_type,
                 specialRemark: specialRemark ?? "",
+                ...(isCustom && { isCustom: true, customId }),
             }))
             dispatch(setIsUserSelectedRoute(true))
             return selectedRoute

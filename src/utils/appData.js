@@ -15,6 +15,7 @@ export const buildStoredSelection = (routeDetail, currentStopIndex, includeTimes
         dest_tc: routeDetail.dest_tc,
         dest_en: routeDetail.dest_en,
         specialRemark: routeDetail.specialRemark,
+        ...(routeDetail.isCustom && { isCustom: true, customId: routeDetail.customId }),
         currentStopIndex,
     }
 

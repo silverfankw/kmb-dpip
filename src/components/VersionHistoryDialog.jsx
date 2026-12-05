@@ -1,77 +1,63 @@
-import { Dialog, DialogContent, DialogActions, Button, Typography, List, ListItem, ListItemText, Divider } from '@mui/material'
-import StarIcon from '@mui/icons-material/Star'
+import { Button, Dialog, Flex, ScrollArea, Separator, Text } from '@radix-ui/themes'
+import { Star } from 'lucide-react'
 import { useSelector } from 'react-redux'
 
 import { getVersionHistoryDialogConfig } from './sharedComponentConfig'
 import { versionHistory as defaultVersionHistory } from '@utils/versionHistory'
+
+const isBigVersion = (ver) => /^(\d+)\.(0|1)$/.test(ver)
 
 export const VersionHistoryDialog = ({ open, onConfirm, versionHistory = defaultVersionHistory }) => {
     const language = useSelector(state => state.userPreference.language)
     const config = getVersionHistoryDialogConfig(language)
 
     return (
-        <Dialog
-            sx={{ backdropFilter: 'blur(5px) sepia(5%)' }}
+        <Dialog.Root
             open={open}
-            onClose={onConfirm}
-            PaperProps={{
-                sx: {
-                    bgcolor: '#0b1220',
-                    color: '#ffffff',
-                    minWidth: 280,
-                    width: { xs: '92vw', sm: '80vw', md: '60vw' },
-                    maxWidth: '960px',
-                    border: '1px solid rgba(255,255,255,0.4)',
-                    borderRadius: 4,
-                },
+            onOpenChange={nextOpen => {
+                if (!nextOpen) onConfirm?.()
             }}
         >
-            <DialogContent sx={{ maxHeight: { xs: '80vh', sm: '60vh', md: '50vh' }, overflowY: 'auto', pb: 2 }}>
-                <Typography variant="h6" gutterBottom sx={{ color: 'inherit' }}>
-                    {config.title}
-                </Typography>
-                <hr />
-                {versionHistory.length > 0 ? (
-                    <List disablePadding>
-                        {versionHistory.map((entry, index) => (
-                            <div key={`${entry.version}-${index}`}>
-                                <ListItem alignItems="flex-start" disableGutters>
-                                    <ListItemText
-                                        primary={(() => {
-                                            const isBigVersion = (ver) => /^(\d+)\.(0|1)$/.test(ver)
-                                            const primaryText = `v${entry.version} · ${entry.date}`
-                                            if (isBigVersion(entry.version)) {
-                                                return (
-                                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                                                        <StarIcon sx={{ color: '#FFD54F', fontSize: 18 }} />
-                                                        {primaryText}
-                                                    </span>
-                                                )
-                                            }
-
-                                            return primaryText
-                                        })()}
-                                        primaryTypographyProps={{ sx: { color: 'inherit', fontWeight: 600 } }}
-                                        secondary={entry.notes}
-                                        secondaryTypographyProps={{ sx: { color: 'rgba(255,255,255,0.85)' } }}
-                                    />
-                                </ListItem>
-                                {index < versionHistory.length - 1 && <Divider component="li" sx={{ borderColor: 'rgba(255,255,255,0.06)' }} />}
-                            </div>
-                        ))}
-                    </List>
-                ) : (
-                    <Typography variant="body2" color="rgba(255,255,255,0.7)">
-                        {config.empty}
-                    </Typography>
-                )}
-            </DialogContent>
-            <DialogActions sx={{ p: 2, borderTop: '1px solid rgba(255,255,255,0.04)', bgcolor: 'transparent' }}>
-                <Button onClick={onConfirm} color="error" variant="contained">
-                    {config.cancel}
-                </Button>
-            </DialogActions>
-        </Dialog>
+            <Dialog.Content maxWidth="640px" aria-describedby={undefined}>
+                <Dialog.Title size="5">{config.title}</Dialog.Title>
+                <Separator size="4" my="3" />
+                <ScrollArea type="auto" scrollbars="vertical" style={{ maxHeight: '55vh' }}>
+                    {versionHistory.length > 0 ? (
+                        <Flex direction="column" gap="3" pr="3">
+                            {versionHistory.map((entry, index) => {
+                                const primaryText = `v${entry.version} · ${entry.date}`
+                                return (
+                                    <div key={`${entry.version}-${index}`}>
+                                        <Flex direction="column" gap="1">
+                                            <Flex align="center" gap="2">
+                                                {isBigVersion(entry.version) && (
+                                                    <Star size={16} fill="#FFD54F" color="#FFD54F" aria-hidden="true" />
+                                                )}
+                                                <Text size="2" weight="bold">{primaryText}</Text>
+                                            </Flex>
+                                            <Text size="2" color="gray">{entry.notes}</Text>
+                                        </Flex>
+                                        {index < versionHistory.length - 1 && <Separator size="4" mt="3" />}
+                                    </div>
+                                )
+                            })}
+                        </Flex>
+                    ) : (
+                        <Text size="2" color="gray">
+                            {config.empty}
+                        </Text>
+                    )}
+                </ScrollArea>
+                <Separator size="4" my="3" />
+                <Flex justify="end">
+                    <Dialog.Close>
+                        <Button type="button" color="red" variant="soft" onClick={onConfirm}>
+                            {config.cancel}
+                        </Button>
+                    </Dialog.Close>
+                </Flex>
+            </Dialog.Content>
+        </Dialog.Root>
     )
 }
 

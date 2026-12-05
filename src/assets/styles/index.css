@@ -36,8 +36,9 @@
   line-height: 1.5;
   font-weight: 500;
 
-  color-scheme: light ;
-  color: #000000;
+  color-scheme: dark;
+  color: #e2e8f0;
+  background-color: #070d1d;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -47,10 +48,20 @@
 
 }
 
+:root:has(.app-background[data-theme="light"]) {
+  color-scheme: light;
+  color: #1e293b;
+  background-color: #eef4fb;
+}
+
+.radix-themes {
+  --default-font-family: 'Noto Sans HK', 'Microsoft JhengHei', 'PingFang HK', 'Zen Kaku Gothic Antique', sans-serif;
+}
+
 body {
   margin: 0;
   /* min-width: 576px; */
   /* min-width: 428px; */
-  background-color: rgb(0,0,0,0.8);
+  background-color: transparent;
 }
 

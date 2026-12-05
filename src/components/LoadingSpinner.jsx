@@ -1,13 +1,7 @@
-import CircularProgress from '@mui/material/CircularProgress'
-import Box from '@mui/material/Box'
+import { Flex, Spinner } from '@radix-ui/themes'
 
 export const LoadingSpinner = () => (
-    <Box sx={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100%'
-    }}>
-        <CircularProgress color="primary" />
-    </Box>
+    <Flex justify="center" align="center" height="100%">
+        <Spinner size="3" />
+    </Flex>
 )

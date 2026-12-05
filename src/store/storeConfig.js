@@ -28,6 +28,9 @@ export const routeStoreConfig = {
         routes: [],
         ctbRoutes: [],
         routesByKey: {},
+        stopsByOperator: { kmb: [], ctb: [] },
+        welcomeStops: {},
+        customRoutes: { kmb: [], ctb: [] },
         isLoading: false,
         error: null,
         isLoaded: false,
@@ -47,9 +50,9 @@ export const routeStoreConfig = {
 export const getRouteOperator = route => route?.operator ?? routeStoreConfig.defaultOperator
 
 export const buildRouteKey = (routeDetail) => {
-    const { route, bound, service_type } = routeDetail
+    const { route, bound, service_type, customId } = routeDetail
     const separator = routeStoreConfig.routeKeySeparator
-    return [getRouteOperator(routeDetail), route, bound, service_type].filter(Boolean).join(separator)
+    return [getRouteOperator(routeDetail), route, bound, service_type, customId].filter(Boolean).join(separator)
 }
 
 export const buildRouteSelectionKey = (routeDetail) => {

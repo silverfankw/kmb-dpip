@@ -1,28 +1,348 @@
+.app-background {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    overflow: hidden;
+    pointer-events: none;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse 115% 105% at 50% 46%, transparent 64%, rgba(3, 7, 18, 0.48) 100%),
+        radial-gradient(ellipse 88% 50% at 50% 10%, rgba(56, 189, 248, 0.125) 0%, rgba(30, 64, 175, 0.075) 48%, transparent 78%),
+        radial-gradient(ellipse 94% 42% at 50% 96%, rgba(14, 165, 233, 0.105) 0%, rgba(30, 41, 59, 0.06) 52%, transparent 80%),
+        linear-gradient(180deg, #070d1d 0%, #0d1832 38%, #0a1428 74%, #060b17 100%);
+}
+
+.app-background__canopy,
+.app-background__streaks,
+.app-background__bokeh {
+    position: absolute;
+    pointer-events: none;
+}
+
+.app-background__canopy {
+    inset: -10%;
+    will-change: transform;
+    animation: hkNightCanopyDrift 28s ease-in-out infinite alternate;
+}
+
+.app-background__canopy::before,
+.app-background__canopy::after,
+.app-background__streaks::before,
+.app-background__streaks::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 520ms ease;
+}
+
+.app-background__canopy::before {
+    background:
+        radial-gradient(ellipse 48% 40% at 14% 15%, rgba(239, 35, 60, 0.25) 0%, rgba(225, 29, 72, 0.11) 46%, transparent 75%),
+        radial-gradient(ellipse 44% 46% at 88% 28%, rgba(56, 189, 248, 0.18) 0%, rgba(37, 99, 235, 0.08) 48%, transparent 75%),
+        radial-gradient(ellipse 46% 38% at 17% 86%, rgba(251, 146, 60, 0.14) 0%, rgba(225, 29, 72, 0.065) 48%, transparent 76%),
+        radial-gradient(ellipse 50% 42% at 84% 84%, rgba(14, 165, 233, 0.16) 0%, rgba(79, 70, 229, 0.08) 48%, transparent 76%);
+}
+
+.app-background__canopy::after {
+    background:
+        radial-gradient(ellipse 48% 40% at 14% 15%, rgba(250, 204, 21, 0.21) 0%, rgba(245, 158, 11, 0.09) 46%, transparent 75%),
+        radial-gradient(ellipse 46% 48% at 88% 26%, rgba(59, 130, 246, 0.24) 0%, rgba(37, 99, 235, 0.11) 48%, transparent 75%),
+        radial-gradient(ellipse 46% 38% at 16% 86%, rgba(34, 211, 238, 0.15) 0%, rgba(37, 99, 235, 0.07) 48%, transparent 76%),
+        radial-gradient(ellipse 50% 42% at 84% 84%, rgba(37, 99, 235, 0.22) 0%, rgba(250, 204, 21, 0.075) 50%, transparent 76%);
+}
+
+.app-background__streaks {
+    inset: -14%;
+    will-change: transform, opacity;
+    mask-image: radial-gradient(ellipse 60% 50% at 50% 46%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.68) 54%, #000000 84%);
+    animation: hkNightStreaksGlide 22s ease-in-out infinite alternate;
+}
+
+.app-background__streaks::before {
+    background:
+        linear-gradient(116deg,
+            transparent 8%,
+            rgba(244, 63, 94, 0.03) 13%,
+            rgba(244, 63, 94, 0.14) 17%,
+            rgba(251, 146, 60, 0.08) 20%,
+            transparent 25%,
+            transparent 66%,
+            rgba(56, 189, 248, 0.03) 71%,
+            rgba(56, 189, 248, 0.13) 75.5%,
+            rgba(99, 102, 241, 0.06) 79%,
+            transparent 84%),
+        linear-gradient(164deg,
+            transparent 16%,
+            rgba(251, 191, 36, 0.025) 20%,
+            rgba(251, 191, 36, 0.095) 23%,
+            transparent 27%,
+            transparent 72%,
+            rgba(244, 63, 94, 0.085) 77%,
+            transparent 82%);
+}
+
+.app-background__streaks::after {
+    background:
+        linear-gradient(116deg,
+            transparent 8%,
+            rgba(250, 204, 21, 0.03) 13%,
+            rgba(250, 204, 21, 0.13) 17%,
+            rgba(56, 189, 248, 0.075) 20.5%,
+            transparent 25%,
+            transparent 66%,
+            rgba(59, 130, 246, 0.035) 71%,
+            rgba(59, 130, 246, 0.15) 75.5%,
+            rgba(34, 211, 238, 0.075) 79%,
+            transparent 84%),
+        linear-gradient(164deg,
+            transparent 16%,
+            rgba(34, 211, 238, 0.03) 20%,
+            rgba(34, 211, 238, 0.1) 23%,
+            transparent 27%,
+            transparent 72%,
+            rgba(250, 204, 21, 0.09) 77%,
+            transparent 82%);
+}
+
+.app-background__bokeh {
+    inset: -8%;
+}
+
+.app-background__bokeh::before,
+.app-background__bokeh::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition: opacity 420ms ease;
+}
+
+.app-background__bokeh::before {
+    background:
+        radial-gradient(circle 78px at 9% 22%, rgba(251, 191, 36, 0.18) 0%, rgba(251, 191, 36, 0.08) 46%, transparent 74%),
+        radial-gradient(circle 54px at 18% 12%, rgba(244, 63, 94, 0.17) 0%, rgba(244, 63, 94, 0.065) 48%, transparent 74%),
+        radial-gradient(circle 96px at 91% 19%, rgba(56, 189, 248, 0.17) 0%, rgba(56, 189, 248, 0.07) 48%, transparent 75%),
+        radial-gradient(circle 46px at 83% 11%, rgba(254, 240, 138, 0.15) 0%, rgba(250, 204, 21, 0.05) 46%, transparent 72%),
+        radial-gradient(circle 84px at 8% 76%, rgba(251, 113, 133, 0.15) 0%, rgba(225, 29, 72, 0.06) 48%, transparent 75%),
+        radial-gradient(circle 62px at 93% 74%, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.055) 48%, transparent 74%),
+        radial-gradient(circle 110px at 78% 89%, rgba(59, 130, 246, 0.16) 0%, rgba(14, 165, 233, 0.06) 50%, transparent 76%);
+    animation: hkNightBokehNear 20s ease-in-out infinite alternate;
+}
+
+.app-background__bokeh::after {
+    background:
+        radial-gradient(circle 124px at 26% 8%, rgba(56, 189, 248, 0.12) 0%, rgba(30, 64, 175, 0.045) 50%, transparent 76%),
+        radial-gradient(circle 42px at 6% 48%, rgba(226, 232, 240, 0.13) 0%, rgba(148, 163, 184, 0.04) 46%, transparent 72%),
+        radial-gradient(circle 68px at 95% 46%, rgba(56, 189, 248, 0.14) 0%, rgba(37, 99, 235, 0.05) 48%, transparent 74%),
+        radial-gradient(circle 52px at 24% 91%, rgba(251, 191, 36, 0.13) 0%, rgba(245, 158, 11, 0.045) 48%, transparent 72%),
+        radial-gradient(circle 92px at 64% 9%, rgba(99, 102, 241, 0.13) 0%, rgba(56, 189, 248, 0.045) 50%, transparent 76%),
+        radial-gradient(circle 58px at 42% 93%, rgba(34, 211, 238, 0.12) 0%, rgba(14, 165, 233, 0.045) 48%, transparent 74%);
+    animation: hkNightBokehFar 26s ease-in-out infinite alternate;
+}
+
+.app-background[data-company="kmb"] .app-background__canopy::before,
+.app-background[data-company="kmb"] .app-background__streaks::before {
+    opacity: 1;
+}
+
+.app-background[data-company="ctb"] .app-background__canopy::after,
+.app-background[data-company="ctb"] .app-background__streaks::after {
+    opacity: 1;
+}
+
+.app-background[data-theme="light"] {
+    background:
+        radial-gradient(ellipse 115% 105% at 50% 46%, transparent 64%, rgba(148, 163, 184, 0.24) 100%),
+        radial-gradient(ellipse 88% 50% at 50% 10%, rgba(56, 189, 248, 0.16) 0%, rgba(59, 130, 246, 0.08) 48%, transparent 78%),
+        radial-gradient(ellipse 94% 42% at 50% 96%, rgba(14, 165, 233, 0.13) 0%, rgba(148, 163, 184, 0.08) 52%, transparent 80%),
+        linear-gradient(180deg, #f3f7fc 0%, #eef4fb 38%, #eaf1f9 74%, #e2ebf5 100%);
+}
+
+.app-background[data-theme="light"] .app-background__canopy::before {
+    background:
+        radial-gradient(ellipse 48% 40% at 14% 15%, rgba(239, 35, 60, 0.2) 0%, rgba(225, 29, 72, 0.09) 46%, transparent 75%),
+        radial-gradient(ellipse 44% 46% at 88% 28%, rgba(14, 165, 233, 0.19) 0%, rgba(37, 99, 235, 0.085) 48%, transparent 75%),
+        radial-gradient(ellipse 46% 38% at 17% 86%, rgba(251, 146, 60, 0.17) 0%, rgba(244, 63, 94, 0.075) 48%, transparent 76%),
+        radial-gradient(ellipse 50% 42% at 84% 84%, rgba(14, 165, 233, 0.17) 0%, rgba(99, 102, 241, 0.085) 48%, transparent 76%);
+}
+
+.app-background[data-theme="light"] .app-background__canopy::after {
+    background:
+        radial-gradient(ellipse 48% 40% at 14% 15%, rgba(250, 204, 21, 0.25) 0%, rgba(245, 158, 11, 0.11) 46%, transparent 75%),
+        radial-gradient(ellipse 46% 48% at 88% 26%, rgba(59, 130, 246, 0.22) 0%, rgba(37, 99, 235, 0.095) 48%, transparent 75%),
+        radial-gradient(ellipse 46% 38% at 16% 86%, rgba(6, 182, 212, 0.16) 0%, rgba(37, 99, 235, 0.075) 48%, transparent 76%),
+        radial-gradient(ellipse 50% 42% at 84% 84%, rgba(37, 99, 235, 0.19) 0%, rgba(250, 204, 21, 0.095) 50%, transparent 76%);
+}
+
+.app-background[data-theme="light"] .app-background__streaks::before {
+    background:
+        linear-gradient(116deg,
+            transparent 8%,
+            rgba(225, 29, 72, 0.025) 13%,
+            rgba(225, 29, 72, 0.115) 17%,
+            rgba(249, 115, 22, 0.075) 20%,
+            transparent 25%,
+            transparent 66%,
+            rgba(2, 132, 199, 0.03) 71%,
+            rgba(2, 132, 199, 0.115) 75.5%,
+            rgba(99, 102, 241, 0.065) 79%,
+            transparent 84%),
+        linear-gradient(164deg,
+            transparent 16%,
+            rgba(245, 158, 11, 0.025) 20%,
+            rgba(245, 158, 11, 0.1) 23%,
+            transparent 27%,
+            transparent 72%,
+            rgba(225, 29, 72, 0.085) 77%,
+            transparent 82%);
+}
+
+.app-background[data-theme="light"] .app-background__streaks::after {
+    background:
+        linear-gradient(116deg,
+            transparent 8%,
+            rgba(245, 158, 11, 0.03) 13%,
+            rgba(245, 158, 11, 0.13) 17%,
+            rgba(14, 165, 233, 0.085) 20.5%,
+            transparent 25%,
+            transparent 66%,
+            rgba(37, 99, 235, 0.035) 71%,
+            rgba(37, 99, 235, 0.13) 75.5%,
+            rgba(6, 182, 212, 0.08) 79%,
+            transparent 84%),
+        linear-gradient(164deg,
+            transparent 16%,
+            rgba(6, 182, 212, 0.03) 20%,
+            rgba(6, 182, 212, 0.105) 23%,
+            transparent 27%,
+            transparent 72%,
+            rgba(245, 158, 11, 0.1) 77%,
+            transparent 82%);
+}
+
+.app-background[data-theme="light"] .app-background__bokeh::before {
+    background:
+        radial-gradient(circle 78px at 9% 22%, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.07) 46%, transparent 74%),
+        radial-gradient(circle 54px at 18% 12%, rgba(244, 63, 94, 0.16) 0%, rgba(225, 29, 72, 0.06) 48%, transparent 74%),
+        radial-gradient(circle 96px at 91% 19%, rgba(14, 165, 233, 0.17) 0%, rgba(14, 165, 233, 0.065) 48%, transparent 75%),
+        radial-gradient(circle 46px at 83% 11%, rgba(234, 179, 8, 0.16) 0%, rgba(245, 158, 11, 0.055) 46%, transparent 72%),
+        radial-gradient(circle 84px at 8% 76%, rgba(244, 63, 94, 0.14) 0%, rgba(225, 29, 72, 0.055) 48%, transparent 75%),
+        radial-gradient(circle 62px at 93% 74%, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.055) 48%, transparent 74%),
+        radial-gradient(circle 110px at 78% 89%, rgba(37, 99, 235, 0.15) 0%, rgba(14, 165, 233, 0.06) 50%, transparent 76%);
+}
+
+.app-background[data-theme="light"] .app-background__bokeh::after {
+    background:
+        radial-gradient(circle 124px at 26% 8%, rgba(14, 165, 233, 0.13) 0%, rgba(37, 99, 235, 0.045) 50%, transparent 76%),
+        radial-gradient(circle 42px at 6% 48%, rgba(255, 255, 255, 0.55) 0%, rgba(148, 163, 184, 0.08) 46%, transparent 72%),
+        radial-gradient(circle 68px at 95% 46%, rgba(14, 165, 233, 0.14) 0%, rgba(37, 99, 235, 0.05) 48%, transparent 74%),
+        radial-gradient(circle 52px at 24% 91%, rgba(245, 158, 11, 0.13) 0%, rgba(217, 119, 6, 0.045) 48%, transparent 72%),
+        radial-gradient(circle 92px at 64% 9%, rgba(99, 102, 241, 0.13) 0%, rgba(56, 189, 248, 0.045) 50%, transparent 76%),
+        radial-gradient(circle 58px at 42% 93%, rgba(6, 182, 212, 0.12) 0%, rgba(14, 165, 233, 0.045) 48%, transparent 74%);
+}
+
+@keyframes hkNightCanopyDrift {
+    0% {
+        transform: translate3d(-2.2%, -1.4%, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(1.6%, 1.8%, 0) scale(1.045);
+    }
+    100% {
+        transform: translate3d(2.4%, -1.2%, 0) scale(1.02);
+    }
+}
+
+@keyframes hkNightStreaksGlide {
+    0% {
+        opacity: 0.78;
+        transform: translate3d(-3.2%, -1.6%, 0) scale(1.01);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(0.6%, 0.8%, 0) scale(1.03);
+    }
+    100% {
+        opacity: 0.84;
+        transform: translate3d(3.2%, 1.8%, 0) scale(1.01);
+    }
+}
+
+@keyframes hkNightBokehNear {
+    0% {
+        opacity: 0.82;
+        transform: translate3d(-1.8%, 1.4%, 0) scale(0.98);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(1.2%, -1.1%, 0) scale(1.03);
+    }
+    100% {
+        opacity: 0.88;
+        transform: translate3d(2.1%, -2%, 0) scale(1);
+    }
+}
+
+@keyframes hkNightBokehFar {
+    0% {
+        opacity: 0.75;
+        transform: translate3d(1.6%, -1.2%, 0) scale(1.02);
+    }
+    50% {
+        opacity: 0.96;
+        transform: translate3d(-1%, 0.9%, 0) scale(0.99);
+    }
+    100% {
+        opacity: 0.82;
+        transform: translate3d(-2%, 1.6%, 0) scale(1.03);
+    }
+}
+
+@media (width < 640px) {
+    .app-background__bokeh {
+        inset: -12%;
+        transform: scale(0.86);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-background__canopy,
+    .app-background__streaks,
+    .app-background__bokeh::before,
+    .app-background__bokeh::after {
+        animation: none;
+        will-change: auto;
+    }
+
+    .app-background__canopy::before,
+    .app-background__canopy::after,
+    .app-background__streaks::before,
+    .app-background__streaks::after,
+    .app-background__bokeh::before,
+    .app-background__bokeh::after {
+        transition: none;
+    }
+}
+
 .app-toolbar,
 .app-footer {
-    --chrome-text: #e2e8f0;
-    --chrome-muted: #cbd5e1;
-    --chrome-border: #475569;
-    --chrome-hover: #1e293b;
-    --chrome-focus: #7dd3fc;
+    --chrome-text: var(--gray-12);
+    --chrome-muted: var(--gray-11);
+    --chrome-border: var(--gray-a6);
+    --chrome-hover: var(--gray-a3);
+    --chrome-focus: var(--accent-9);
     color: var(--chrome-text);
     font-size: 13px;
     line-height: 1.5;
 }
 
-.app-toolbar[data-theme="light"],
-.app-footer[data-theme="light"] {
-    --chrome-text: #1e293b;
-    --chrome-muted: #475569;
-    --chrome-border: #94a3b8;
-    --chrome-hover: #e2e8f0;
-    --chrome-focus: #0369a1;
-}
-
 .app-toolbar {
     order: 0;
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
@@ -65,19 +385,75 @@
 }
 
 .app-toolbar--with-status {
-    grid-template-columns: max-content minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1.3fr) minmax(0, 1fr) max-content;
+}
+
+.app-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.app-toolbar__action-button {
+    min-width: 44px;
+    padding: 8px 10px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f1f5f9;
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.38), 0 2px 8px rgba(2, 6, 23, 0.28);
+    backdrop-filter: blur(10px);
+    transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.app-toolbar__action-button:hover {
+    background: rgba(30, 41, 59, 0.92);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.6), 0 4px 12px rgba(2, 6, 23, 0.36);
+}
+
+.app-toolbar__action-button[aria-pressed="true"] {
+    background: rgba(14, 116, 144, 0.44);
+    color: #f0f9ff;
+    box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.68), 0 2px 10px rgba(2, 6, 23, 0.32);
+}
+
+.app-toolbar[data-theme="light"] .app-toolbar__action-button {
+    background: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.2), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.app-toolbar[data-theme="light"] .app-toolbar__action-button:hover {
+    background: #ffffff;
+    color: #020617;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.34), 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.app-toolbar[data-theme="light"] .app-toolbar__action-button[aria-pressed="true"] {
+    background: #e0f2fe;
+    color: #0c4a6e;
+    box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.52), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.app-toolbar__action-label {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
 }
 
 .app-toolbar__status {
     min-width: 0;
 }
 
-.app-toolbar__status .query-section {
+.app-toolbar__status .query-section,
+.app-toolbar__status .query-section[data-theme="light"] {
     padding: 0 0 0 24px;
     border: 0;
     border-left: 1px solid var(--chrome-border);
     border-radius: 0;
     background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
 }
 
 .app-toolbar__search .route-query__header {
@@ -100,6 +476,49 @@
 
 .app-company-panel:focus {
     outline: none;
+}
+
+.app-monitor-shell {
+    --monitor-ambient-primary: rgba(239, 35, 60, 0.12);
+    --monitor-ambient-secondary: rgba(56, 189, 248, 0.09);
+    background: linear-gradient(180deg, rgba(24, 37, 62, 0.92), rgba(11, 18, 33, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow:
+        0 24px 52px rgba(2, 6, 23, 0.58),
+        0 0 46px var(--monitor-ambient-primary),
+        0 0 78px var(--monitor-ambient-secondary),
+        inset 0 1px 0 rgba(226, 232, 240, 0.14),
+        inset 0 -1px 0 rgba(2, 6, 23, 0.72);
+    transition: box-shadow 420ms ease, border-color 420ms ease;
+}
+
+.app-layout[data-company="ctb"] .app-monitor-shell {
+    --monitor-ambient-primary: rgba(59, 130, 246, 0.14);
+    --monitor-ambient-secondary: rgba(250, 204, 21, 0.085);
+}
+
+.app-layout[data-theme="light"] .app-monitor-shell {
+    --monitor-ambient-primary: rgba(239, 35, 60, 0.11);
+    --monitor-ambient-secondary: rgba(14, 165, 233, 0.1);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 59, 0.84));
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow:
+        0 18px 38px rgba(15, 23, 42, 0.18),
+        0 0 42px var(--monitor-ambient-primary),
+        0 0 72px var(--monitor-ambient-secondary),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.55);
+}
+
+.app-layout[data-theme="light"][data-company="ctb"] .app-monitor-shell {
+    --monitor-ambient-primary: rgba(59, 130, 246, 0.13);
+    --monitor-ambient-secondary: rgba(234, 179, 8, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-monitor-shell {
+        transition: none;
+    }
 }
 
 .app-monitor--blank {
@@ -296,17 +715,7 @@
 }
 
 .app-chrome-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--chrome-border);
-    border-radius: 10px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
@@ -350,6 +759,11 @@
     border-top: 1px solid var(--chrome-border);
 }
 
+.app-footer__help--static .app-footer__help-content {
+    padding-top: 0;
+    border-top: 0;
+}
+
 .app-footer__help-content h2 {
     margin: 0 0 8px;
     color: var(--chrome-text);
@@ -357,8 +771,28 @@
     font-weight: 650;
 }
 
-.app-footer__help-content p {
-    margin: 12px 0 0;
+.app-footer__help-content p,
+.app-footer__meta p {
+    margin: 10px 0 0;
+}
+
+.app-footer__meta p:first-child {
+    margin-top: 0;
+}
+
+@media (width >= 1280px) {
+    .app-footer {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.5fr);
+    }
+
+    .app-footer__meta {
+        grid-column: 3;
+        justify-self: end;
+        align-self: end;
+        text-align: right;
+        font-size: 12px;
+        line-height: 1.5;
+    }
 }
 
 .app-footer__shortcuts {
@@ -374,16 +808,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-}
-
-.app-footer__shortcuts kbd {
-    min-width: 24px;
-    padding: 2px 6px;
-    border: 1px solid var(--chrome-border);
-    border-radius: 4px;
-    color: var(--chrome-text);
-    font-size: 12px;
-    text-align: center;
 }
 
 @media (hover: hover) {
@@ -424,6 +848,21 @@
 @media (width < 640px) {
     .app-toolbar {
         padding: 2px 4px;
+        gap: 8px;
+    }
+
+    .app-toolbar__actions {
+        gap: 6px;
+    }
+
+    .app-toolbar__action-button {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 6px 8px;
+    }
+
+    .app-toolbar__action-label {
+        display: none;
     }
 
     .app-toolbar__company-trigger {

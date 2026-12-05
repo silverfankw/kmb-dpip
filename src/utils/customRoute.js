@@ -1,0 +1,137 @@
+import { getWelcomeStopId } from './routeDataAdapters.js'
+import { routeStoreConfig } from '../store/storeConfig.js'
+
+export const CUSTOM_ROUTE_NUMBER_PATTERN = /^(?:NA|NB|[A-Z])?[1-9]\d{0,2}[A-Z]?$/
+export const MAX_CUSTOM_ROUTE_LENGTH = 4
+export const MIN_CUSTOM_ROUTE_STOPS = 2
+const CUSTOM_ROUTES_STORAGE_KEY = 'customRoutes'
+
+export const normalizeCustomRouteNumber = (value = '') =>
+    String(value ?? '').replace(/\s+/g, '').toUpperCase()
+
+export const validateCustomRouteNumber = (value = '') => {
+    const normalized = normalizeCustomRouteNumber(value)
+    if (!normalized) {
+        return { valid: false, normalized, errorCode: 'empty' }
+    }
+    if (normalized.length > MAX_CUSTOM_ROUTE_LENGTH || !CUSTOM_ROUTE_NUMBER_PATTERN.test(normalized)) {
+        return { valid: false, normalized, errorCode: 'invalid_format' }
+    }
+    return { valid: true, normalized, errorCode: null }
+}
+
+export const filterStops = (stops = [], query = '') => {
+    const trimmed = String(query ?? '').trim()
+    if (!trimmed) return stops
+
+    const lowerQuery = trimmed.toLowerCase()
+    const exactOrPrefix = []
+    const substring = []
+
+    for (let index = 0; index < stops.length; index += 1) {
+        const stop = stops[index]
+        const zhLower = stop.zh.toLowerCase()
+        const enLower = stop.en.toLowerCase()
+
+        if (zhLower.startsWith(lowerQuery) || enLower.startsWith(lowerQuery)) {
+            exactOrPrefix.push(stop)
+        } else if (zhLower.includes(lowerQuery) || enLower.includes(lowerQuery)) {
+            substring.push(stop)
+        }
+    }
+
+    return [...exactOrPrefix, ...substring]
+}
+
+export const resolveCustomRouteWelcomeStop = (routeNumber, welcomeStops = {}) => {
+    const welcomeId = getWelcomeStopId(routeNumber)
+    return (
+        welcomeStops[welcomeId] ??
+        welcomeStops.NOTESTARTKMB01 ?? {
+            id: welcomeId,
+            zh: '歡迎乘搭九巴',
+            en: 'WELCOME ABOARD KMB',
+        }
+    )
+}
+
+export const createCustomRoute = ({
+    operator = routeStoreConfig.defaultOperator,
+    routeNumber,
+    stops = [],
+    welcomeStops = {},
+    customId,
+}) => {
+    const { valid, normalized } = validateCustomRouteNumber(routeNumber)
+    if (!valid) {
+        throw new Error('Invalid custom route number.')
+    }
+    const validStops = stops.filter(stop => stop && stop.id && stop.zh && stop.en)
+    if (validStops.length < MIN_CUSTOM_ROUTE_STOPS) {
+        throw new Error(`At least ${MIN_CUSTOM_ROUTE_STOPS} stops are required.`)
+    }
+
+    const firstStop = validStops[0]
+    const lastStop = validStops[validStops.length - 1]
+    const resolvedId = customId || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+
+    return {
+        operator,
+        route: normalized,
+        bound: 'O',
+        service_type: operator === 'kmb' ? '1' : '',
+        orig_tc: firstStop.zh,
+        orig_en: firstStop.en,
+        dest_tc: lastStop.zh,
+        dest_en: lastStop.en,
+        specialRemark: '',
+        route_cancelled: false,
+        isCustom: true,
+        customId: resolvedId,
+        stops: validStops,
+        ...(operator === 'kmb' && {
+            firstStopWelcome: resolveCustomRouteWelcomeStop(normalized, welcomeStops),
+        }),
+    }
+}
+
+const isValidStoredCustomRoute = route =>
+    route &&
+    typeof route === 'object' &&
+    ['kmb', 'ctb'].includes(route.operator) &&
+    validateCustomRouteNumber(route.route).valid &&
+    typeof route.customId === 'string' &&
+    route.customId.length > 0 &&
+    Array.isArray(route.stops) &&
+    route.stops.length >= MIN_CUSTOM_ROUTE_STOPS &&
+    route.stops.every(stop => stop && typeof stop.id === 'string' && typeof stop.zh === 'string' && typeof stop.en === 'string')
+
+export const loadStoredCustomRoutes = () => {
+    if (typeof localStorage === 'undefined') {
+        return { kmb: [], ctb: [] }
+    }
+    try {
+        const raw = localStorage.getItem(CUSTOM_ROUTES_STORAGE_KEY)
+        if (!raw) return { kmb: [], ctb: [] }
+        const parsed = JSON.parse(raw)
+        return {
+            kmb: Array.isArray(parsed?.kmb) ? parsed.kmb.filter(isValidStoredCustomRoute) : [],
+            ctb: Array.isArray(parsed?.ctb) ? parsed.ctb.filter(isValidStoredCustomRoute) : [],
+        }
+    } catch (error) {
+        console.warn('Unable to load custom routes from localStorage:', error)
+        return { kmb: [], ctb: [] }
+    }
+}
+
+export const saveStoredCustomRoutes = (customRoutes) => {
+    if (typeof localStorage === 'undefined') return
+    try {
+        localStorage.setItem(CUSTOM_ROUTES_STORAGE_KEY, JSON.stringify({
+            kmb: Array.isArray(customRoutes?.kmb) ? customRoutes.kmb : [],
+            ctb: Array.isArray(customRoutes?.ctb) ? customRoutes.ctb : [],
+        }))
+    } catch (error) {
+        console.warn('Unable to save custom routes to localStorage:', error)
+    }
+}

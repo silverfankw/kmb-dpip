@@ -1,24 +1,36 @@
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline'
+import { Button, Callout, Flex, Text } from '@radix-ui/themes'
+import { AlertCircle } from 'lucide-react'
+import { useSelector } from 'react-redux'
 
-import { errorMessageConfig } from './sharedComponentConfig'
+import { errorMessageConfig, getAppTextConfig } from './sharedComponentConfig'
 
-export const ErrorMessage = ({ error }) => {
+export const ErrorMessage = ({ error, onRetry }) => {
+    const language = useSelector(state => state.userPreference.language)
+    const appText = getAppTextConfig(language)
+
     return (
-        <div className="flex items-center justify-center p-4 w-full">
-            <div className="flex items-center gap-4 bg-red-50 border-l-12 border-red-500 p-4 rounded-r shadow-lg max-w-2xl">
-                <ErrorOutlineIcon className="text-red-500 text-3xl" />
-                <div>
-                    <p className="text-red-600">
-                        {error || errorMessageConfig.fallback}
-                    </p>
-                    <button
-                        onClick={() => window.location.reload()}
-                        className="mt-3 text-sm text-red-700 hover:cursor-pointer hover:text-red-900 underline"
+        <Flex align="center" justify="center" p="4" width="100%">
+            <Callout.Root color="red" variant="surface" size="3" role="alert" style={{ maxWidth: '42rem', width: '100%' }}>
+                <Callout.Icon>
+                    <AlertCircle size={20} aria-hidden="true" />
+                </Callout.Icon>
+                <Flex direction="column" gap="3" align="start">
+                    <Callout.Text>
+                        <Text as="span" size="2">
+                            {error || errorMessageConfig.fallback}
+                        </Text>
+                    </Callout.Text>
+                    <Button
+                        type="button"
+                        variant="soft"
+                        color="red"
+                        size="2"
+                        onClick={onRetry ?? (() => window.location.reload())}
                     >
-                        {errorMessageConfig.refresh}
-                    </button>
-                </div>
-            </div>
-        </div>
+                        {onRetry ? appText.routeDataRetry : errorMessageConfig.refresh}
+                    </Button>
+                </Flex>
+            </Callout.Root>
+        </Flex>
     )
 }

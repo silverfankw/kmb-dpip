@@ -1,12 +1,13 @@
 import {
-	AppToolbar, Background, Footer, RouteQueryInput, ErrorMessage,
+	AppToolbar, Background, CustomRoutePage, Footer, RouteQueryInput, ErrorMessage,
 	ControlPanel, MainDisplayPanel, AuxiliaryDisplayPanel, LoadingSpinner
 } from '@components'
 
 import { lazy, Suspense, useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { useKeyboardNavigation, useLocalStorageState, useWindowSize } from "@hooks"
-import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import { Progress } from '@radix-ui/themes'
+import { MapPin } from 'lucide-react'
 import { FeatureErrorBoundary } from '@components/FeatureErrorBoundary'
 import ResizableMonitorShell from '@components/ResizableMonitorShell'
 import '@styles/routeSearch/routeQuerySection.css'
@@ -57,10 +58,7 @@ const styles = {
 	monitorShell: [
 		"app-monitor-shell",
 		"rounded-[2rem]",
-		"bg-[linear-gradient(180deg,rgba(15,23,42,0.78),rgba(30,41,59,0.8))]",
 		"p-3 max-sm:p-1",
-		"shadow-[0_18px_40px_rgba(2,6,23,0.24),inset_0_1px_0_rgba(255,255,255,0.04),inset_0_-1px_0_rgba(15,23,42,0.7)]",
-		"ring-1 ring-slate-300/8"
 	].join(" "),
 
 	monitorStyle: [
@@ -94,11 +92,12 @@ const App = () => {
 	const { width } = useWindowSize()
 	const showStatusInHeader = width > 1080
 	const [company, setCompany] = useState('kmb')
+	const [isCustomRouteOpen, setIsCustomRouteOpen] = useState(false)
 	const [ctbRoute, setCtbRoute] = useState(null)
 	const [ctbStopIndex, setCtbStopIndex] = useState(0)
 	const isKmb = company === 'kmb'
 	const [isMainMonitorWide, setIsMainMonitorWide] = useState(false)
-	const { hasStoredData, storedData, saveToLocalStorage, saveToLocalStorageNow } = useLocalStorageState()
+	const { hasStoredData, storedData, saveToLocalStorage, saveToLocalStorageNow, clearStoredData } = useLocalStorageState()
 	const hasRestoredSelectionRef = useRef(false)
 	const { isUserSelectedRoute, loadingError, routeDetail, currentStopIndex } = useSelector(state => ({
 		isUserSelectedRoute: state.routeSelection.isUserSelectedRoute,
@@ -151,6 +150,18 @@ const App = () => {
 		onSwitchDirection: () => { if (oppositeCtbRoute) selectCtbRoute(oppositeCtbRoute) },
 	}), [ctbStopIndex, ctbRoute, oppositeCtbRoute, selectCtbRoute])
 	const toggleMainMonitorStyle = useCallback(() => setIsMainMonitorWide(isWide => !isWide), [])
+	const toggleCustomRoutePage = useCallback(() => setIsCustomRouteOpen(open => !open), [])
+	const handleApplyCustomRoute = useCallback((customRoute) => {
+		if (customRoute.operator === 'ctb') {
+			selectCtbRoute(customRoute)
+		} else {
+			dispatch(selectRouteThunk({
+				routeDetail: customRoute,
+				routes: [customRoute, ...routes.filter(item => item.customId !== customRoute.customId)],
+			}))
+		}
+		setIsCustomRouteOpen(false)
+	}, [dispatch, routes, selectCtbRoute])
 
 	// Load route data into Redux once on startup
 	useEffect(() => {
@@ -162,6 +173,11 @@ const App = () => {
 	// Check if stored data in localStorage
 	const handleRestoreSelection = useCallback(async () => {
 		if (storedData && routes.length > 0) {
+			const storedKey = buildRouteSelectionKey(storedData)
+			if (storedData.isCustom && !routes.some(route => buildRouteSelectionKey(route) === storedKey)) {
+				clearStoredData()
+				return
+			}
 			try {
 				const selectedRoute = await dispatch(selectRouteThunk({ routeDetail: storedData, routes })).unwrap()
 				const restoredIndex = Number.isInteger(storedData.currentStopIndex)
@@ -171,7 +187,7 @@ const App = () => {
 				console.error('Error restoring selection:', error)
 			}
 		}
-	}, [dispatch, storedData, routes])
+	}, [dispatch, storedData, routes, clearStoredData])
 
 	useEffect(() => {
 		if (hasRestoredSelectionRef.current || !hasStoredData || routes.length === 0) return
@@ -228,7 +244,7 @@ const App = () => {
 			: (ctbNavigation.canSwitchDirection ? ctbNavigation.onSwitchDirection : undefined),
 		isUserSelectedRoute: isKmb ? isUserSelectedRoute : Boolean(ctbRoute?.stops.length),
 		debounceMs: 30,
-		isDisabled: false,
+		isDisabled: isCustomRouteOpen,
 	})
 
 	const routeStatus = (
@@ -242,8 +258,10 @@ const App = () => {
 								className={styles.queryStatusValue}
 								style={{ minWidth: `${String(totalStops).length * 2 + 3}ch` }}
 							>{currentStopSummary}</span>
-							<progress
+							<Progress
 								className={styles.queryStatusProgressBar}
+								size="1"
+								radius="full"
 								max={totalStops}
 								value={queryStopIndex + 1}
 								aria-label={appText.routeProgressLabel}
@@ -251,13 +269,13 @@ const App = () => {
 						</div>
 					</div>
 					<div className={styles.queryStatusCurrent}>
-						<span className={styles.queryStatusLabel}><PlaceOutlinedIcon />{appText.currentStopLabel}</span>
+						<span className={styles.queryStatusLabel}><MapPin size={14} aria-hidden="true" />{appText.currentStopLabel}</span>
 						<span className={styles.queryStatusStopName}>{currentStop[language === 'en' ? 'en' : 'zh']}</span>
 					</div>
 				</div>
 			) : (
 				<div className={styles.queryStatusEmpty}>
-					<PlaceOutlinedIcon />
+					<MapPin size={20} aria-hidden="true" />
 					<p>{appText.routeSearchEmpty}</p>
 				</div>
 			)}
@@ -266,22 +284,36 @@ const App = () => {
 
 	return (
 		<>
-			<Background uiMode={uiMode} />
+			<Background uiMode={uiMode} company={company} />
 
 			{/* rootContainer to footer to stick at bottom */}
-			<div className={styles.rootContainer} data-company={company}>
+			<div className={styles.rootContainer} data-company={company} data-theme={uiMode}>
 				<div className={styles.contentContainer} tabIndex={1}>
-					<AppToolbar company={company} onCompanyChange={setCompany}
-						routeStatus={showStatusInHeader ? routeStatus : null}>
-						<RouteQueryInput
-							key={company}
-							operator={company}
-							selectedRoute={isKmb ? undefined : ctbRoute}
-							onRouteSelect={isKmb ? undefined : selectCtbRoute}
-							label={appText.routeLabel}
-						/>
+					<AppToolbar
+						company={company}
+						onCompanyChange={setCompany}
+						routeStatus={!isCustomRouteOpen && showStatusInHeader ? routeStatus : null}
+						isCustomRouteOpen={isCustomRouteOpen}
+						onToggleCustomRoute={toggleCustomRoutePage}
+					>
+						{!isCustomRouteOpen && (
+							<RouteQueryInput
+								key={company}
+								operator={company}
+								selectedRoute={isKmb ? undefined : ctbRoute}
+								onRouteSelect={isKmb ? undefined : selectCtbRoute}
+								label={appText.routeLabel}
+							/>
+						)}
 					</AppToolbar>
 
+					{isCustomRouteOpen ? (
+						<CustomRoutePage
+							operator={company}
+							onBack={() => setIsCustomRouteOpen(false)}
+							onApplyRoute={handleApplyCustomRoute}
+						/>
+					) : (
 					<div
 						id={`company-panel-${company}`}
 						role="region"
@@ -295,10 +327,11 @@ const App = () => {
 					<section className={styles.screenPanelSection}>
 						{!isKmb ? (
 							<>
-								{routeLoadError && <ErrorMessage error={routeLoadError} />}
+								{routeLoadError && <ErrorMessage error={routeLoadError} onRetry={() => dispatch(getRoutesThunk({ force: true }))} />}
 								<ResizableMonitorShell key="ctb-main" className={`${styles.monitorShell} monitor-resize--ctb`}
 									monitorId="ctb-main" aspectRatio={16 / 9} startAtMaximum
-									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}>
+									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
+									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}>
 									<div ref={mainScreenTarget} className={`${styles.monitorStyle} app-monitor--ctb`}>
 										<FeatureErrorBoundary feature="CTB monitor">
 											<Suspense fallback={<LoadingSpinner />}>
@@ -307,22 +340,22 @@ const App = () => {
 										</FeatureErrorBoundary>
 									</div>
 								</ResizableMonitorShell>
-								<div className={styles.monitorShell}>
-									<div className={`${styles.monitorStyle} app-monitor--blank`} role="img" aria-label={appText.ctbAuxMonitor} />
-								</div>
 							</>
 						) : routeLoadError || loadingError ?
-							(<ErrorMessage error={routeLoadError || loadingError} />) :
+							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? () => dispatch(getRoutesThunk({ force: true })) : undefined} />) :
 							(<>
 								<ResizableMonitorShell className={styles.monitorShell} monitorId="main"
-									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'} enabled={!isMainMonitorWide}>
+									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
+									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}
+									enabled={!isMainMonitorWide}>
 									<MainDisplayPanel
 										monitorStyle={mainMonitorStyle}
 										screenTarget={mainScreenTarget}
 										isWide={isMainMonitorWide} />
 								</ResizableMonitorShell>
 								<ResizableMonitorShell className={styles.monitorShell} monitorId="auxiliary"
-									label={language === 'en' ? 'Resize auxiliary monitor' : '調整副螢幕大小'}>
+									label={language === 'en' ? 'Resize auxiliary monitor' : '調整副螢幕大小'}
+									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}>
 									<AuxiliaryDisplayPanel monitorStyle={styles.monitorStyle} screenTarget={secScreenTarget} />
 								</ResizableMonitorShell>
 							</>)}
@@ -342,6 +375,7 @@ const App = () => {
 							onToggleMainMonitorStyle={toggleMainMonitorStyle} />
 					</section>
 					</div>
+					)}
 				</div >
 
 				{/* Footer section */}

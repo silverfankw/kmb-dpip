@@ -35,21 +35,10 @@
 .route-option__special-trip,
 .route-option__cancelled {
     margin-top: 2px;
-    padding: 1.5px 6px;
-    border-radius: 8px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    background-color: rgba(255, 214, 0, 0.75);
-    color: #000;
     font-size: 11px;
     line-height: 1.05;
     max-width: 100%;
     text-align: center;
-}
-
-.route-option__cancelled {
-    border-color: #ff656999;
-    background-color: color-mix(in srgb, #ff4352 60%, #0f172a);
-    color: #FFFFFF;
 }
 
 .route-option__label[data-mobile="true"] :is(.route-option__special-trip, .route-option__cancelled) {
@@ -60,10 +49,8 @@
 .route-option__separator {
     align-self: stretch;
     flex-shrink: 0;
-    width: 1px;
+    height: auto;
     margin: 3px 6px;
-    background: currentColor;
-    opacity: 0.2;
 }
 
 .route-option__details {

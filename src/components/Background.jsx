@@ -1,6 +1,14 @@
-export const Background = ({ uiMode = "night" }) => (
+import '@styles/layout/appChrome.css'
+
+export const Background = ({ uiMode = "night", company = "kmb" }) => (
     <div
         aria-hidden="true"
-        className={`fixed inset-0 -z-10 ${uiMode === "light" ? "bg-[#f1f5f9]" : "bg-[#0f172a]"}`}
-    />
+        className="app-background"
+        data-theme={uiMode}
+        data-company={company}
+    >
+        <div className="app-background__canopy" />
+        <div className="app-background__streaks" />
+        <div className="app-background__bokeh" />
+    </div>
 )

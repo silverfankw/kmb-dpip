@@ -1,6 +1,6 @@
 import "@styles/routeSearch/asyncSelect.css"
-import SearchIcon from '@mui/icons-material/Search'
-import CloseIcon from '@mui/icons-material/Close'
+import { IconButton } from '@radix-ui/themes'
+import { Search, X } from 'lucide-react'
 
 import { memo, useCallback, useId, useMemo, useRef, useState, useEffect } from "react"
 import AsyncSelect from 'react-select/async'
@@ -31,6 +31,7 @@ const RouteOptionContent = ({ componentType, data, compact = false, isMobile, ge
         specialRemarkLabel = '',
         isSpecial,
         isCancelled,
+        isCustom,
     } = data
 
     const WrappedComponent = componentType === 'Option' ? components.Option : components.SingleValue
@@ -45,6 +46,7 @@ const RouteOptionContent = ({ componentType, data, compact = false, isMobile, ge
                     operator={data.detail.operator}
                     isSpecial={isSpecial}
                     isCancelled={isCancelled}
+                    isCustom={isCustom}
                     componentType={componentType}
                     isMobile={isMobile}
                     getRouteStyle={getRouteStyle}
@@ -79,27 +81,26 @@ export const RouteQueryInput = memo(function RouteQueryInput({
         language: state.userPreference.language,
     }), shallowEqual)
     const appText = getAppTextConfig(language)
-    const isLightMode = uiMode === "light"
-    const selectTheme = isLightMode ? SELECT_THEME.light : SELECT_THEME.night
+    const selectTheme = SELECT_THEME
 
     const [selectedOption, setSelectedOption] = useState(null)
     const [isKeypadOpen, setIsKeypadOpen] = useState(false)
 
     useEffect(() => {
         if (routeDetail && Object.keys(routeDetail).length > 0) {
-            setSelectedOption(createRouteOption(routeDetail))
+            setSelectedOption(createRouteOption(routeDetail, language))
         } else {
             setSelectedOption(null)
         }
-    }, [routeDetail])
+    }, [routeDetail, language])
 
     useEffect(() => {
         if (!isMobile) setIsKeypadOpen(false)
     }, [isMobile])
 
     const routeOptions = useMemo(
-        () => routes?.map(createRouteOption) ?? [],
-        [routes]
+        () => routes?.map(route => createRouteOption(route, language)) ?? [],
+        [routes, language]
     )
 
     const searchIndex = useMemo(() => buildRouteSearchIndex(routeOptions), [routeOptions])
@@ -143,12 +144,13 @@ export const RouteQueryInput = memo(function RouteQueryInput({
 
     const Control = useCallback((props) => (
         <components.Control {...props}>
-            <SearchIcon
-                sx={{
+            <Search
+                size={18}
+                aria-hidden="true"
+                style={{
                     color: props.isFocused
                         ? selectTheme.focusedIcon
                         : selectTheme.icon,
-                    fontSize: 20,
                     marginLeft: "12px",
                     marginRight: "8px",
                     flexShrink: 0,
@@ -159,8 +161,11 @@ export const RouteQueryInput = memo(function RouteQueryInput({
     ), [selectTheme])
 
     const ClearIndicator = useCallback(({ clearValue }) => (
-        <button
+        <IconButton
             type="button"
+            variant="ghost"
+            color="gray"
+            size="2"
             className="route-query__clear"
             aria-label={appText.clearRouteSearch}
             title={appText.clearRouteSearch}
@@ -176,8 +181,8 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                 selectRef.current?.focus()
             }}
         >
-            <CloseIcon fontSize="small" />
-        </button>
+            <X size={16} aria-hidden="true" />
+        </IconButton>
     ), [appText.clearRouteSearch])
 
     const Option = useCallback(
@@ -217,9 +222,13 @@ export const RouteQueryInput = memo(function RouteQueryInput({
     }), [Control, Option, SingleValue, Input, ClearIndicator])
 
     const selectStyles = useMemo(
-        () => createRouteSelectStyles(isLightMode, isMobile, selectTheme),
-        [isLightMode, isMobile, selectTheme]
+        () => createRouteSelectStyles(isMobile, selectTheme),
+        [isMobile, selectTheme]
     )
+
+    const menuPortalTarget = typeof document !== 'undefined'
+        ? (document.querySelector('.radix-themes') ?? document.body)
+        : undefined
 
     // Search navigation must not reach the simulator's window-level stop shortcuts.
     return (
@@ -246,7 +255,7 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                         disabled={isRoutesLoading}
                         onClick={() => setIsKeypadOpen(true)}
                     >
-                        <SearchIcon aria-hidden="true" />
+                        <Search size={18} aria-hidden="true" />
                         {selectedOption ? (
                             <>
                                 <RouteNumber
@@ -254,6 +263,7 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                                     route={selectedOption.routeLabel}
                                     isSpecial={selectedOption.isSpecial}
                                     isCancelled={selectedOption.isCancelled}
+                                    isCustom={selectedOption.isCustom}
                                     componentType="SingleValue"
                                     isMobile
                                     getRouteStyle={getRouteStyle}
@@ -289,7 +299,7 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                 instanceId={inputId}
                 components={selectComponents}
                 classNamePrefix="routeInputSelect"
-                menuPortalTarget={isMobile ? undefined : document.body}
+                menuPortalTarget={isMobile ? undefined : menuPortalTarget}
                 menuPosition={isMobile ? "absolute" : "fixed"}
                 styles={selectStyles}
                 isDisabled={isRoutesLoading}

@@ -1,14 +1,11 @@
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
+import { Bell, BellRing, DoorOpen, Hand } from 'lucide-react'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { setStopPressed, setShowHandrailAndMindDoorNotice } from '@store/userPreferenceSlice'
-import HandshakeOutlinedIcon from '@mui/icons-material/HandshakeOutlined'
-import DoorSlidingOutlinedIcon from '@mui/icons-material/DoorSlidingOutlined'
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 
-export const StopBellButton = ({ tile = false }) => {
+export const StopBellButton = ({ tile = false, compact = false }) => {
     const { stopPressed, language } = useSelector(state => ({
         stopPressed: state.userPreference.stopPressed,
         language: state.userPreference.language,
@@ -20,8 +17,8 @@ export const StopBellButton = ({ tile = false }) => {
     return (
         <ControlButton
             tile={tile}
-            icon={stopPressed ? <NotificationsActiveIcon /> : <NotificationsNoneIcon />}
-            label={stopPressed ? text.bellActive : text.bell}
+            icon={stopPressed ? <BellRing size={18} /> : <Bell size={18} />}
+            label={compact ? undefined : (stopPressed ? text.bellActive : text.bell)}
             accessibleLabel={stopPressed ? `${text.bellActive} · ${appText.releaseStop}` : appText.pressStop}
             tone="danger"
             pressed={stopPressed}
@@ -45,7 +42,7 @@ export const ToggleButtonGroup = ({ includeBell = true }) => {
             {includeBell && <StopBellButton tile />}
             <ControlButton
                 tile
-                icon={<HandshakeOutlinedIcon />}
+                icon={<Hand size={18} />}
                 label={showHandrailNotice ? text.handrailActive : text.handrail}
                 accessibleLabel={showHandrailNotice ? text.handrailActive : appText.handrailNotice}
                 tone="notice"
@@ -57,7 +54,7 @@ export const ToggleButtonGroup = ({ includeBell = true }) => {
             />
             <ControlButton
                 tile
-                icon={<DoorSlidingOutlinedIcon />}
+                icon={<DoorOpen size={18} />}
                 label={showMindDoorNotice ? text.doorActive : text.door}
                 accessibleLabel={showMindDoorNotice ? text.doorActive : appText.mindDoorNotice}
                 tone="notice"

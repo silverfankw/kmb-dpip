@@ -9,10 +9,7 @@ import {
     toNextStop,
     resetToFirstStop,
 } from '@store/routeSelectionSlice'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, RotateCcw } from 'lucide-react'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 
@@ -31,7 +28,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
         <div className={`control-panel__navigation${compact ? ' control-panel__navigation--compact' : ''}`}>
             <div className="control-panel__step-actions">
             <ControlButton
-                icon={<ArrowBackIcon />}
+                icon={<ArrowLeft size={18} />}
                 label={text.previous}
                 accessibleLabel={appText.prevStop}
                 tone="secondary"
@@ -41,7 +38,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 onClick={navigation?.onPrev ?? (() => dispatch(toPrevStop()))}
             />
             <ControlButton
-                icon={<ArrowForwardIcon />}
+                icon={<ArrowRight size={18} />}
                 label={text.next}
                 accessibleLabel={appText.nextStop}
                 tone="primary"
@@ -52,23 +49,26 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 onClick={navigation?.onNext ?? (() => dispatch(toNextStop()))}
             />
             </div>
-            <div className="control-panel__route-actions" role="group" aria-label={compact ? appText.switchDirection : text.routeActions}>
+            <div className="control-panel__route-actions" role="group" aria-label={text.routeActions}>
             <ControlButton
-                icon={<SwapHorizIcon />}
+                icon={<ArrowLeftRight size={18} />}
+                label={compact ? undefined : text.switchDirection}
                 accessibleLabel={appText.switchDirection}
+                tone="direction"
                 disabled={navigation ? !navigation.canSwitchDirection : !isBoundSwitchable}
                 shortcut="End"
                 shortcutLabel="End"
                 onClick={navigation?.onSwitchDirection ?? (() => dispatch(changeBoundThunk()))}
             />
-            {!compact && <ControlButton
-                icon={<RestartAltIcon />}
+            <ControlButton
+                icon={<RotateCcw size={18} />}
+                label={compact ? undefined : text.reset}
                 accessibleLabel={appText.resetToFirstStop}
                 disabled={navigation ? !navigation.canReset : !isUserSelectedRoute || isFirstStop}
                 shortcut="Home"
                 shortcutLabel="Home"
                 onClick={navigation?.onReset ?? (() => dispatch(resetToFirstStop()))}
-            />}
+            />
             </div>
         </div>
     )

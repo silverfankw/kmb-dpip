@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import BackspaceOutlinedIcon from '@mui/icons-material/BackspaceOutlined'
+import { useRef, useState } from 'react'
+import { Button, Dialog, ScrollArea, Text, TextField } from '@radix-ui/themes'
+import { Delete } from 'lucide-react'
 import { RouteNumber, RouteDetails } from './DPIP/ControlPanel/RouteOption'
 import { getAppTextConfig } from './sharedComponentConfig'
 import { getRouteSearchResult } from '@utils'
@@ -19,10 +20,8 @@ const keypadText = {
 }
 
 export const RouteSearchKeypad = ({ searchIndex, language, uiMode, onSelect, onClose }) => {
-    const dialogRef = useRef(null)
     const queryRef = useRef(null)
     const hasSelectedRouteRef = useRef(false)
-    const titleId = useId()
     const [query, setQuery] = useState('')
     const text = keypadText[language === 'en' ? 'en' : 'zh']
     const appText = getAppTextConfig(language)
@@ -33,110 +32,154 @@ export const RouteSearchKeypad = ({ searchIndex, language, uiMode, onSelect, onC
         queryRef.current?.focus({ preventScroll: true })
     }
 
-    useEffect(() => {
-        const dialog = dialogRef.current
-        const returnFocusTarget = document.activeElement
-        dialog.showModal()
-        return () => {
-            dialog.close()
-            if (returnFocusTarget instanceof HTMLElement) {
-                returnFocusTarget.focus({ preventScroll: true })
-                if (hasSelectedRouteRef.current) returnFocusTarget.blur()
-            }
-        }
-    }, [])
-
     return (
-        <dialog
-            ref={dialogRef}
-            className="route-search-keypad"
-            data-theme={uiMode}
-            aria-labelledby={titleId}
-            onCancel={event => {
-                event.preventDefault()
-                onClose()
-            }}
-            onKeyDown={event => {
-                event.stopPropagation()
-                if (event.ctrlKey || event.metaKey || event.altKey) return
-                if (/^[0-9a-z]$/i.test(event.key)) {
-                    event.preventDefault()
-                    const character = event.key.toUpperCase()
-                    if (nextCharacters.has(character)) updateQuery(value => value + character)
-                } else if (event.key === 'Backspace') {
-                    event.preventDefault()
-                    updateQuery(value => value.slice(0, -1))
-                }
+        <Dialog.Root
+            open
+            onOpenChange={open => {
+                if (!open) onClose()
             }}
         >
-            <header className="route-search-keypad__header">
-                <h2 id={titleId}>{text.title}</h2>
-                <button type="button" onClick={onClose}>{text.close}</button>
-            </header>
-            <div className="route-search-keypad__query">
-                <input
-                    ref={queryRef}
-                    aria-label={text.title}
-                    value={query}
-                    placeholder={appText.routeInputPlaceholder}
-                    readOnly
-                    inputMode="none"
-                />
-            </div>
-            <div className="route-search-keypad__results" aria-label={text.title}>
-                {matches.map(option => (
-                    <button
-                        key={option.value}
-                        type="button"
-                        className="route-search-keypad__result"
-                        onClick={() => {
-                            hasSelectedRouteRef.current = true
-                            onSelect(option)
-                        }}
-                    >
-                        <RouteNumber route={option.routeLabel} operator={option.detail.operator} isSpecial={option.isSpecial} isCancelled={option.isCancelled} componentType="Option" isMobile />
-                        <RouteDetails origin={option.originLabel} destination={option.destinationLabel} remark={option.specialRemarkLabel} />
-                    </button>
-                ))}
-                {!matches.length && <p role="status">{appText.routeSearchNoResults}</p>}
-            </div>
-            <div className="route-search-keypad__keys">
-                <div className="route-search-keypad__numbers" role="group" aria-label={text.numbers}>
-                    {digits.map(digit => (
-                        <button
-                            key={digit}
-                            type="button"
-                            disabled={!nextCharacters.has(digit)}
-                            onClick={() => updateQuery(value => value + digit)}
-                        >{digit}</button>
-                    ))}
-                    <button
-                        type="button"
-                        className="route-search-keypad__clear"
-                        disabled={!query}
-                        onClick={() => updateQuery('')}
-                    >{text.clear}</button>
-                    <button
-                        type="button"
-                        disabled={!nextCharacters.has('0')}
-                        onClick={() => updateQuery(value => value + '0')}
-                    >0</button>
-                    <button
-                        type="button"
-                        className="route-search-keypad__backspace"
-                        aria-label={text.backspace}
-                        disabled={!query}
-                        onClick={() => updateQuery(value => value.slice(0, -1))}
-                    ><BackspaceOutlinedIcon /></button>
+            <Dialog.Content
+                className="route-search-keypad"
+                data-theme={uiMode}
+                aria-describedby={undefined}
+                onCloseAutoFocus={event => {
+                    if (hasSelectedRouteRef.current) {
+                        event.preventDefault()
+                    }
+                }}
+                onKeyDown={event => {
+                    event.stopPropagation()
+                    if (event.ctrlKey || event.metaKey || event.altKey) return
+                    if (/^[0-9a-z]$/i.test(event.key)) {
+                        event.preventDefault()
+                        const character = event.key.toUpperCase()
+                        if (nextCharacters.has(character)) updateQuery(value => value + character)
+                    } else if (event.key === 'Backspace') {
+                        event.preventDefault()
+                        updateQuery(value => value.slice(0, -1))
+                    }
+                }}
+            >
+                <header className="route-search-keypad__header">
+                    <Dialog.Title size="4" mb="0" style={{ flex: 1 }}>
+                        {text.title}
+                    </Dialog.Title>
+                    <Dialog.Close>
+                        <Button type="button" variant="soft" color="gray" size="2">
+                            {text.close}
+                        </Button>
+                    </Dialog.Close>
+                </header>
+                <div className="route-search-keypad__query">
+                    <TextField.Root
+                        ref={queryRef}
+                        size="3"
+                        variant="surface"
+                        aria-label={text.title}
+                        value={query}
+                        placeholder={appText.routeInputPlaceholder}
+                        readOnly
+                        inputMode="none"
+                        className="route-search-keypad__input"
+                    />
                 </div>
-                <div className="route-search-keypad__letters" role="group" aria-label={text.letters}>
-                    <div>
-                        {letters.map(letter => (
-                            <button key={letter} type="button" onClick={() => updateQuery(value => value + letter)}>{letter}</button>
+                <ScrollArea type="auto" scrollbars="vertical" className="route-search-keypad__results" aria-label={text.title}>
+                    <div className="route-search-keypad__results-inner">
+                        {matches.map(option => (
+                            <Button
+                                key={option.value}
+                                type="button"
+                                variant="soft"
+                                color="gray"
+                                size="3"
+                                className="route-search-keypad__result"
+                                onClick={() => {
+                                    hasSelectedRouteRef.current = true
+                                    onSelect(option)
+                                }}
+                            >
+                                <RouteNumber route={option.routeLabel} operator={option.detail.operator} isSpecial={option.isSpecial} isCancelled={option.isCancelled} componentType="Option" isMobile />
+                                <RouteDetails origin={option.originLabel} destination={option.destinationLabel} remark={option.specialRemarkLabel} />
+                            </Button>
                         ))}
+                        {!matches.length && (
+                            <Text as="p" size="2" color="gray" role="status">
+                                {appText.routeSearchNoResults}
+                            </Text>
+                        )}
                     </div>
+                </ScrollArea>
+                <div className="route-search-keypad__keys">
+                    <div className="route-search-keypad__numbers" role="group" aria-label={text.numbers}>
+                        {digits.map(digit => (
+                            <Button
+                                key={digit}
+                                type="button"
+                                variant="soft"
+                                color="gray"
+                                size="3"
+                                className="route-search-keypad__key"
+                                disabled={!nextCharacters.has(digit)}
+                                onClick={() => updateQuery(value => value + digit)}
+                            >
+                                {digit}
+                            </Button>
+                        ))}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            color="gray"
+                            size="3"
+                            className="route-search-keypad__key route-search-keypad__clear"
+                            disabled={!query}
+                            onClick={() => updateQuery('')}
+                        >
+                            {text.clear}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="soft"
+                            color="gray"
+                            size="3"
+                            className="route-search-keypad__key"
+                            disabled={!nextCharacters.has('0')}
+                            onClick={() => updateQuery(value => value + '0')}
+                        >
+                            0
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            color="gray"
+                            size="3"
+                            className="route-search-keypad__key route-search-keypad__backspace"
+                            aria-label={text.backspace}
+                            disabled={!query}
+                            onClick={() => updateQuery(value => value.slice(0, -1))}
+                        >
+                            <Delete size={22} aria-hidden="true" />
+                        </Button>
+                    </div>
+                    <ScrollArea type="auto" scrollbars="vertical" className="route-search-keypad__letters" role="group" aria-label={text.letters}>
+                        <div className="route-search-keypad__letters-grid">
+                            {letters.map(letter => (
+                                <Button
+                                    key={letter}
+                                    type="button"
+                                    variant="soft"
+                                    color="sky"
+                                    size="3"
+                                    className="route-search-keypad__key"
+                                    onClick={() => updateQuery(value => value + letter)}
+                                >
+                                    {letter}
+                                </Button>
+                            ))}
+                        </div>
+                    </ScrollArea>
                 </div>
-            </div>
-        </dialog>
+            </Dialog.Content>
+        </Dialog.Root>
     )
 }

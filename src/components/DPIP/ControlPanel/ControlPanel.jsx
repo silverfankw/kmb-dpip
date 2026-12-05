@@ -1,16 +1,13 @@
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { shallowEqual, useDispatch, useSelector } from 'react-redux'
-import AspectRatioIcon from '@mui/icons-material/AspectRatio'
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
-import TranslateIcon from '@mui/icons-material/Translate'
-import DarkModeIcon from '@mui/icons-material/DarkMode'
-import LightModeIcon from '@mui/icons-material/LightMode'
+import { Badge, SegmentedControl } from '@radix-ui/themes'
+import {
+    Bell, ChevronDown, ChevronUp, Languages, Moon, Ratio, Settings, Sun,
+} from 'lucide-react'
 import { setLanguage, setUiMode } from '@store/userPreferenceSlice'
 import { getAppTextConfig, getFooterConfig } from '@components/sharedComponentConfig'
 import { NavButtonGroup, ToggleButtonGroup, FuncButtonGroup, DriverInfoInputGroup } from '@components'
+import { RouteDataStatus } from '@components/RouteDataStatus'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 import { StopBellButton } from './ToggleButtonGroup'
@@ -61,6 +58,17 @@ export const ControlPanel = memo(function ControlPanel({
     useEffect(() => {
         saveDesktopControlPreferences(desktopPreferences)
     }, [desktopPreferences])
+
+    useEffect(() => {
+        if (!settingsOpen && !mobileSection) return
+        const handlePointerDown = (event) => {
+            if (panelRef.current?.contains(event.target)) return
+            setSettingsOpen(false)
+            setMobileSection(null)
+        }
+        document.addEventListener('pointerdown', handlePointerDown)
+        return () => document.removeEventListener('pointerdown', handlePointerDown)
+    }, [settingsOpen, mobileSection])
 
     useLayoutEffect(() => {
         const panel = panelRef.current
@@ -120,29 +128,24 @@ export const ControlPanel = memo(function ControlPanel({
                 {isDesktop && desktopCollapsed && (
                     <div className="control-panel__collapsed-navigation">
                         <NavButtonGroup navigation={navigation} compact />
+                        {isKmb && <StopBellButton compact />}
                     </div>
                 )}
                 <div className="control-panel__active-alerts" role="status" aria-atomic="true">
-                    {isKmb && stopPressed && <span className="control-panel__alert-badge control-panel__alert-badge--bell">{text.bellActive}</span>}
-                    {activeNotice && <span className="control-panel__alert-badge">{activeNotice}</span>}
-                </div>
-                <div className="control-panel__position-settings" role="group" aria-label={text.panelPosition}>
-                    <span className="control-panel__heading">{text.panelPosition}</span>
-                    {desktopControlPositions.map(position => (
-                        <button
-                            key={position}
-                            type="button"
-                            className="control-panel__position-button"
-                            aria-pressed={desktopPreferences.position === position}
-                            onClick={() => setDesktopPreferences(current => ({ ...current, position }))}
-                        >
-                            {text.positions[position]}
-                        </button>
-                    ))}
+                    {isKmb && stopPressed && (
+                        <Badge color="red" variant="soft" size="2" className="control-panel__alert-badge control-panel__alert-badge--bell">
+                            {text.bellActive}
+                        </Badge>
+                    )}
+                    {activeNotice && (
+                        <Badge color="amber" variant="soft" size="2" className="control-panel__alert-badge">
+                            {activeNotice}
+                        </Badge>
+                    )}
                 </div>
                 <div ref={desktopToggleRef}>
                     <ControlButton
-                        icon={desktopCollapsed ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                        icon={desktopCollapsed ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                         label={desktopCollapsed ? text.expandControls : text.collapseControls}
                         aria-expanded={!desktopCollapsed}
                         aria-controls={controlsId}
@@ -171,18 +174,35 @@ export const ControlPanel = memo(function ControlPanel({
                         <div className="control-panel__preferences" role="group" aria-label={appText.preferences}>
                             <ControlButton
                                 tile
-                                icon={<TranslateIcon />}
+                                icon={<Languages size={18} />}
                                 label={language === 'en' ? '繁中' : 'English'}
                                 accessibleLabel={language === 'en' ? 'Switch to Traditional Chinese' : '切換為英文'}
                                 onClick={() => dispatch(setLanguage(language === 'en' ? 'zh' : 'en'))}
                             />
                             <ControlButton
                                 tile
-                                icon={isLight ? <DarkModeIcon /> : <LightModeIcon />}
+                                icon={isLight ? <Moon size={18} /> : <Sun size={18} />}
                                 label={isLight ? appText.nightMode : appText.dayMode}
                                 accessibleLabel={footerText.modeToggle[uiMode]}
                                 onClick={() => dispatch(setUiMode(isLight ? 'night' : 'light'))}
                             />
+                        </div>
+                        <div className="control-panel__position-settings" role="group" aria-label={text.panelPosition}>
+                            <span className="control-panel__heading">{text.panelPosition}</span>
+                            <SegmentedControl.Root
+                                size="2"
+                                value={desktopPreferences.position}
+                                onValueChange={position => setDesktopPreferences(current => ({ ...current, position }))}
+                            >
+                                {desktopControlPositions.map(position => (
+                                    <SegmentedControl.Item key={position} value={position}>
+                                        {text.positions[position]}
+                                    </SegmentedControl.Item>
+                                ))}
+                            </SegmentedControl.Root>
+                        </div>
+                        <div className="control-panel__mobile-status">
+                            <RouteDataStatus />
                         </div>
                         {customizeDriverInfoToggle && (
                         <section id="control-driver-details" className="control-panel__driver-editor" aria-labelledby="control-driver-title">
@@ -211,7 +231,7 @@ export const ControlPanel = memo(function ControlPanel({
                     {isKmb && <StopBellButton />}
                     <div ref={settingsToggleRef}>
                         <ControlButton
-                            icon={<SettingsOutlinedIcon />}
+                            icon={<Settings size={18} />}
                             label={text.settings}
                             accessibleLabel={hasActiveAlerts ? `${text.settings} · ${text.alertsActive}` : text.settings}
                             active={settingsOpen}
@@ -224,7 +244,7 @@ export const ControlPanel = memo(function ControlPanel({
 
                 <div className="control-panel__mobile-tabs" ref={mobileTabsRef}>
                     <ControlButton
-                        icon={<AspectRatioIcon />}
+                        icon={<Ratio size={18} />}
                         label={text.display}
                         active={mobileSection === 'display'}
                         aria-expanded={mobileSection === 'display'}
@@ -232,7 +252,7 @@ export const ControlPanel = memo(function ControlPanel({
                         onClick={() => toggleSection('display')}
                 />
                     {isKmb && <ControlButton
-                        icon={<NotificationsNoneIcon />}
+                        icon={<Bell size={18} />}
                         label={hasActiveAlerts ? text.alertsActive : text.alerts}
                         active={mobileSection === 'alerts'}
                         aria-expanded={mobileSection === 'alerts'}

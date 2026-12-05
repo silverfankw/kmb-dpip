@@ -2,6 +2,10 @@ export const routeUtilityConfig = {
     label: {
         itemSeparator: '｜',
         directionSeparator: '往',
+        directionSeparatorByLanguage: {
+            zh: '往',
+            en: 'to',
+        },
         specialTripKey: '特別班',
         cancelledKey: '已取消',
     },

@@ -24,6 +24,7 @@
     color: #000000;
     text-align: center;
     line-height: 1;
+    font-weight: 450;
 }
 
 .main-display-panel__next-stop-zh {
@@ -125,6 +126,8 @@
 
 .main-display-panel__driver-info > span {
     font-size: 1.9cqw;
+    font-weight: 450;
+    transform: scaleX(1.05);
 }
 
 .main-display-panel__driver-name-en {

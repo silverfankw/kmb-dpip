@@ -241,12 +241,10 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
             <div className="main-display-panel__driver-info">
                 <span>
                     {driverInfo?.nameZh}車長正為您服務 &nbsp; Bus Captain&nbsp;
-                </span>
-                <span className="main-display-panel__driver-name-en">
-                    {driverInfo?.nameEn}&nbsp;
-                </span>
-                <span>
-                    is serving you &nbsp;&nbsp;員工編號 &nbsp;Emp. No.: {driverInfo?.staffNo}
+                    <span className="main-display-panel__driver-name-en">
+                        {driverInfo?.nameEn}
+                    </span>
+                    &nbsp;is serving you &nbsp;&nbsp;員工編號 &nbsp;Emp. No.: {driverInfo?.staffNo}
                 </span>
             </div>
         </div>

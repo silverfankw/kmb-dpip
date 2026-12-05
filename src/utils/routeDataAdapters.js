@@ -8,10 +8,50 @@ const operatorFields = {
 const lwbWelcomeRoutes = new Set(['R8', 'R33', 'R42', 'X1', 'X33', 'X36', 'X40', 'X43', 'X47', 'S1'])
 const welcomeStopIds = ['NOTESTARTKMB01', 'NOTESTARTKMBHK2', 'NOTESTARTLWB01']
 
-const getWelcomeStopId = route => {
+export const getWelcomeStopId = route => {
     if (route === 'HK2') return 'NOTESTARTKMBHK2'
     return /^(A|E|NA|S64)/.test(route) || lwbWelcomeRoutes.has(route)
         ? 'NOTESTARTLWB01' : 'NOTESTARTKMB01'
+}
+
+export const extractOperatorStops = (data, operator = routeStoreConfig.defaultOperator) => {
+    if (!Object.hasOwn(operatorFields, operator)) {
+        throw new Error(`Unsupported route operator: ${operator}`)
+    }
+    if (!isRecord(data) || !isRecord(data.stops) || !isRecord(data.stops[operator])) {
+        return { stops: [], welcomeStops: {} }
+    }
+
+    const stopLookup = data.stops[operator]
+    const normalizeStop = createStopNormalizer(stopLookup, operator)
+    const welcomeStops = Object.create(null)
+    if (operator === 'kmb') {
+        welcomeStopIds.forEach(stopId => {
+            if (Object.hasOwn(stopLookup, stopId)) {
+                welcomeStops[stopId] = normalizeStop(stopId, 'welcome messages')
+            }
+        })
+    }
+
+    const seenNames = new Set()
+    const stops = []
+    Object.keys(stopLookup).forEach(stopId => {
+        if (stopId.startsWith('NOTE')) return
+        const rawStop = stopLookup[stopId]
+        if (!isRecord(rawStop)) return
+        const zh = rawStop.stop_name_zh ?? rawStop.name_tc
+        const en = rawStop.stop_name_en ?? rawStop.name_en
+        if (typeof zh !== 'string' || !zh.trim() || typeof en !== 'string' || !en.trim()) return
+
+        const normalizedStop = normalizeStop(stopId, `stops.${operator}`)
+        const dedupeKey = `${normalizedStop.zh.trim()}|${normalizedStop.en.trim().toUpperCase()}`
+        if (seenNames.has(dedupeKey)) return
+        seenNames.add(dedupeKey)
+        stops.push(normalizedStop)
+    })
+
+    stops.sort((a, b) => a.zh.localeCompare(b.zh, 'zh-Hant') || a.en.localeCompare(b.en))
+    return { stops, welcomeStops }
 }
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)

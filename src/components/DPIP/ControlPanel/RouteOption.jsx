@@ -1,11 +1,12 @@
 import "@styles/routeSearch/routeOption.css"
+import { Badge, Separator } from '@radix-ui/themes'
 import { useSelector } from 'react-redux'
 import { useWindowSize, useRouteTypeStyle } from "@hooks"
 import { getAppTextConfig } from '@components/sharedComponentConfig'
-import { toSeparator } from "@utils"
+import { getDirectionSeparator } from "@utils"
 
 const ItemSeparator = () => (
-    <div className="route-option__separator" aria-hidden="true" />
+    <Separator orientation="vertical" className="route-option__separator" aria-hidden="true" />
 )
 
 const selectedBadgeStyle = {
@@ -17,7 +18,7 @@ const selectedBadgeStyle = {
     borderRadius: '4px',
 }
 
-export const RouteNumber = ({ route, isSpecial, isCancelled, componentType, operator = 'kmb', isMobile: isMobileProp, getRouteStyle: getRouteStyleProp }) => {
+export const RouteNumber = ({ route, isSpecial, isCancelled, isCustom, componentType, operator = 'kmb', isMobile: isMobileProp, getRouteStyle: getRouteStyleProp }) => {
     const language = useSelector(state => state.userPreference.language)
     const { isMobile: responsiveIsMobile } = useWindowSize()
     const responsiveRouteStyle = useRouteTypeStyle(operator)
@@ -38,24 +39,35 @@ export const RouteNumber = ({ route, isSpecial, isCancelled, componentType, oper
             data-mobile={isMobile}
         >
             <span style={routeBadgeStyle}>{route}</span>
+            {isCustom && (
+                <Badge size="1" variant="soft" color="sky" className="route-option__custom">
+                    {appText.customRouteTag}
+                </Badge>
+            )}
             {isSpecial && (
-                <span className="route-option__special-trip">{appText.specialTrip}</span>
+                <Badge size="1" variant="soft" color="amber" className="route-option__special-trip">
+                    {appText.specialTrip}
+                </Badge>
             )}
             {isCancelled && (
-                <span className="route-option__cancelled">{appText.cancelledRoute}</span>
+                <Badge size="1" variant="solid" color="red" className="route-option__cancelled">
+                    {appText.cancelledRoute}
+                </Badge>
             )}
         </div>
     )
 }
 
 export const RouteDetails = ({ origin, destination, remark }) => {
+    const language = useSelector(state => state.userPreference.language)
+
     return (
         <>
             <ItemSeparator />
             <div className="route-option__details">
                 <div className="route-option__journey">
                     <span className="route-option__origin">{origin}</span>
-                    <span className="route-option__to">{toSeparator}</span>
+                    <span className="route-option__to">{getDirectionSeparator(language)}</span>
                     <span className="route-option__destination">{destination}</span>
                 </div>
                 {remark && (

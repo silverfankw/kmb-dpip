@@ -3,6 +3,8 @@ import { buildRouteKey, getRouteOperator } from '../store/storeConfig.js'
 
 export const itemSeparator = routeUtilityConfig.label.itemSeparator
 export const toSeparator = routeUtilityConfig.label.directionSeparator
+export const getDirectionSeparator = (language = 'zh') =>
+    routeUtilityConfig.label.directionSeparatorByLanguage[language === 'en' ? 'en' : 'zh']
 export const specialTripKey = routeUtilityConfig.label.specialTripKey
 
 const MAX_SEARCH_RESULTS = 50
@@ -32,22 +34,28 @@ export const buildRouteSearchIndex = routeOptions => {
 
 export const getRouteSearchResult = (index, query) => index.get(query) ?? EMPTY_SEARCH_RESULT
 
-export const formatRouteLabel = (route) => ({
-    routeNumber: route.route,
-    origin: route.orig_tc,
-    destination: route.dest_tc,
-    isSpecial: getRouteOperator(route) === 'kmb' && route.service_type !== '1',
-    isCancelled: route.route_cancelled === true,
-    remark: route.specialRemark,
-})
+export const formatRouteLabel = (route, language = 'zh') => {
+    const isEnglish = language === 'en'
 
-export const createRouteOption = (route) => {
-    const { routeNumber, origin, destination, isSpecial, isCancelled, remark } = formatRouteLabel(route)
+    return {
+        routeNumber: route.route,
+        origin: (isEnglish && route.orig_en) || route.orig_tc,
+        destination: (isEnglish && route.dest_en) || route.dest_tc,
+        isSpecial: getRouteOperator(route) === 'kmb' && !route.isCustom && route.service_type !== '1',
+        isCancelled: route.route_cancelled === true,
+        isCustom: route.isCustom === true,
+        remark: route.specialRemark,
+    }
+}
+
+export const createRouteOption = (route, language = 'zh') => {
+    const { routeNumber, origin, destination, isSpecial, isCancelled, isCustom, remark } = formatRouteLabel(route, language)
+    const directionSeparator = getDirectionSeparator(language)
 
     return {
         label: [
             routeNumber,
-            `${origin} ${toSeparator} ${destination}`,
+            `${origin} ${directionSeparator} ${destination}`,
             isSpecial ? specialTripKey : '',
             isCancelled ? routeUtilityConfig.label.cancelledKey : '',
             remark || '',
@@ -59,6 +67,7 @@ export const createRouteOption = (route) => {
         destinationLabel: destination,
         isSpecial,
         isCancelled,
+        isCustom,
         specialRemarkLabel: remark || '',
     }
 }

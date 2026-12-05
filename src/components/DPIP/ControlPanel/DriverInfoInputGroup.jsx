@@ -38,14 +38,14 @@ export const DriverInfoInputGroup = () => {
 			/>
 
 			<Input id="driver-staff-number" placeholder={appText.staffNoPlaceholder}
-				type="number"
+				type="text"
+				inputMode="numeric"
+				pattern="[0-9]*"
 				minLength={1}
 				maxLength={6}
 				value={driverInfo?.staffNo}
-				defaultValue={driverInfo?.staffNo}
-				onInput={e => e.target.value = Math.abs(e.target.value.slice(0, 6))}
 				onChange={v => {
-					dispatch(setDriverInfo({ staffNo: v }))
+					dispatch(setDriverInfo({ staffNo: v.replace(/\D/g, '').slice(0, 6) }))
 				}}
 			/>
 		</>

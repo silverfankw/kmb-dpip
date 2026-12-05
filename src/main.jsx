@@ -1,13 +1,13 @@
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { ThemeProvider } from '@mui/material/styles'
 
 import { Provider } from 'react-redux'
 import { store } from '@store'
-import { theme } from '@theme'
+import { AppThemeProvider } from '@theme'
 
-import App from './App.jsx'
+import '@radix-ui/themes/styles.css'
 import '@styles/index.css'
+import App from './App.jsx'
 
 // // Redux state log to validate redux state for each change
 // store.subscribe(() => {
@@ -24,9 +24,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           v7_relativeSplatPath: true
         }
       }>
-      <ThemeProvider theme={theme}>
+      <AppThemeProvider>
         <App />
-      </ThemeProvider >
+      </AppThemeProvider>
     </BrowserRouter>
   </Provider>
   // </React.StrictMode>

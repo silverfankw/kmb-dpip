@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function ResizableMonitorShell({ children, className, monitorId, label, enabled = true, aspectRatio = 5 / 3, startAtMaximum = false }) {
+export default function ResizableMonitorShell({ children, className, monitorId, label, resetLabel, enabled = true, aspectRatio = 5 / 3, startAtMaximum = false }) {
     const storageKey = `kmb-monitor-width-${monitorId}`
     const [width, setWidth] = useState(() => {
         try {
@@ -44,6 +44,14 @@ export default function ResizableMonitorShell({ children, className, monitorId, 
             console.error('Unable to save monitor size:', error)
         }
     }
+    const resetWidth = () => {
+        setWidth(null)
+        try {
+            localStorage.removeItem(storageKey)
+        } catch (error) {
+            console.error('Unable to reset monitor size:', error)
+        }
+    }
     const clamp = value => Math.min(bounds.max, Math.max(bounds.min, value))
     const currentWidth = clamp(width ?? (startAtMaximum ? bounds.max : bounds.min))
     const heightToWidth = 1 / aspectRatio
@@ -69,8 +77,14 @@ export default function ResizableMonitorShell({ children, className, monitorId, 
             {children}
             {enabled && bounds.max > bounds.min && (
                 <button type="button" className="monitor-resize__handle" role="slider"
+                    title={resetLabel}
                     aria-label={label} aria-valuemin={Math.round(bounds.min)} aria-valuemax={Math.round(bounds.max)}
                     aria-valuenow={Math.round(currentWidth)} aria-valuetext={`${Math.round(currentWidth)} × ${Math.round(currentWidth * heightToWidth)}`}
+                    onDoubleClick={event => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        resetWidth()
+                    }}
                     onPointerDown={event => {
                         if (event.button !== 0) return
                         event.preventDefault()
