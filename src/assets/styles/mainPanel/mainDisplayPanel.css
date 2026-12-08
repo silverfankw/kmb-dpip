@@ -139,7 +139,7 @@
     color: #ffffff;
 }
 
-.main-display-panel--stop-pressed .main-display-panel__driver-info {
+.main-display-panel--stop-pressed:not(.main-display-panel--wide) .main-display-panel__driver-info {
     background: #e60012;
 }
 

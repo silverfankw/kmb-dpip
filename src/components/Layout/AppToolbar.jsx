@@ -3,7 +3,7 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { Button, DropdownMenu, IconButton } from '@radix-ui/themes'
 import { BusFront, ChevronDown, Languages, Moon, Route, Sun } from 'lucide-react'
 import { setLanguage, setUiMode } from '@store/userPreferenceSlice'
-import { getAppTextConfig, getFooterConfig } from './sharedComponentConfig'
+import { getAppTextConfig, getFooterConfig } from '../sharedComponentConfig'
 import '@styles/layout/appChrome.css'
 
 const companies = ['kmb', 'ctb']

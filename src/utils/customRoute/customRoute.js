@@ -1,5 +1,5 @@
-import { getWelcomeStopId } from './routeDataAdapters.js'
-import { routeStoreConfig } from '../store/storeConfig.js'
+import { getWelcomeStopId } from '../routeData/routeDataAdapters.js'
+import { routeStoreConfig } from '../../store/storeConfig.js'
 
 export const CUSTOM_ROUTE_NUMBER_PATTERN = /^(?:NA|NB|[A-Z])?[1-9]\d{0,2}[A-Z]?$/
 export const MAX_CUSTOM_ROUTE_LENGTH = 4
@@ -93,6 +93,48 @@ export const createCustomRoute = ({
             firstStopWelcome: resolveCustomRouteWelcomeStop(normalized, welcomeStops),
         }),
     }
+}
+
+export const hydrateStopCoordinates = (stop, operatorStops = []) => {
+    if (!stop) return stop
+    if (
+        typeof stop.lat === 'number' && Number.isFinite(stop.lat) &&
+        typeof stop.long === 'number' && Number.isFinite(stop.long)
+    ) {
+        return stop
+    }
+    if (!Array.isArray(operatorStops) || operatorStops.length === 0) return stop
+
+    const hasCoords = candidate =>
+        candidate &&
+        typeof candidate.lat === 'number' && Number.isFinite(candidate.lat) &&
+        typeof candidate.long === 'number' && Number.isFinite(candidate.long)
+
+    const byId = operatorStops.find(candidate => candidate.id === stop.id && hasCoords(candidate))
+    if (byId) {
+        return { ...stop, lat: byId.lat, long: byId.long }
+    }
+
+    const zhKey = typeof stop.zh === 'string' ? stop.zh.trim() : ''
+    const enKey = typeof stop.en === 'string' ? stop.en.trim().toUpperCase() : ''
+    const byNameAndDirection = stop.directionCode
+        ? operatorStops.find(candidate =>
+            hasCoords(candidate) &&
+            candidate.directionCode === stop.directionCode &&
+            candidate.zh?.trim() === zhKey &&
+            candidate.en?.trim().toUpperCase() === enKey
+        )
+        : null
+    if (byNameAndDirection) {
+        return { ...stop, lat: byNameAndDirection.lat, long: byNameAndDirection.long }
+    }
+
+    const byName = operatorStops.find(candidate =>
+        hasCoords(candidate) &&
+        candidate.zh?.trim() === zhKey &&
+        candidate.en?.trim().toUpperCase() === enKey
+    )
+    return byName ? { ...stop, lat: byName.lat, long: byName.long } : stop
 }
 
 const isValidStoredCustomRoute = route =>

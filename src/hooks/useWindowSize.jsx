@@ -4,6 +4,7 @@ import debounce from 'lodash/debounce'
 const defaultSize = {
     width: 0,
     height: 0,
+    isLandscape: false,
     isMobile: false,
     isTablet: false,
     isDesktop: true,
@@ -16,10 +17,12 @@ const getSize = () => {
     }
 
     const width = window.innerWidth
+    const height = window.innerHeight
 
     return {
         width,
-        height: window.innerHeight,
+        height,
+        isLandscape: width > height,
         isMobile: width <= 768,
         isTablet: width > 768 && width < 1280,
         isDesktop: width >= 1280,
@@ -33,6 +36,7 @@ const listeners = new Set()
 const hasWindowSizeChanged = (nextSize) => (
     nextSize.width !== currentSize.width ||
     nextSize.height !== currentSize.height ||
+    nextSize.isLandscape !== currentSize.isLandscape ||
     nextSize.isMobile !== currentSize.isMobile ||
     nextSize.isTablet !== currentSize.isTablet ||
     nextSize.isDesktop !== currentSize.isDesktop ||
@@ -65,6 +69,7 @@ const subscribe = listener => {
 
     if (listeners.size === 1 && typeof window !== 'undefined') {
         window.addEventListener('resize', notifySizeChange)
+        window.addEventListener('orientationchange', notifySizeChange)
     }
 
     return () => {
@@ -73,6 +78,7 @@ const subscribe = listener => {
         if (listeners.size === 0 && typeof window !== 'undefined') {
             notifySizeChange.cancel()
             window.removeEventListener('resize', notifySizeChange)
+            window.removeEventListener('orientationchange', notifySizeChange)
         }
     }
 }

@@ -1,4 +1,4 @@
-import { getRouteOperator, routeStoreConfig } from '../store/storeConfig.js'
+import { getRouteOperator, routeStoreConfig } from '../../store/storeConfig.js'
 
 export const buildStoredSelection = (routeDetail, currentStopIndex, includeTimestamp = false) => {
     if (!routeDetail || Object.keys(routeDetail).length === 0) {

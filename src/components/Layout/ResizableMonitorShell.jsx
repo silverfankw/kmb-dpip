@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
-export default function ResizableMonitorShell({ children, className, monitorId, label, resetLabel, enabled = true, aspectRatio = 5 / 3, startAtMaximum = false }) {
+export default memo(function ResizableMonitorShell({ children, className, monitorId, label, resetLabel, enabled = true, aspectRatio = 5 / 3, startAtMaximum = false }) {
     const storageKey = `kmb-monitor-width-${monitorId}`
     const [width, setWidth] = useState(() => {
         try {
@@ -19,21 +19,32 @@ export default function ResizableMonitorShell({ children, className, monitorId, 
     const [bounds, setBounds] = useState({ min: 800, max: 1200 })
 
     useEffect(() => {
+        const shell = shellRef.current
+        const minMarker = shell?.querySelector('.monitor-resize__minimum')
+        const maxMarker = shell?.querySelector('.monitor-resize__maximum')
+        if (!minMarker || !maxMarker) return
+
+        let frameId = null
         const updateBounds = () => {
-            const shell = shellRef.current
-            setBounds({
-                min: shell.querySelector('.monitor-resize__minimum').getBoundingClientRect().width,
-                max: shell.querySelector('.monitor-resize__maximum').getBoundingClientRect().width,
+            const min = minMarker.getBoundingClientRect().width
+            const max = maxMarker.getBoundingClientRect().width
+            setBounds(prev => (prev.min === min && prev.max === max ? prev : { min, max }))
+        }
+        const scheduleUpdate = () => {
+            if (frameId !== null) return
+            frameId = requestAnimationFrame(() => {
+                frameId = null
+                updateBounds()
             })
         }
+
         updateBounds()
-        const observer = new ResizeObserver(updateBounds)
-        observer.observe(shellRef.current.querySelector('.monitor-resize__minimum'))
-        observer.observe(shellRef.current.querySelector('.monitor-resize__maximum'))
-        window.addEventListener('resize', updateBounds)
+        const observer = new ResizeObserver(scheduleUpdate)
+        observer.observe(minMarker)
+        observer.observe(maxMarker)
         return () => {
             observer.disconnect()
-            window.removeEventListener('resize', updateBounds)
+            if (frameId !== null) cancelAnimationFrame(frameId)
         }
     }, [])
 
@@ -117,4 +128,4 @@ export default function ResizableMonitorShell({ children, className, monitorId, 
             )}
         </div>
     )
-}
+})

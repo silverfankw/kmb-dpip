@@ -7,7 +7,7 @@ const server = await createServer({
     optimizeDeps: { noDiscovery: true, include: [] },
 })
 try {
-    const { normalizeRouteData } = await server.ssrLoadModule('/src/utils/routeDataAdapters.js')
+    const { normalizeRouteData } = await server.ssrLoadModule('/src/utils/routeData/routeDataAdapters.js')
     const { routeStoreConfig } = await server.ssrLoadModule('/src/store/storeConfig.js')
     const response = await fetch(routeStoreConfig.routeDataUrl, { signal: AbortSignal.timeout(30000) })
     if (!response.ok) throw new Error(`Snapshot download failed: HTTP ${response.status}.`)

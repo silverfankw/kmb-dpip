@@ -5,14 +5,16 @@ import { buildRouteSelectionKey } from '@store/storeConfig'
 import "@styles/mainPanel/routeDisplayHeading.css"
 import {
     HEADING_STAGE_INTERVAL,
+    MOBILE_DESTINATION_ZH_FONT_SCALE,
+    MOBILE_DESTINATION_EN_FONT_SCALE,
+    MOBILE_FIRST_STOP_DESTINATION_EN_FONT_SCALE,
     getInlineStageConfig,
+    getMobileInlineDestinationMaxSize,
 } from './mainPanelConfig'
 
 const STAGE_ZERO_DEST_EN_MIN_FONT_SCALE = 0.95
 const STAGE_ZERO_DEST_MAX_SCALE_X = 1.08
-const MOBILE_DESTINATION_ZH_FONT_SCALE = 0.66
-const MOBILE_DESTINATION_EN_FONT_SCALE = 1
-const MOBILE_FIRST_STOP_DESTINATION_EN_FONT_SCALE = 0.94
+const STAGE_ZERO_DEST_ZH_CONSTRAINED_SCALE_X = 0.9
 
 export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageChange, isWide = false }) {
 
@@ -92,6 +94,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                     }
                 }).filter(Boolean)
                 let destinationWidth
+                let englishReachesEnd = false
                 if (destination) {
                     const boardStyle = window.getComputedStyle(element)
                     const boardContentWidth = Math.max(0, element.clientWidth -
@@ -103,11 +106,18 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                     const maxWidth = Math.max(0, boardContentWidth - fixedColumnsWidth - columnGap * 3)
                     const { paddingLeft, paddingRight } = window.getComputedStyle(destination)
                     const padding = parseFloat(paddingLeft) + parseFloat(paddingRight)
+                    const maxAvailableWidth = Math.max(0, maxWidth - padding)
                     const textWidth = Math.max(0,
                         ...measurements.filter(item => item.isDestination).map(item => item.textWidth)
                     )
                     const width = Math.min(maxWidth, textWidth * STAGE_ZERO_DEST_MAX_SCALE_X + padding)
                     destinationWidth = `${width}px`
+                    const englishItem = measurements.find(item => item.isEnglish)
+                    englishReachesEnd = Boolean(
+                        englishItem &&
+                        maxAvailableWidth > 0 &&
+                        englishItem.textWidth * STAGE_ZERO_DEST_MAX_SCALE_X >= maxAvailableWidth - 0.5
+                    )
                     for (const item of measurements) {
                         if (item.isDestination) item.availableWidth = Math.max(0, width - padding)
                     }
@@ -136,7 +146,11 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                 for (const { text, textWidth, availableWidth, isDestination, isEnglish } of measurements) {
                     if (!textWidth || !availableWidth) continue
                     const fitScale = availableWidth / textWidth
-                    const maxScaleX = isDestination && !isWide ? STAGE_ZERO_DEST_MAX_SCALE_X : 1
+                    const maxScaleX = isDestination && !isWide
+                        ? (!isEnglish && englishReachesEnd
+                            ? STAGE_ZERO_DEST_ZH_CONSTRAINED_SCALE_X
+                            : STAGE_ZERO_DEST_MAX_SCALE_X)
+                        : 1
                     const fontScale = isEnglish && fitScale < STAGE_ZERO_DEST_EN_MIN_FONT_SCALE
                         ? STAGE_ZERO_DEST_EN_MIN_FONT_SCALE : 1
                     const transform = `scale(${fontScale}) scaleX(${Math.min(fitScale, maxScaleX) / fontScale})`
@@ -166,8 +180,14 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                 const scale = Math.min(1, availableWidth / (fixedWidth + 1))
                 const destinationWidth = Math.max(0, availableWidth / scale - fixedWidth)
                 const destinationHeight = availableHeight / scale
+                const containerHeight = container.clientHeight / scale
                 let minSize = 0
-                let maxSize = destinationHeight
+                let maxSize = getMobileInlineDestinationMaxSize(
+                    stage,
+                    isFirstStop,
+                    destinationHeight,
+                    containerHeight
+                )
                 for (let iteration = 0; iteration < 16; iteration++) {
                     const size = (minSize + maxSize) / 2
                     inlineDestination.style.fontSize = `${size}px`

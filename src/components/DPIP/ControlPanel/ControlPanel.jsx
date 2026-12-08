@@ -7,11 +7,11 @@ import {
 import { setLanguage, setUiMode } from '@store/userPreferenceSlice'
 import { getAppTextConfig, getFooterConfig } from '@components/sharedComponentConfig'
 import { NavButtonGroup, ToggleButtonGroup, FuncButtonGroup, DriverInfoInputGroup } from '@components'
-import { RouteDataStatus } from '@components/RouteDataStatus'
+import { RouteDataStatus } from '@components/Layout/RouteDataStatus'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 import { StopBellButton } from './ToggleButtonGroup'
-import { MonitorModeButton } from './FuncButtonGroup'
+import { MonitorModeButton, RouteMapButton } from './FuncButtonGroup'
 import { useWindowSize } from '@hooks'
 import {
     desktopControlPositions, readDesktopControlPreferences, saveDesktopControlPreferences,
@@ -23,6 +23,8 @@ export const ControlPanel = memo(function ControlPanel({
     secScreenTarget,
     isMainMonitorWide,
     onToggleMainMonitorStyle,
+    isRouteMapOpen = false,
+    onToggleRouteMap,
     uiMode = 'night',
     operator = 'kmb',
     navigation,
@@ -168,6 +170,9 @@ export const ControlPanel = memo(function ControlPanel({
                             isMainMonitorWide={isMainMonitorWide}
                             onToggleMainMonitorStyle={onToggleMainMonitorStyle}
                             includeMode={isKmb && !isDesktop}
+                            includeRouteMap={!isDesktop}
+                            isRouteMapOpen={isRouteMapOpen}
+                            onToggleRouteMap={onToggleRouteMap}
                             includeAuxiliary={isKmb}
                             routeSelected={routeSelected}
                 />
@@ -226,6 +231,12 @@ export const ControlPanel = memo(function ControlPanel({
                         <MonitorModeButton
                             isMainMonitorWide={isMainMonitorWide}
                             onToggleMainMonitorStyle={onToggleMainMonitorStyle}
+                        />
+                    )}
+                    {isDesktop && onToggleRouteMap && (
+                        <RouteMapButton
+                            isRouteMapOpen={isRouteMapOpen}
+                            onToggleRouteMap={onToggleRouteMap}
                         />
                     )}
                     {isKmb && <StopBellButton />}

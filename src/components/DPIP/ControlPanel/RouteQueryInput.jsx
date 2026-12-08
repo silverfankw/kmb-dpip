@@ -2,17 +2,21 @@ import "@styles/routeSearch/asyncSelect.css"
 import { IconButton } from '@radix-ui/themes'
 import { Search, X } from 'lucide-react'
 
-import { memo, useCallback, useId, useMemo, useRef, useState, useEffect } from "react"
+import { lazy, memo, Suspense, useCallback, useId, useMemo, useRef, useState, useEffect } from "react"
 import AsyncSelect from 'react-select/async'
 import { components } from 'react-select'
 
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { selectRouteThunk } from "@store/routeSelectionSlice"
 import { useWindowSize, useRouteTypeStyle } from "@hooks"
-import { RouteNumber, RouteDetails, RouteSearchKeypad } from '@components'
+import { RouteNumber, RouteDetails } from '@components'
 import { createRouteOption, buildRouteSearchIndex, getRouteSearchResult } from "@utils"
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { SELECT_THEME, createRouteSelectStyles } from './routeQueryStyles.js'
+
+const RouteSearchKeypad = lazy(() =>
+    import('./RouteSearchKeypad').then(module => ({ default: module.RouteSearchKeypad }))
+)
 
 const getOptionContentStyle = (isMobile) => ({
     display: "flex",
@@ -56,6 +60,7 @@ const RouteOptionContent = ({ componentType, data, compact = false, isMobile, ge
                         origin={originLabel}
                         destination={destinationLabel}
                         remark={specialRemarkLabel}
+                        singleLine={componentType === 'SingleValue'}
                     />
                 )}
             </div>
@@ -281,16 +286,18 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                         )}
                     </button>
                     {isKeypadOpen && (
-                        <RouteSearchKeypad
-                            searchIndex={searchIndex}
-                            language={language}
-                            uiMode={uiMode}
-                            onClose={() => setIsKeypadOpen(false)}
-                            onSelect={option => {
-                                handleSelect(option)
-                                setIsKeypadOpen(false)
-                            }}
-                        />
+                        <Suspense fallback={null}>
+                            <RouteSearchKeypad
+                                searchIndex={searchIndex}
+                                language={language}
+                                uiMode={uiMode}
+                                onClose={() => setIsKeypadOpen(false)}
+                                onSelect={option => {
+                                    handleSelect(option)
+                                    setIsKeypadOpen(false)
+                                }}
+                            />
+                        </Suspense>
                     )}
                 </>
             ) : <AsyncSelect

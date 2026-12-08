@@ -33,8 +33,8 @@ const routeTypeConfig = {
         // Rule excluding potential matches for 'SP' KaiTakSportPark Route
         shuttle: { regex: /^S(?!P)/, style: { backgroundColor: "#EB5136", color: "#0E2775" }, preserveLightText: true },
 
-        // Premier routes: only P960 & P968
-        premier: { regex: /^P96[08]$/, style: { backgroundColor: "#DFA642" } },
+        // Premier routes: Start with 'P'
+        premier: { regex: /^P/, style: { backgroundColor: "#DFA642" } },
 
         // Disneyland recreational route: only R33 & R42
         disneyRecreational: { regex: /^R(33|42)$/i, style: { backgroundColor: "#146FD1" } },

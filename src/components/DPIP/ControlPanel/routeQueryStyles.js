@@ -117,8 +117,10 @@ export const createRouteSelectStyles = (isMobile, selectTheme = SELECT_THEME) =>
         color: selectTheme.text,
         margin: 0,
         fontWeight: 500,
-        whiteSpace: 'normal',
-        textOverflow: 'clip',
+        maxWidth: '100%',
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
     }),
     valueContainer: base => ({
         ...base,

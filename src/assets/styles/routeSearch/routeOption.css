@@ -96,6 +96,28 @@
     line-height: 1.2;
 }
 
+.route-option__details--single-line {
+    overflow: hidden;
+    overflow-wrap: normal;
+}
+
+.route-option__details--single-line .route-option__journey {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.route-option__details--single-line .route-option__to {
+    margin-inline: 5px;
+}
+
+.route-option__details--single-line .route-option__remark {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 @media (max-width: 768px) {
     .route-option__details {
         font-size: 14px;

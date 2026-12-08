@@ -2,8 +2,8 @@ import { Button, Dialog, Flex, ScrollArea, Separator, Text } from '@radix-ui/the
 import { Star } from 'lucide-react'
 import { useSelector } from 'react-redux'
 
-import { getVersionHistoryDialogConfig } from './sharedComponentConfig'
-import { versionHistory as defaultVersionHistory } from '@utils/versionHistory'
+import { getVersionHistoryDialogConfig } from '../sharedComponentConfig'
+import { versionHistory as defaultVersionHistory } from '@utils/common/versionHistory'
 
 const isBigVersion = (ver) => /^(\d+)\.(0|1)$/.test(ver)
 

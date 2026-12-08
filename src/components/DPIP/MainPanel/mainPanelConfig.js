@@ -19,6 +19,25 @@ const FIRST_STOP_INLINE_STAGES = {
     2: { safeWidthRatio: 0.95, maxScaleX: 1, minScaleY: 0.86, maxScaleY: 0.94 },
 }
 
+export const MOBILE_DESTINATION_ZH_FONT_SCALE = 0.66
+export const MOBILE_DESTINATION_EN_FONT_SCALE = 1
+export const MOBILE_FIRST_STOP_DESTINATION_EN_FONT_SCALE = 0.94
+export const MOBILE_DESTINATION_EN_MAX_HEIGHT_RATIO = 0.54
+export const MOBILE_FIRST_STOP_DESTINATION_EN_MAX_HEIGHT_RATIO = 0.58
+
+export const getMobileInlineDestinationMaxSize = (
+    stage,
+    isFirstStop,
+    destinationHeight,
+    containerHeight = destinationHeight
+) => {
+    if (stage !== 2) return destinationHeight
+    const maxHeightRatio = isFirstStop
+        ? MOBILE_FIRST_STOP_DESTINATION_EN_MAX_HEIGHT_RATIO
+        : MOBILE_DESTINATION_EN_MAX_HEIGHT_RATIO
+    return Math.min(destinationHeight, containerHeight * maxHeightRatio)
+}
+
 export const getInlineStageConfig = (stage, isFirstStop) =>
     (isFirstStop && FIRST_STOP_INLINE_STAGES[stage]) || DEFAULT_INLINE_STAGE
 

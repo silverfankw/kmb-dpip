@@ -58,13 +58,13 @@ export const RouteNumber = ({ route, isSpecial, isCancelled, isCustom, component
     )
 }
 
-export const RouteDetails = ({ origin, destination, remark }) => {
+export const RouteDetails = ({ origin, destination, remark, singleLine = false }) => {
     const language = useSelector(state => state.userPreference.language)
 
     return (
         <>
             <ItemSeparator />
-            <div className="route-option__details">
+            <div className={`route-option__details${singleLine ? ' route-option__details--single-line' : ''}`}>
                 <div className="route-option__journey">
                     <span className="route-option__origin">{origin}</span>
                     <span className="route-option__to">{getDirectionSeparator(language)}</span>

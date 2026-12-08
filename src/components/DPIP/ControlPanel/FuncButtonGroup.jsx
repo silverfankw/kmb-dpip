@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { Text } from '@radix-ui/themes'
-import { IdCard, Maximize, Ratio } from 'lucide-react'
+import { IdCard, Map as MapIcon, Maximize, Ratio } from 'lucide-react'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { setCustomizeDriverInfoToggle } from '@store/userPreferenceSlice'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
+import { getFullscreenAvailability, isLandscapeViewport } from './fullscreenAvailability'
 import { useWindowSize } from '@hooks'
 
 export const MonitorModeButton = ({ isMainMonitorWide, onToggleMainMonitorStyle }) => {
@@ -30,12 +31,33 @@ export const MonitorModeButton = ({ isMainMonitorWide, onToggleMainMonitorStyle 
     )
 }
 
+export const RouteMapButton = ({ isRouteMapOpen = false, onToggleRouteMap, tile = false }) => {
+    const language = useSelector(state => state.userPreference.language)
+    const appText = getAppTextConfig(language)
+
+    return (
+        <ControlButton
+            tile={tile}
+            icon={<MapIcon size={18} />}
+            label={appText.routeMapAction}
+            accessibleLabel={appText.routeMapActionTooltip}
+            tooltip={appText.routeMapActionTooltip}
+            active={isRouteMapOpen}
+            pressed={isRouteMapOpen}
+            onClick={onToggleRouteMap}
+        />
+    )
+}
+
 export const FuncButtonGroup = ({
     mainScreenTarget, secScreenTarget, isMainMonitorWide, onToggleMainMonitorStyle,
     includeMode = true,
+    includeRouteMap = false,
+    isRouteMapOpen = false,
+    onToggleRouteMap,
     includeAuxiliary = true, routeSelected,
 }) => {
-    const { isDesktop } = useWindowSize()
+    const { isDesktop, isLandscape } = useWindowSize()
     const isUserSelectedRoute = useSelector(state => state.routeSelection.isUserSelectedRoute)
     const { customizeDriverInfoToggle, language } = useSelector(state => ({
         customizeDriverInfoToggle: state.userPreference.customizeDriverInfoToggle,
@@ -46,12 +68,54 @@ export const FuncButtonGroup = ({
     const dispatch = useDispatch()
     const [fullscreenFailed, setFullscreenFailed] = useState(false)
     const supportsFullscreen = typeof document !== 'undefined' && Boolean(document.fullscreenEnabled)
-    const fullscreenDisabled = !(routeSelected ?? isUserSelectedRoute) || !supportsFullscreen
-    const fullscreenDisabledReason = !supportsFullscreen ? text.fullscreenUnsupported : appText.fullscreenTooltip
-    const mainFullscreenDisabled = fullscreenDisabled || isMainMonitorWide
+    const isRouteSelected = Boolean(routeSelected ?? isUserSelectedRoute)
+    const { main: mainFullscreen, auxiliary: auxFullscreen } = getFullscreenAvailability({
+        supportsFullscreen,
+        isLandscape,
+        isRouteSelected,
+        isMainMonitorWide,
+        messages: {
+            unsupported: text.fullscreenUnsupported,
+            landscapeOnly: text.fullscreenLandscapeOnly,
+            wideDisabled: text.fullscreenWideDisabled,
+            routeRequired: appText.fullscreenTooltip,
+        },
+    })
 
-    const openFullscreen = async (target) => {
-        if (fullscreenDisabled || (isMainMonitorWide && target === mainScreenTarget) || !target.current) return
+    const exitMonitorFullscreenIfNotLandscape = useCallback(() => {
+        if (typeof document === 'undefined' || typeof window === 'undefined') return
+        if (isLandscapeViewport(window.innerWidth, window.innerHeight)) return
+
+        const activeElement = document.fullscreenElement
+        const isMonitorFullscreen = Boolean(activeElement) && (
+            activeElement === mainScreenTarget?.current ||
+            activeElement === secScreenTarget?.current
+        )
+        if (isMonitorFullscreen && typeof document.exitFullscreen === 'function') {
+            Promise.resolve(document.exitFullscreen()).catch(() => {})
+        }
+    }, [mainScreenTarget, secScreenTarget])
+
+    useEffect(() => {
+        if (!isLandscape) {
+            exitMonitorFullscreenIfNotLandscape()
+        }
+    }, [isLandscape, exitMonitorFullscreenIfNotLandscape])
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return
+        document.addEventListener('fullscreenchange', exitMonitorFullscreenIfNotLandscape)
+        return () => document.removeEventListener('fullscreenchange', exitMonitorFullscreenIfNotLandscape)
+    }, [exitMonitorFullscreenIfNotLandscape])
+
+    const openFullscreen = async (target, isDisabled) => {
+        if (
+            isDisabled ||
+            !target?.current ||
+            (typeof window !== 'undefined' && !isLandscapeViewport(window.innerWidth, window.innerHeight))
+        ) {
+            return
+        }
         setFullscreenFailed(false)
         try {
             await target.current.requestFullscreen()
@@ -73,20 +137,21 @@ export const FuncButtonGroup = ({
                     tile
                     icon={<Maximize size={18} />}
                     label={isDesktop ? text.mainScreenShort : text.mainScreen}
-                    supportingText={!isDesktop && isMainMonitorWide ? text.fullscreenWideDisabled : undefined}
-                    accessibleLabel={isMainMonitorWide ? `${appText.fullscreenMain} · ${text.fullscreenWideDisabled}` : appText.fullscreenMain}
-                    tooltip={isMainMonitorWide ? text.fullscreenWideDisabled : fullscreenDisabled ? fullscreenDisabledReason : appText.fullscreenMain}
-                    disabled={mainFullscreenDisabled}
-                    onClick={() => openFullscreen(mainScreenTarget)}
+                    supportingText={!isDesktop ? mainFullscreen.supportingText : undefined}
+                    accessibleLabel={mainFullscreen.reason ? `${appText.fullscreenMain} · ${mainFullscreen.reason}` : appText.fullscreenMain}
+                    tooltip={mainFullscreen.reason ?? appText.fullscreenMain}
+                    disabled={mainFullscreen.disabled}
+                    onClick={() => openFullscreen(mainScreenTarget, mainFullscreen.disabled)}
                 />
                 {includeAuxiliary && <ControlButton
                     tile
                     icon={<Maximize size={18} />}
                     label={isDesktop ? text.auxiliaryScreenShort : text.auxiliaryScreen}
-                    accessibleLabel={appText.fullscreenSec}
-                    tooltip={fullscreenDisabled ? fullscreenDisabledReason : appText.fullscreenSec}
-                    disabled={fullscreenDisabled}
-                    onClick={() => openFullscreen(secScreenTarget)}
+                    supportingText={!isDesktop ? auxFullscreen.supportingText : undefined}
+                    accessibleLabel={auxFullscreen.reason ? `${appText.fullscreenSec} · ${auxFullscreen.reason}` : appText.fullscreenSec}
+                    tooltip={auxFullscreen.reason ?? appText.fullscreenSec}
+                    disabled={auxFullscreen.disabled}
+                    onClick={() => openFullscreen(secScreenTarget, auxFullscreen.disabled)}
                 />}
                 <ControlButton
                     tile
@@ -99,6 +164,13 @@ export const FuncButtonGroup = ({
                     aria-controls={customizeDriverInfoToggle ? 'control-driver-details' : undefined}
                     onClick={() => dispatch(setCustomizeDriverInfoToggle(!customizeDriverInfoToggle))}
                 />
+                {includeRouteMap && onToggleRouteMap && (
+                    <RouteMapButton
+                        tile
+                        isRouteMapOpen={isRouteMapOpen}
+                        onToggleRouteMap={onToggleRouteMap}
+                    />
+                )}
             </div>
             {fullscreenFailed && <Text as="p" size="1" color="red" className="control-panel__error" role="alert">{text.fullscreenError}</Text>}
         </>

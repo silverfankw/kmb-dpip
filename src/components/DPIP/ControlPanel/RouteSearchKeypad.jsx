@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { Button, Dialog, ScrollArea, Text, TextField } from '@radix-ui/themes'
 import { Delete } from 'lucide-react'
-import { RouteNumber, RouteDetails } from './DPIP/ControlPanel/RouteOption'
-import { getAppTextConfig } from './sharedComponentConfig'
+import { RouteNumber, RouteDetails } from './RouteOption'
+import { getAppTextConfig } from '../../sharedComponentConfig'
 import { getRouteSearchResult } from '@utils'
 import '@styles/routeSearch/routeSearchKeypad.css'
 

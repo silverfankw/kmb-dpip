@@ -1,12 +1,12 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit'
 import { compareRouteNumbers } from '@utils'
-import { extractOperatorStops, normalizeRouteData } from '../utils/routeDataAdapters.js'
-import { loadRouteDataset } from '../utils/routeDataLoader.js'
+import { extractOperatorStops, normalizeRouteData } from '../utils/routeData/routeDataAdapters.js'
+import { loadRouteDataset } from '../utils/routeData/routeDataLoader.js'
 import {
     loadStoredCustomRoutes,
     resolveCustomRouteWelcomeStop,
     saveStoredCustomRoutes,
-} from '../utils/customRoute.js'
+} from '../utils/customRoute/customRoute.js'
 
 import { routeStoreConfig, buildRouteKey } from './storeConfig'
 
@@ -23,6 +23,9 @@ const buildRoutesByKey = routes => {
 }
 
 const mergeOfficialAndCustomRoutes = (officialRoutes, customRoutes, welcomeStops) => {
+    if (!customRoutes.length) {
+        return officialRoutes
+    }
     const hydratedCustom = customRoutes.map(route =>
         route.operator === 'kmb' && !route.firstStopWelcome
             ? { ...route, firstStopWelcome: resolveCustomRouteWelcomeStop(route.route, welcomeStops) }

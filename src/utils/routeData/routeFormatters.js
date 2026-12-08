@@ -1,5 +1,5 @@
 import { routeUtilityConfig, parseRouteNumber } from './routeUtilityConfig'
-import { buildRouteKey, getRouteOperator } from '../store/storeConfig.js'
+import { buildRouteKey, getRouteOperator } from '../../store/storeConfig.js'
 
 export const itemSeparator = routeUtilityConfig.label.itemSeparator
 export const toSeparator = routeUtilityConfig.label.directionSeparator

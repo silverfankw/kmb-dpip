@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { Heading, Kbd, Text } from '@radix-ui/themes'
 import { useWindowSize } from '@hooks'
 import { RouteDataStatus } from './RouteDataStatus'
-import { getFooterConfig } from './sharedComponentConfig'
+import { getFooterConfig } from '../sharedComponentConfig'
 import '@styles/layout/appChrome.css'
 
 const renderLines = (lines) => (

@@ -1,5 +1,5 @@
 import {
-	AppToolbar, Background, CustomRoutePage, Footer, RouteQueryInput, ErrorMessage,
+	AppToolbar, Background, Footer, RouteQueryInput, ErrorMessage,
 	ControlPanel, MainDisplayPanel, AuxiliaryDisplayPanel, LoadingSpinner
 } from '@components'
 
@@ -8,14 +8,14 @@ import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { useKeyboardNavigation, useLocalStorageState, useWindowSize } from "@hooks"
 import { Progress } from '@radix-ui/themes'
 import { MapPin } from 'lucide-react'
-import { FeatureErrorBoundary } from '@components/FeatureErrorBoundary'
-import ResizableMonitorShell from '@components/ResizableMonitorShell'
+import { FeatureErrorBoundary } from '@components/Common/FeatureErrorBoundary'
+import ResizableMonitorShell from '@components/Layout/ResizableMonitorShell'
 import '@styles/routeSearch/routeQuerySection.css'
 
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { getRoutesThunk } from "@store/routeSlice"
 import { buildRouteSelectionKey } from '@store/storeConfig'
-import { buildStoredSelection, buildCtbStops, buildCtbDisplayData } from './utils/appData.js'
+import { buildStoredSelection, buildCtbStops, buildCtbDisplayData } from './utils/common/appData.js'
 import {
 	changeBoundThunk, selectRouteThunk,
 	setCurrentStopIndex, toPrevStop, toNextStop,
@@ -23,6 +23,12 @@ import {
 } from '@store/routeSelectionSlice'
 
 const BusDisplay = lazy(() => import('@components/DPIP/CTB/BusDisplay'))
+const CustomRoutePage = lazy(() =>
+	import('@components/CustomRoute/CustomRoutePage').then(module => ({ default: module.CustomRoutePage }))
+)
+const SimulatorRouteMap = lazy(() =>
+	import('@components/RouteMap/SimulatorRouteMap').then(module => ({ default: module.SimulatorRouteMap }))
+)
 
 // Layout classes; query section styles are defined in routeQuerySection.css.
 const styles = {
@@ -90,9 +96,10 @@ const App = () => {
 
 	const dispatch = useDispatch()
 	const { width } = useWindowSize()
-	const showStatusInHeader = width > 1080
+	const showStatusInHeader = width > 1280
 	const [company, setCompany] = useState('kmb')
 	const [isCustomRouteOpen, setIsCustomRouteOpen] = useState(false)
+	const [isRouteMapOpen, setIsRouteMapOpen] = useState(false)
 	const [ctbRoute, setCtbRoute] = useState(null)
 	const [ctbStopIndex, setCtbStopIndex] = useState(0)
 	const isKmb = company === 'kmb'
@@ -105,9 +112,10 @@ const App = () => {
 		routeDetail: state.routeSelection.routeDetail,
 		currentStopIndex: state.routeSelection.currentStopIndex,
 	}), shallowEqual)
-	const { routes, ctbRoutes, routeLoadError } = useSelector(state => ({
+	const { routes, ctbRoutes, isRoutesLoaded, routeLoadError } = useSelector(state => ({
 		routes: state.route.routes,
 		ctbRoutes: state.route.ctbRoutes,
+		isRoutesLoaded: state.route.isLoaded,
 		routeLoadError: state.route.error,
 	}), shallowEqual)
 	const { uiMode, language } = useSelector(state => ({
@@ -151,6 +159,7 @@ const App = () => {
 	}), [ctbStopIndex, ctbRoute, oppositeCtbRoute, selectCtbRoute])
 	const toggleMainMonitorStyle = useCallback(() => setIsMainMonitorWide(isWide => !isWide), [])
 	const toggleCustomRoutePage = useCallback(() => setIsCustomRouteOpen(open => !open), [])
+	const toggleRouteMap = useCallback(() => setIsRouteMapOpen(open => !open), [])
 	const handleApplyCustomRoute = useCallback((customRoute) => {
 		if (customRoute.operator === 'ctb') {
 			selectCtbRoute(customRoute)
@@ -172,9 +181,9 @@ const App = () => {
 
 	// Check if stored data in localStorage
 	const handleRestoreSelection = useCallback(async () => {
-		if (storedData && routes.length > 0) {
+		if (storedData && isRoutesLoaded && routes.length > 0) {
 			const storedKey = buildRouteSelectionKey(storedData)
-			if (storedData.isCustom && !routes.some(route => buildRouteSelectionKey(route) === storedKey)) {
+			if (!routes.some(route => buildRouteSelectionKey(route) === storedKey)) {
 				clearStoredData()
 				return
 			}
@@ -187,17 +196,17 @@ const App = () => {
 				console.error('Error restoring selection:', error)
 			}
 		}
-	}, [dispatch, storedData, routes, clearStoredData])
+	}, [dispatch, storedData, isRoutesLoaded, routes, clearStoredData])
 
 	useEffect(() => {
-		if (hasRestoredSelectionRef.current || !hasStoredData || routes.length === 0) return
+		if (hasRestoredSelectionRef.current || !hasStoredData || !isRoutesLoaded || routes.length === 0) return
 
 		// Saving progress updates storedData too; only restore it during startup.
 		hasRestoredSelectionRef.current = true
 		if (!isUserSelectedRoute) {
 			handleRestoreSelection()
 		}
-	}, [hasStoredData, routes, handleRestoreSelection, isUserSelectedRoute])
+	}, [hasStoredData, isRoutesLoaded, routes, handleRestoreSelection, isUserSelectedRoute])
 
 	const storedSelectionRef = useRef({ isUserSelectedRoute, routeDetail, currentStopIndex })
 
@@ -308,11 +317,13 @@ const App = () => {
 					</AppToolbar>
 
 					{isCustomRouteOpen ? (
-						<CustomRoutePage
-							operator={company}
-							onBack={() => setIsCustomRouteOpen(false)}
-							onApplyRoute={handleApplyCustomRoute}
-						/>
+						<Suspense fallback={<LoadingSpinner />}>
+							<CustomRoutePage
+								operator={company}
+								onBack={() => setIsCustomRouteOpen(false)}
+								onApplyRoute={handleApplyCustomRoute}
+							/>
+						</Suspense>
 					) : (
 					<div
 						id={`company-panel-${company}`}
@@ -322,6 +333,22 @@ const App = () => {
 						className="app-company-panel"
 					>
 					{!showStatusInHeader && routeStatus}
+
+					{isRouteMapOpen && (
+						<div className="order-3 w-full">
+							<Suspense fallback={<LoadingSpinner />}>
+								<SimulatorRouteMap
+									routeDetail={queryRoute}
+									currentStopIndex={queryStopIndex}
+									operator={company}
+									uiMode={uiMode}
+									language={language}
+									onSelectStopIndex={isKmb ? (idx => dispatch(setCurrentStopIndex(idx))) : setCtbStopIndex}
+									onClose={() => setIsRouteMapOpen(false)}
+								/>
+							</Suspense>
+						</div>
+					)}
 
 					{/* DPIP main screen with full details */}
 					<section className={styles.screenPanelSection}>
@@ -372,7 +399,9 @@ const App = () => {
 							mainScreenTarget={mainScreenTarget}
 							secScreenTarget={secScreenTarget}
 							isMainMonitorWide={isKmb && isMainMonitorWide}
-							onToggleMainMonitorStyle={toggleMainMonitorStyle} />
+							onToggleMainMonitorStyle={toggleMainMonitorStyle}
+							isRouteMapOpen={isRouteMapOpen}
+							onToggleRouteMap={toggleRouteMap} />
 					</section>
 					</div>
 					)}

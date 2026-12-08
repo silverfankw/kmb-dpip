@@ -1,4 +1,4 @@
-import { routeUtilityConfig } from './routeUtilityConfig'
+import { routeUtilityConfig } from '../routeData/routeUtilityConfig'
 
 const isEmptyObject = obj => Object.keys(obj).length === 0
 

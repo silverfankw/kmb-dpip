@@ -4,7 +4,13 @@ export const ROUTE_DATA_MAX_AGE = 6 * 60 * 60 * 1000
 const REQUEST_TIMEOUT = 8000
 const MAX_ATTEMPTS = 3
 
-const parseData = text => JSON.parse(text.replace(/:\s*NaN\b/g, ': null'))
+const parseData = text => {
+    try {
+        return JSON.parse(text)
+    } catch {
+        return JSON.parse(text.replace(/:\s*NaN\b/g, ': null'))
+    }
+}
 
 const requestDataset = async (url, normalize, { fetchData, wait, random }) => {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {

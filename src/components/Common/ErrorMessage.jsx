@@ -2,7 +2,7 @@ import { Button, Callout, Flex, Text } from '@radix-ui/themes'
 import { AlertCircle } from 'lucide-react'
 import { useSelector } from 'react-redux'
 
-import { errorMessageConfig, getAppTextConfig } from './sharedComponentConfig'
+import { errorMessageConfig, getAppTextConfig } from '../sharedComponentConfig'
 
 export const ErrorMessage = ({ error, onRetry }) => {
     const language = useSelector(state => state.userPreference.language)

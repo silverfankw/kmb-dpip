@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from 'react-redux'
 import { Button, Text } from '@radix-ui/themes'
 import { getRoutesThunk } from '@store/routeSlice'
-import { getAppTextConfig } from './sharedComponentConfig'
+import { getAppTextConfig } from '../sharedComponentConfig'
 import '@styles/routeSearch/routeDataStatus.css'
 
 export const RouteDataStatus = () => {

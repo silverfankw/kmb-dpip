@@ -5,6 +5,7 @@
     overflow: hidden;
     pointer-events: none;
     isolation: isolate;
+    contain: strict;
     background:
         radial-gradient(ellipse 115% 105% at 50% 46%, transparent 64%, rgba(3, 7, 18, 0.48) 100%),
         radial-gradient(ellipse 88% 50% at 50% 10%, rgba(56, 189, 248, 0.125) 0%, rgba(30, 64, 175, 0.075) 48%, transparent 78%),
