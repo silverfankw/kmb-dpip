@@ -257,6 +257,36 @@
     }
 }
 
+@media (width < 640px) {
+    .main-display-panel:not(.main-display-panel--wide) .stop-progress-row {
+        --stop-line-position: 87%;
+    }
+
+    .stop-progress:not(.stop-progress--wide) .stop-name {
+        font-size: 2.2cqw;
+    }
+
+    .stop-progress:not(.stop-progress--wide) .stop-progress__name {
+        line-height: 1;
+    }
+
+    .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"] {
+        font-size: calc(1.95cqw * var(--stop-name-en-scale));
+    }
+
+    .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"]:has(.stop-progress__english-wrapped) {
+        top: -3.2cqw;
+    }
+
+    .stop-progress-display--dense .stop-progress:not(.stop-progress--wide) .stop-name[lang="zh-Hant"] {
+        font-size: 1.85cqw;
+    }
+
+    .stop-progress-display--dense .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"] {
+        font-size: calc(1.85cqw * var(--stop-name-en-scale));
+    }
+}
+
 @media (width < 1280px) {
     .stop-progress--wide .stop-name {
         font-size: 1.21cqw;

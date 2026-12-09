@@ -46,22 +46,33 @@
     padding-left: 1.25%;
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0;
     justify-content: space-between;
     white-space: nowrap;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 
 .aux-upcoming-stop__chinese {
     position: relative;
     top: -0.05cqw;
     letter-spacing: 0.025em;
-    font-weight: 450;
+    font-weight: 420;
+    transform: scaleY(1.025);
+}
+
+.aux-upcoming-stop__english-container {
+    position: relative;
+    width: 85%;
+    flex-shrink: 0;
+    overflow-x: clip;
+    margin-bottom: 0.45cqw;
 }
 
 .aux-upcoming-stop__english {
+    display: block;
+    width: max-content;
     font-size: 4.75cqw;
-    margin-bottom: 0.25cqw;
+    line-height: 1.1;
     font-weight: 450;
     letter-spacing: -0.0125em;
 }
@@ -69,18 +80,15 @@
 .aux-upcoming-stop__measurement {
     position: absolute;
     visibility: hidden;
-    width: max-content;
     pointer-events: none;
-}
-
-.aux-upcoming-stop__english--visible {
-    display: block;
-    width: 90%;
-    overflow: hidden;
 }
 
 @media (width < 640px) {
     .aux-upcoming-stop__content {
         padding-left: 1.5%;
+    }
+
+    .aux-upcoming-stop__chinese {
+        font-weight: 450;
     }
 }

@@ -15,7 +15,7 @@ const styles = {
         "select-none",
         "grid",
         "grid-cols-[10fr_90fr]",
-        "grid-rows-[minmax(0,3.125fr)_0.025fr_minmax(0,1.75fr)_0.0125fr_minmax(0,1.75fr)]",
+        "grid-rows-[minmax(0,3.25fr)_0.025fr_minmax(0,1.75fr)_0.0125fr_minmax(0,1.75fr)]",
     ].join(" "),
 
     arrowContainer: "@container min-h-0 text-center bg-[#EE0000]",

@@ -9,7 +9,12 @@ const DEFAULT_REFINE_TIMEOUT_MS = 6000
 const DEFAULT_CSDI_TIMEOUT_MS = 8000
 const MAX_PATH_CACHE_SIZE = 100
 const EARTH_RADIUS_METERS = 6371000
+const METERS_PER_DEGREE_LAT = 111320
 const CSDI_STOP_MATCH_MAX_METERS = 1000
+const CSDI_OFF_ROUTE_STOP_METERS = 250
+const CSDI_MAX_STOP_DISTANCE_METERS = 600
+const CSDI_MAX_AVG_STOP_DISTANCE_METERS = 120
+const CSDI_REVERSE_SAMPLE_COUNT = 60
 const DETOUR_RATIO_THRESHOLD = 2.2
 const DETOUR_EXCESS_METERS_THRESHOLD = 400
 const MAX_REFINE_STOPS = 8
@@ -556,6 +561,108 @@ const matchesOperatorCode = (companyCode = '', operator = 'kmb') => {
     return codes.includes('KMB') || codes.includes('LWB')
 }
 
+const getGeometryLines = (geometry) => {
+    if (!geometry || !Array.isArray(geometry.coordinates)) return []
+    if (geometry.type === 'LineString') {
+        return geometry.coordinates.length >= 2 ? [geometry.coordinates] : []
+    }
+    if (geometry.type === 'MultiLineString') {
+        return geometry.coordinates.filter(line => Array.isArray(line) && line.length >= 2)
+    }
+    return []
+}
+
+const pointToSegmentMeters = (point, segStart, segEnd) => {
+    const mPerDegLng = METERS_PER_DEGREE_LAT * Math.cos(toRadians(point.lat))
+    const ax = (segStart[0] - point.lng) * mPerDegLng
+    const ay = (segStart[1] - point.lat) * METERS_PER_DEGREE_LAT
+    const bx = (segEnd[0] - point.lng) * mPerDegLng
+    const by = (segEnd[1] - point.lat) * METERS_PER_DEGREE_LAT
+    const dx = bx - ax
+    const dy = by - ay
+    const lenSq = dx * dx + dy * dy
+    const t = lenSq > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lenSq)) : 0
+    return Math.hypot(ax + t * dx, ay + t * dy)
+}
+
+const minDistanceToLinesMeters = (point, lines) => {
+    let min = Infinity
+    for (const line of lines) {
+        for (let i = 1; i < line.length; i += 1) {
+            const d = pointToSegmentMeters(point, line[i - 1], line[i])
+            if (d < min) min = d
+        }
+    }
+    return min
+}
+
+const sampleLinesByDistance = (lines, maxSamples = CSDI_REVERSE_SAMPLE_COUNT) => {
+    const segments = []
+    let totalLength = 0
+    for (const line of lines) {
+        for (let i = 1; i < line.length; i += 1) {
+            const [lng1, lat1] = line[i - 1]
+            const [lng2, lat2] = line[i]
+            if (
+                !Number.isFinite(lat1) || !Number.isFinite(lng1) ||
+                !Number.isFinite(lat2) || !Number.isFinite(lng2)
+            ) {
+                continue
+            }
+            const length = calculateHaversineMeters({ lat: lat1, lng: lng1 }, { lat: lat2, lng: lng2 })
+            segments.push({ lng1, lat1, lng2, lat2, startDist: totalLength, length })
+            totalLength += length
+        }
+    }
+
+    if (segments.length === 0) return []
+    if (totalLength === 0) {
+        return [{ lat: segments[0].lat1, lng: segments[0].lng1 }]
+    }
+
+    const samples = []
+    let segIndex = 0
+    const count = Math.max(2, maxSamples)
+    for (let s = 0; s < count; s += 1) {
+        const target = (totalLength * s) / (count - 1)
+        while (segIndex < segments.length - 1 && segments[segIndex].startDist + segments[segIndex].length < target) {
+            segIndex += 1
+        }
+        const seg = segments[segIndex]
+        const ratio = seg.length > 0 ? Math.max(0, Math.min(1, (target - seg.startDist) / seg.length)) : 0
+        samples.push({
+            lat: seg.lat1 + (seg.lat2 - seg.lat1) * ratio,
+            lng: seg.lng1 + (seg.lng2 - seg.lng1) * ratio,
+        })
+    }
+    return samples
+}
+
+const findPrimaryCsdiRouteId = (candidates = []) => {
+    const seqsByRouteId = new Map()
+    let minNumericId = Infinity
+    let fallbackId = null
+
+    for (const feature of candidates) {
+        const routeId = feature?.properties?.ROUTE_ID
+        if (routeId == null) continue
+        if (!seqsByRouteId.has(routeId)) {
+            seqsByRouteId.set(routeId, new Set())
+        }
+        seqsByRouteId.get(routeId).add(feature?.properties?.ROUTE_SEQ)
+        const numericId = Number(routeId)
+        if (Number.isFinite(numericId) && numericId < minNumericId) {
+            minNumericId = numericId
+            fallbackId = routeId
+        }
+    }
+
+    for (const [routeId, seqs] of seqsByRouteId.entries()) {
+        if (seqs.has(1) && seqs.has(2)) return routeId
+    }
+    return fallbackId
+}
+
 export const matchCsdiRouteFeature = (features = [], { operator = 'kmb', routeDetail = null, stops = [] } = {}) => {
     if (!Array.isArray(features) || features.length === 0) return null
 
@@ -569,23 +676,86 @@ export const matchCsdiRouteFeature = (features = [], { operator = 'kmb', routeDe
     if (mappedStops.length >= 2) {
         const firstStop = mappedStops[0]
         const lastStop = mappedStops[mappedStops.length - 1]
+        const stopCorridor = [mappedStops.map(point => [point.lng, point.lat])]
+        const maxOffRouteStops = Math.max(1, Math.floor(mappedStops.length * 0.1))
+        const primaryRouteId = findPrimaryCsdiRouteId(candidates)
+        const hasServiceType = operator === 'kmb' && Boolean(routeDetail?.service_type)
+        const isSpecialDeparture = hasServiceType && String(routeDetail.service_type) !== '1'
+        const expectedSeq = routeDetail?.bound === 'O' ? 1 : routeDetail?.bound === 'I' ? 2 : null
+
         let bestFeature = null
-        let bestDistance = Infinity
+        let bestScore = Infinity
 
         for (const feature of candidates) {
             const endpoints = extractFeatureEndpoints(feature)
             if (!endpoints) continue
             const startDist = calculateHaversineMeters(endpoints.start, firstStop)
             const endDist = calculateHaversineMeters(endpoints.end, lastStop)
-            if (startDist <= CSDI_STOP_MATCH_MAX_METERS && endDist <= CSDI_STOP_MATCH_MAX_METERS) {
-                const combined = startDist + endDist
-                if (combined < bestDistance) {
-                    bestDistance = combined
-                    bestFeature = feature
+            if (startDist > CSDI_STOP_MATCH_MAX_METERS || endDist > CSDI_STOP_MATCH_MAX_METERS) {
+                continue
+            }
+
+            const lines = getGeometryLines(feature.geometry)
+            if (lines.length === 0) continue
+
+            let totalStopDist = 0
+            let maxStopDist = 0
+            let offRouteCount = 0
+            for (const stop of mappedStops) {
+                const dist = minDistanceToLinesMeters(stop, lines)
+                totalStopDist += dist
+                if (dist > maxStopDist) maxStopDist = dist
+                if (dist > CSDI_OFF_ROUTE_STOP_METERS) offRouteCount += 1
+            }
+
+            const avgStopDist = totalStopDist / mappedStops.length
+            if (
+                avgStopDist > CSDI_MAX_AVG_STOP_DISTANCE_METERS ||
+                maxStopDist > CSDI_MAX_STOP_DISTANCE_METERS ||
+                offRouteCount > maxOffRouteStops
+            ) {
+                continue
+            }
+
+            const samples = sampleLinesByDistance(lines, CSDI_REVERSE_SAMPLE_COUNT)
+            let totalRevDist = 0
+            let maxRevDist = 0
+            for (const sample of samples) {
+                const dist = minDistanceToLinesMeters(sample, stopCorridor)
+                totalRevDist += dist
+                if (dist > maxRevDist) maxRevDist = dist
+            }
+            const avgRevDist = samples.length > 0 ? totalRevDist / samples.length : 0
+
+            const routeId = feature?.properties?.ROUTE_ID
+            const isPrimary = primaryRouteId != null && routeId === primaryRouteId
+            let serviceTieBreaker = 0
+            if (hasServiceType && candidates.length > 1) {
+                if (isSpecialDeparture) {
+                    serviceTieBreaker = isPrimary ? 35 : -35
+                } else {
+                    const seqMatch = expectedSeq && feature?.properties?.ROUTE_SEQ === expectedSeq
+                    serviceTieBreaker = isPrimary ? (seqMatch ? -40 : -35) : 35
                 }
             }
+
+            const score =
+                avgStopDist * 4 +
+                maxStopDist * 0.5 +
+                avgRevDist * 1.5 +
+                maxRevDist * 0.15 +
+                (startDist + endDist) * 0.25 +
+                serviceTieBreaker
+
+            if (score < bestScore) {
+                bestScore = score
+                bestFeature = feature
+            }
         }
-        if (bestFeature) return bestFeature
+
+        // Do not fall back to an unrelated normal CSDI feature when stop coordinates are available;
+        // returning null lets resolveRoutePath fall back to road routing along the actual stops.
+        return bestFeature
     }
 
     if (routeDetail) {

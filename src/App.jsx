@@ -67,6 +67,12 @@ const styles = {
 		"p-3 max-sm:p-1",
 	].join(" "),
 
+	monitorShellWide: [
+		"app-monitor-shell app-monitor-shell--wide",
+		"rounded-[8px]",
+		"p-[1rem] max-md:p-[0.75rem] max-sm:p-[0.5rem]",
+	].join(" "),
+
 	monitorStyle: [
 		"app-monitor app-monitor--normal",
 		"w-[800px] h-[480px]",
@@ -85,9 +91,8 @@ const styles = {
 		"max-w-[calc(100vw-10rem)]",
 		"max-xl:max-w-[calc(100vw-7rem)] max-sm:max-w-[calc(100vw-2.5rem)]",
 		"shadow-[0_20px_36px_rgba(2,6,23,0.42),0_10px_22px_rgba(15,23,42,0.38)]",
-		"border-[.375rem] max-md:border-[.25em] border-solid border-[rgba(24,31,41,0.96)]",
-		"rounded-xl",
-		"outline outline-[0.8rem] max-sm:outline-[0.55rem] outline-[rgba(8,11,18,0.98)]",
+		"border-[0.25rem] max-md:border-[0.2rem] max-sm:border-[0.1rem] border-solid border-[rgba(24,31,41,0.96)]",
+		"rounded-[8px]",
 		"z-1",
 	].join(" "),
 }
@@ -371,7 +376,7 @@ const App = () => {
 						) : routeLoadError || loadingError ?
 							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? () => dispatch(getRoutesThunk({ force: true })) : undefined} />) :
 							(<>
-								<ResizableMonitorShell className={styles.monitorShell} monitorId="main"
+								<ResizableMonitorShell className={isMainMonitorWide ? styles.monitorShellWide : styles.monitorShell} monitorId="main"
 									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
 									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}
 									enabled={!isMainMonitorWide}>

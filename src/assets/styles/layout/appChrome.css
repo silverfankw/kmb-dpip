@@ -516,6 +516,11 @@
     --monitor-ambient-secondary: rgba(234, 179, 8, 0.1);
 }
 
+.app-monitor-shell--wide,
+.app-layout[data-theme="light"] .app-monitor-shell--wide {
+    background: rgba(8, 11, 18, 0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .app-monitor-shell {
         transition: none;

@@ -76,24 +76,25 @@
     flex-shrink: 0;
     white-space: nowrap;
     transform-origin: center bottom;
+    font-weight: 480;
 }
 
 .compact-stop-progress__zh {
     font-family: "Noto Sans TC", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
     font-size: 3.5cqw;
-    font-weight: 400;
+    /* font-weight: 400; */
 }
 
 .compact-stop-progress__en {
     margin-top: 0.8cqw;
     font-stretch: condensed;
     font-size: 2.4cqw;
-    font-weight: 400;
+    /* font-weight: 400; */
 }
 
 .compact-stop-progress__stop--current .compact-stop-progress__zh {
     font-size: 4.25cqw;
-    font-weight: 450;
+    /* font-weight: 450; */
 }
 
 .compact-stop-progress__stop--current .compact-stop-progress__en {
