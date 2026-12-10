@@ -16,7 +16,12 @@ export default memo(function ResizableMonitorShell({ children, className, monito
     })
     const shellRef = useRef(null)
     const dragRef = useRef(null)
+    const dragFrameRef = useRef(null)
     const [bounds, setBounds] = useState({ min: 800, max: 1200 })
+
+    useEffect(() => () => {
+        if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current)
+    }, [])
 
     useEffect(() => {
         const shell = shellRef.current
@@ -68,6 +73,10 @@ export default memo(function ResizableMonitorShell({ children, className, monito
     const heightToWidth = 1 / aspectRatio
     const finishDrag = event => {
         if (!dragRef.current) return
+        if (dragFrameRef.current !== null) {
+            cancelAnimationFrame(dragFrameRef.current)
+            dragFrameRef.current = null
+        }
         const value = clamp(dragRef.current.width)
         dragRef.current = null
         setWidth(value)
@@ -113,7 +122,13 @@ export default memo(function ResizableMonitorShell({ children, className, monito
                         const dy = event.clientY - drag.y
                         const value = clamp(drag.startWidth + (dx + dy * heightToWidth) / (1 + heightToWidth ** 2))
                         drag.width = value
-                        setWidth(value)
+                        shellRef.current?.style.setProperty('--monitor-width', `${value}px`)
+                        if (dragFrameRef.current === null) {
+                            dragFrameRef.current = requestAnimationFrame(() => {
+                                dragFrameRef.current = null
+                                if (dragRef.current) setWidth(dragRef.current.width)
+                            })
+                        }
                     }}
                     onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
                     onKeyDown={event => {

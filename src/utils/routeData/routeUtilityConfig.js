@@ -19,13 +19,17 @@ export const routeUtilityConfig = {
     debounceDelayMs: 250,
 }
 
+const MAX_ROUTE_NUMBER_CACHE_SIZE = 4000
 const routeNumberCache = new Map()
 
 export const parseRouteNumber = (route = '') => {
     const normalizedRoute = String(route ?? '')
 
     if (routeNumberCache.has(normalizedRoute)) {
-        return routeNumberCache.get(normalizedRoute)
+        const cached = routeNumberCache.get(normalizedRoute)
+        routeNumberCache.delete(normalizedRoute)
+        routeNumberCache.set(normalizedRoute, cached)
+        return cached
     }
 
     const match = normalizedRoute.match(routeUtilityConfig.routeNumberPattern)
@@ -42,6 +46,9 @@ export const parseRouteNumber = (route = '') => {
             suffix: normalizedRoute,
         }
 
+    if (routeNumberCache.size >= MAX_ROUTE_NUMBER_CACHE_SIZE) {
+        routeNumberCache.delete(routeNumberCache.keys().next().value)
+    }
     routeNumberCache.set(normalizedRoute, parsed)
     return parsed
 }

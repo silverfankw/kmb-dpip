@@ -27,11 +27,25 @@ const StopNames = memo(function StopNames({ stop }) {
             }
         }
 
+        let disposed = false
+        let pendingFrame = null
+        const scheduleFit = () => {
+            if (disposed || pendingFrame !== null) return
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null
+                if (!disposed) fit()
+            })
+        }
+
         fit()
-        const observer = new ResizeObserver(fit)
+        const observer = new ResizeObserver(scheduleFit)
         observer.observe(names)
         for (const line of names.children) observer.observe(line.firstElementChild)
-        return () => observer.disconnect()
+        return () => {
+            disposed = true
+            observer.disconnect()
+            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
+        }
     }, [stop.zh, stop.en, isMultilineEnglish])
 
     return (

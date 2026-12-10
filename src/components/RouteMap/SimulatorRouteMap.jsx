@@ -38,27 +38,33 @@ export const SimulatorRouteMap = memo(function SimulatorRouteMap({
         [routeDetail]
     )
 
-    const mappedStops = useMemo(
+    const baseMappedStops = useMemo(
         () => rawStops
             .map((stop, index) => {
                 const coords = getStopCoordinates(stop)
                 if (!coords) return null
-                const state = index === currentStopIndex
-                    ? 'active'
-                    : index < currentStopIndex
-                        ? 'passed'
-                        : 'upcoming'
                 return {
                     rowId: String(index),
                     stopIndex: index,
                     stopNumber: index + 1,
                     stop,
                     coords,
-                    state,
                 }
             })
             .filter(Boolean),
-        [rawStops, currentStopIndex]
+        [rawStops]
+    )
+
+    const mappedStops = useMemo(
+        () => baseMappedStops.map(entry => ({
+            ...entry,
+            state: entry.stopIndex === currentStopIndex
+                ? 'active'
+                : entry.stopIndex < currentStopIndex
+                    ? 'passed'
+                    : 'upcoming',
+        })),
+        [baseMappedStops, currentStopIndex]
     )
 
     const missingCoordCount = rawStops.length - mappedStops.length
@@ -81,7 +87,7 @@ export const SimulatorRouteMap = memo(function SimulatorRouteMap({
             return undefined
         }
 
-        const mappedPoints = mappedStops.map(item => item.coords)
+        const mappedPoints = baseMappedStops.map(item => item.coords)
         const preview = mappedPoints.length >= 2 ? buildStraightPathResult(mappedPoints) : null
 
         setPathState({

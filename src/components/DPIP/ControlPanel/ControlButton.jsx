@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Button, Kbd, Tooltip } from '@radix-ui/themes'
 import { useWindowSize } from '@hooks'
 
@@ -11,10 +12,10 @@ const toneProps = {
     display: { color: 'sky', variant: 'surface' },
 }
 
-export const ControlButton = ({
+export const ControlButton = memo(function ControlButton({
     icon, label, supportingText, accessibleLabel, tooltip, tone = 'neutral', tile = false,
     pressed, active = pressed, shortcut, shortcutLabel, disabled = false, ...props
-}) => {
+}) {
     const { isMobile } = useWindowSize()
     const className = [
         'control-button',
@@ -57,4 +58,4 @@ export const ControlButton = ({
             {button}
         </Tooltip>
     )
-}
+})

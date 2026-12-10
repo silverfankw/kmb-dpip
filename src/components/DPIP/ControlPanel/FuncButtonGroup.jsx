@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { Text } from '@radix-ui/themes'
 import { IdCard, Map as MapIcon, Maximize, Ratio } from 'lucide-react'
@@ -9,7 +9,7 @@ import { getControlPanelText } from './controlPanelConfig'
 import { getFullscreenAvailability, isLandscapeViewport } from './fullscreenAvailability'
 import { useWindowSize } from '@hooks'
 
-export const MonitorModeButton = ({ isMainMonitorWide, onToggleMainMonitorStyle }) => {
+export const MonitorModeButton = memo(function MonitorModeButton({ isMainMonitorWide, onToggleMainMonitorStyle }) {
     const { isDesktop } = useWindowSize()
     const language = useSelector(state => state.userPreference.language)
     const appText = getAppTextConfig(language)
@@ -29,9 +29,9 @@ export const MonitorModeButton = ({ isMainMonitorWide, onToggleMainMonitorStyle 
             onClick={onToggleMainMonitorStyle}
         />
     )
-}
+})
 
-export const RouteMapButton = ({ isRouteMapOpen = false, onToggleRouteMap, tile = false }) => {
+export const RouteMapButton = memo(function RouteMapButton({ isRouteMapOpen = false, onToggleRouteMap, tile = false }) {
     const language = useSelector(state => state.userPreference.language)
     const appText = getAppTextConfig(language)
 
@@ -47,16 +47,16 @@ export const RouteMapButton = ({ isRouteMapOpen = false, onToggleRouteMap, tile 
             onClick={onToggleRouteMap}
         />
     )
-}
+})
 
-export const FuncButtonGroup = ({
+export const FuncButtonGroup = memo(function FuncButtonGroup({
     mainScreenTarget, secScreenTarget, isMainMonitorWide, onToggleMainMonitorStyle,
     includeMode = true,
     includeRouteMap = false,
     isRouteMapOpen = false,
     onToggleRouteMap,
     includeAuxiliary = true, routeSelected,
-}) => {
+}) {
     const { isDesktop, isLandscape } = useWindowSize()
     const isUserSelectedRoute = useSelector(state => state.routeSelection.isUserSelectedRoute)
     const { customizeDriverInfoToggle, language } = useSelector(state => ({
@@ -175,4 +175,4 @@ export const FuncButtonGroup = ({
             {fullscreenFailed && <Text as="p" size="1" color="red" className="control-panel__error" role="alert">{text.fullscreenError}</Text>}
         </>
     )
-}
+})

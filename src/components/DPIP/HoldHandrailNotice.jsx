@@ -1,10 +1,11 @@
+import { memo } from 'react'
 import { getNoticeConfig } from './noticeConfig'
 
-export const HoldHandrailNotice = ({
+export const HoldHandrailNotice = memo(function HoldHandrailNotice({
     containerOverrideStyle = "",
     zhNameOverrideStyle = "",
     enNameOverrideStyle = ""
-}) => {
+}) {
     const config = getNoticeConfig('handrail')
 
     return (
@@ -17,4 +18,4 @@ export const HoldHandrailNotice = ({
             </div>
         </div>
     )
-}
+})

@@ -1,3 +1,4 @@
+import { memo, useCallback } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import {
@@ -13,7 +14,7 @@ import { ArrowLeft, ArrowLeftRight, ArrowRight, RotateCcw } from 'lucide-react'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 
-export const NavButtonGroup = ({ navigation, compact = false }) => {
+export const NavButtonGroup = memo(function NavButtonGroup({ navigation, compact = false }) {
     const dispatch = useDispatch()
     const isFirstStop = useSelector(state => state.routeSelection.currentStopIndex === 0)
     const isUserSelectedRoute = useSelector(state => state.routeSelection.isUserSelectedRoute)
@@ -23,6 +24,10 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
     const language = useSelector(state => state.userPreference.language)
     const appText = getAppTextConfig(language)
     const text = getControlPanelText(language)
+    const handlePrev = useCallback(() => dispatch(toPrevStop()), [dispatch])
+    const handleNext = useCallback(() => dispatch(toNextStop()), [dispatch])
+    const handleSwitchBound = useCallback(() => dispatch(changeBoundThunk()), [dispatch])
+    const handleReset = useCallback(() => dispatch(resetToFirstStop()), [dispatch])
 
     return (
         <div className={`control-panel__navigation${compact ? ' control-panel__navigation--compact' : ''}`}>
@@ -35,7 +40,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 disabled={navigation ? !navigation.canPrev : !isPrevStopAvailable}
                 shortcut="ArrowLeft"
                 shortcutLabel="←"
-                onClick={navigation?.onPrev ?? (() => dispatch(toPrevStop()))}
+                onClick={navigation?.onPrev ?? handlePrev}
             />
             <ControlButton
                 icon={<ArrowRight size={18} />}
@@ -46,7 +51,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 disabled={navigation ? !navigation.canNext : !isNextStopAvailable}
                 shortcut="ArrowRight"
                 shortcutLabel="→"
-                onClick={navigation?.onNext ?? (() => dispatch(toNextStop()))}
+                onClick={navigation?.onNext ?? handleNext}
             />
             </div>
             <div className="control-panel__route-actions" role="group" aria-label={text.routeActions}>
@@ -58,7 +63,7 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 disabled={navigation ? !navigation.canSwitchDirection : !isBoundSwitchable}
                 shortcut="End"
                 shortcutLabel="End"
-                onClick={navigation?.onSwitchDirection ?? (() => dispatch(changeBoundThunk()))}
+                onClick={navigation?.onSwitchDirection ?? handleSwitchBound}
             />
             <ControlButton
                 icon={<RotateCcw size={18} />}
@@ -67,9 +72,9 @@ export const NavButtonGroup = ({ navigation, compact = false }) => {
                 disabled={navigation ? !navigation.canReset : !isUserSelectedRoute || isFirstStop}
                 shortcut="Home"
                 shortcutLabel="Home"
-                onClick={navigation?.onReset ?? (() => dispatch(resetToFirstStop()))}
+                onClick={navigation?.onReset ?? handleReset}
             />
             </div>
         </div>
     )
-}
+})

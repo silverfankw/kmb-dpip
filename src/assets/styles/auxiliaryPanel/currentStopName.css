@@ -4,14 +4,13 @@
     left: 1.25%;
     width: 97.5%;
     height: 100%;
-    font-weight: 400;
 }
 
 .aux-current-stop__chinese {
     display: flex;
     align-items: center;
-    font-weight: 430;
-    height: 60%;
+    font-weight: 450;
+    height: 58%;
     line-height: 1.15;
     white-space: nowrap;
 }
@@ -25,6 +24,10 @@
     width: 100%;
 }
 
+.aux-current-stop__english-wrapper--wrapped {
+    align-items: flex-start;
+}
+
 .aux-current-stop__english {
     display: block;
     width: 100%;
@@ -36,7 +39,7 @@
 }
 
 .aux-current-stop__english--wrapped {
-    width: 72%;
+    width: 75%;
 }
 
 .aux-current-stop__measurement {

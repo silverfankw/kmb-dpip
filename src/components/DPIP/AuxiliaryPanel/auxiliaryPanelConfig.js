@@ -1,7 +1,17 @@
 import stringWidth from "string-width"
 
 const CURRENT_STOP_FONT_CONFIG = {
-    en: { singleLine: 7, minSingleLine: 4.6, shrinkAt: 12, shrinkStep: 0.225, wrapped: 5 },
+    en: {
+        singleLine: 7.2,
+        compactSingleLine: 6.4,
+        compactShrinkAt: 15,
+        compactShrinkStep: 0.325,
+        mediumSingleLine: 6,
+        minSingleLine: 4.6,
+        mediumAt: 20,
+        mediumShrinkStep: 0.2,
+        wrapped: 5,
+    },
     zh: { min: 7, max: 13, shrinkThreshold: 10, scale: 0.6 },
 }
 
@@ -35,7 +45,7 @@ export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
 export const hasMaximumCurrentChineseFont = (stopName = "") =>
     stringWidth(stopName) <= CURRENT_STOP_FONT_CONFIG.zh.shrinkThreshold
 
-export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, compactWrapped = false) => {
+export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, compact = false) => {
     if (!stopName) return {}
 
     const visualLength = stringWidth(stopName)
@@ -44,12 +54,20 @@ export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, c
 
     if (lang === 'en') {
         const characterCount = Array.from(stopName).length
-        const singleLineSize = clamp(
-            config.singleLine - Math.max(0, characterCount - config.shrinkAt + 1) * config.shrinkStep,
-            config.minSingleLine,
-            config.singleLine
-        )
-        const wrappedSize = compactWrapped ? config.wrapped - 0.15 : config.wrapped
+        const singleLineSize = compact
+            ? clamp(
+                config.compactSingleLine - Math.max(0, characterCount - config.compactShrinkAt) * config.compactShrinkStep,
+                config.minSingleLine,
+                config.compactSingleLine
+            )
+            : characterCount >= config.mediumAt
+                ? clamp(
+                    config.mediumSingleLine - (characterCount - config.mediumAt) * config.mediumShrinkStep,
+                    config.minSingleLine,
+                    config.mediumSingleLine
+                )
+                : config.singleLine
+        const wrappedSize = compact ? config.wrapped - 0.15 : config.wrapped
         return { fontSize: `${willWrap ? wrappedSize : singleLineSize}cqw` }
     }
 

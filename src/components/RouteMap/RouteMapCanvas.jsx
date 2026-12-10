@@ -65,6 +65,15 @@ const buildPopupHtml = ({ stop, stopNumber, role, language = 'zh', text }) => {
     `
 }
 
+const getPinClassName = ({ role, state, isFocused }) => [
+    'custom-route-map__pin',
+    role === 'origin' ? 'custom-route-map__pin--origin' : '',
+    role === 'destination' ? 'custom-route-map__pin--destination' : '',
+    state === 'active' ? 'custom-route-map__pin--active' : '',
+    state === 'passed' ? 'custom-route-map__pin--passed' : '',
+    isFocused ? 'custom-route-map__pin--focused' : '',
+].filter(Boolean).join(' ')
+
 const buildMarkerElement = ({ stopNumber, role, state, isFocused, operator, title }) => {
     const wrapper = document.createElement('button')
     wrapper.type = 'button'
@@ -73,14 +82,7 @@ const buildMarkerElement = ({ stopNumber, role, state, isFocused, operator, titl
     wrapper.setAttribute('aria-label', title)
 
     const pin = document.createElement('div')
-    pin.className = [
-        'custom-route-map__pin',
-        role === 'origin' ? 'custom-route-map__pin--origin' : '',
-        role === 'destination' ? 'custom-route-map__pin--destination' : '',
-        state === 'active' ? 'custom-route-map__pin--active' : '',
-        state === 'passed' ? 'custom-route-map__pin--passed' : '',
-        isFocused ? 'custom-route-map__pin--focused' : '',
-    ].filter(Boolean).join(' ')
+    pin.className = getPinClassName({ role, state, isFocused })
     pin.dataset.operator = operator
 
     const number = document.createElement('span')
@@ -89,7 +91,14 @@ const buildMarkerElement = ({ stopNumber, role, state, isFocused, operator, titl
 
     pin.appendChild(number)
     wrapper.appendChild(pin)
-    return wrapper
+    return { wrapper, pin }
+}
+
+const removeMarkers = (markers) => {
+    for (const marker of markers) {
+        marker.getPopup()?.remove()
+        marker.remove()
+    }
 }
 
 const ensureRouteLayers = (map, geojson, { isDashed, operator, uiMode }, { force = false } = {}) => {
@@ -187,11 +196,33 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
     const mapRef = useRef(null)
     const markersRef = useRef([])
     const markersByIdRef = useRef(new Map())
+    const markerRecordsByIdRef = useRef(new Map())
     const lastBoundsSignatureRef = useRef('')
     const styleReadyRef = useRef(false)
     const latestRouteStateRef = useRef({ routeGeoJson, isDashed, operator, uiMode })
+    const latestOnSelectStopRef = useRef(onSelectStop)
+    const latestStopsByIdRef = useRef(new Map())
+    const latestTextRef = useRef(text)
 
     latestRouteStateRef.current = { routeGeoJson, isDashed, operator, uiMode }
+    latestOnSelectStopRef.current = onSelectStop
+    latestTextRef.current = text
+
+    const stopsById = useMemo(() => {
+        const map = new Map()
+        for (const entry of stops) {
+            map.set(entry.rowId, entry)
+        }
+        return map
+    }, [stops])
+    latestStopsByIdRef.current = stopsById
+
+    const markerStructureSignature = useMemo(
+        () => `${operator}|${language}|` + stops
+            .map(item => `${item.rowId}:${item.stopNumber}:${item.stop?.id ?? ''}:${item.stop?.zh ?? ''}:${item.stop?.en ?? ''}:${item.coords.lat.toFixed(6)},${item.coords.lng.toFixed(6)}`)
+            .join('|'),
+        [operator, language, stops]
+    )
 
     const boundsSignature = useMemo(() => {
         const stopSig = stops
@@ -280,11 +311,14 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
             resizeObserver.observe(container)
         }
 
+        const markerRecordsById = markerRecordsByIdRef.current
+
         return () => {
             resizeObserver?.disconnect()
-            markersRef.current.forEach(marker => marker.remove())
+            removeMarkers(markersRef.current)
             markersRef.current = []
             markersById.clear()
+            markerRecordsById.clear()
             map.off('styleimagemissing', handleStyleImageMissing)
             map.off('style.load', handleStyleLoad)
             map.remove()
@@ -327,21 +361,24 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
         ensureRouteLayers(map, routeGeoJson, { isDashed, operator, uiMode }, { force: styleReadyRef.current })
     }, [routeGeoJson, isDashed, operator, uiMode])
 
-    // Render stop markers with origin/destination, active/passed/upcoming, and focus states
+    // Create MapLibre markers & popups only when the stop list, coordinates, operator, or language changes
     useEffect(() => {
         const map = mapRef.current
         if (!map) return
 
-        markersRef.current.forEach(marker => marker.remove())
+        removeMarkers(markersRef.current)
         markersRef.current = []
         markersByIdRef.current.clear()
+        markerRecordsByIdRef.current.clear()
 
         const coordCounts = new Map()
+        const currentStops = Array.from(latestStopsByIdRef.current.values())
+        const currentText = latestTextRef.current
 
-        stops.forEach((entry, index) => {
+        currentStops.forEach((entry, index) => {
             const role = index === 0
                 ? 'origin'
-                : stops.length >= 2 && index === stops.length - 1
+                : currentStops.length >= 2 && index === currentStops.length - 1
                     ? 'destination'
                     : 'intermediate'
 
@@ -354,19 +391,20 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
             const displayLat = entry.coords.lat + Math.sin(angle) * offsetRadius
             const displayLng = entry.coords.lng + Math.cos(angle) * offsetRadius
 
-            const isFocused = entry.rowId === focusedStopId
             const stopTitle = language === 'en' ? entry.stop.en : entry.stop.zh
-            const el = buildMarkerElement({
+            const { wrapper, pin } = buildMarkerElement({
                 stopNumber: entry.stopNumber,
                 role,
                 state: entry.state,
-                isFocused,
+                isFocused: false,
                 operator,
                 title: `${entry.stopNumber}. ${stopTitle}`,
             })
 
-            el.addEventListener('click', () => {
-                onSelectStop?.(entry.rowId, entry)
+            const rowId = entry.rowId
+            wrapper.addEventListener('click', () => {
+                const latestEntry = latestStopsByIdRef.current.get(rowId) ?? entry
+                latestOnSelectStopRef.current?.(rowId, latestEntry)
             })
 
             const popup = new maplibregl.Popup({
@@ -378,25 +416,43 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
                 stopNumber: entry.stopNumber,
                 role,
                 language,
-                text,
+                text: currentText,
             }))
 
             const marker = new maplibregl.Marker({
-                element: el,
+                element: wrapper,
                 anchor: 'bottom',
             })
                 .setLngLat([displayLng, displayLat])
                 .setPopup(popup)
                 .addTo(map)
 
-            if (isFocused || entry.state === 'active') {
-                el.style.zIndex = '5'
-            }
-
             markersRef.current.push(marker)
-            markersByIdRef.current.set(entry.rowId, marker)
+            markersByIdRef.current.set(rowId, marker)
+            markerRecordsByIdRef.current.set(rowId, { wrapper, pin, role })
         })
-    }, [stops, focusedStopId, operator, language, text, onSelectStop])
+    }, [markerStructureSignature, operator, language])
+
+    // Update marker active/passed/focused styling in place without recreating MapLibre markers
+    useEffect(() => {
+        for (const entry of stops) {
+            const record = markerRecordsByIdRef.current.get(entry.rowId)
+            if (!record) continue
+            const isFocused = entry.rowId === focusedStopId
+            const nextClassName = getPinClassName({
+                role: record.role,
+                state: entry.state,
+                isFocused,
+            })
+            if (record.pin.className !== nextClassName) {
+                record.pin.className = nextClassName
+            }
+            const nextZIndex = (isFocused || entry.state === 'active') ? '5' : ''
+            if (record.wrapper.style.zIndex !== nextZIndex) {
+                record.wrapper.style.zIndex = nextZIndex
+            }
+        }
+    }, [stops, focusedStopId, markerStructureSignature])
 
     // Auto-fit bounds when route geometry or stop set changes
     useEffect(() => {

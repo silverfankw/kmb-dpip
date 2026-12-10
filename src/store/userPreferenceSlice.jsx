@@ -9,9 +9,12 @@ const selectUserPreference = state => state.userPreference
 export const selectUiMode = createSelector([selectUserPreference], userPreference => userPreference.uiMode)
 export const selectLanguage = createSelector([selectUserPreference], userPreference => userPreference.language)
 export const selectIsLightMode = createSelector([selectUiMode], uiMode => uiMode === routeStoreConfig.uiModes.light)
+const selectShowMindDoorNotice = state => state.userPreference.showMindDoorNotice
+const selectShowHandrailNotice = state => state.userPreference.showHandrailNotice
+
 export const selectNoticeVisibility = createSelector(
-    [selectUserPreference],
-    ({ showMindDoorNotice, showHandrailNotice }) => ({
+    [selectShowMindDoorNotice, selectShowHandrailNotice],
+    (showMindDoorNotice, showHandrailNotice) => ({
         showMindDoorNotice,
         showHandrailNotice,
     })

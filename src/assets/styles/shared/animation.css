@@ -19,7 +19,7 @@
 
         50% {
             outline: .15cqw solid white;
-            border: .2cqw solid #FF0000;
+            box-shadow: inset 0 0 0 .2cqw #FF0000;
             background-color: yellow;
             scale: 1.75;
         }

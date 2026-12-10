@@ -56,8 +56,8 @@
     position: relative;
     top: -0.05cqw;
     letter-spacing: 0.025em;
-    font-weight: 420;
-    transform: scaleY(1.025);
+    font-weight: 450;
+    /* transform: scaleY(1.025); */
 }
 
 .aux-upcoming-stop__english-container {
@@ -73,7 +73,7 @@
     width: max-content;
     font-size: 4.75cqw;
     line-height: 1.1;
-    font-weight: 450;
+    font-weight: 480;
     letter-spacing: -0.0125em;
 }
 

@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { usePageVisibility } from '@hooks'
 import { validatePayload } from './displayPayload.js'
 import './BusDisplay.css'
 
@@ -85,6 +86,7 @@ const StopList = memo(function StopList({ stops, currentSeq, showEnglishNames })
 })
 
 const StopStages = memo(function StopStages({ stops, currentSeq, showEnglishNames }) {
+    const isPageVisible = usePageVisibility()
     const sortedStops = useMemo(() => stops.slice().sort((a, b) => a.seq - b.seq), [stops])
     const currentIndex = sortedStops.findIndex(stop => stop.seq >= currentSeq)
     const remainingCount = currentIndex < 0 ? 0 : sortedStops.length - currentIndex
@@ -94,10 +96,10 @@ const StopStages = memo(function StopStages({ stops, currentSeq, showEnglishName
 
     useEffect(() => {
         setStage(value => Math.min(value, pageCount))
-        if (!pageCount) return
+        if (!pageCount || !isPageVisible) return
         const interval = setInterval(() => setStage(value => (value + 1) % (pageCount + 1)), DISPLAY_STAGE_INTERVAL)
         return () => clearInterval(interval)
-    }, [pageCount])
+    }, [pageCount, isPageVisible])
 
     if (activeStage === 0) {
         return (
@@ -148,6 +150,7 @@ const StopStages = memo(function StopStages({ stops, currentSeq, showEnglishName
 })
 
 const DisplayClock = memo(function DisplayClock({ serverTime, receivedAt }) {
+    const isPageVisible = usePageVisibility()
     const [tick, setTick] = useState(Date.now)
     const anchor = useMemo(() => ({
         server: serverTime ? Date.parse(serverTime) : null,
@@ -155,9 +158,11 @@ const DisplayClock = memo(function DisplayClock({ serverTime, receivedAt }) {
     }), [serverTime, receivedAt])
 
     useEffect(() => {
+        if (!isPageVisible) return
+        setTick(Date.now())
         const interval = setInterval(() => setTick(Date.now()), 1000)
         return () => clearInterval(interval)
-    }, [])
+    }, [isPageVisible])
 
     const time = clockFormat.format(anchor.server === null ? tick : anchor.server + Math.max(0, tick - anchor.client))
     return (
@@ -173,6 +178,7 @@ const DisplayClock = memo(function DisplayClock({ serverTime, receivedAt }) {
  * showEnglishNames?: boolean, showBezel?: boolean}} props
  */
 export default function BusDisplay({ data, endpoint, pollMs = 15000, showEnglishNames = false, showBezel = false }) {
+    const isPageVisible = usePageVisibility()
     const [remote, setRemote] = useState(null)
     const headerRef = useRef(null)
     const routeTextRef = useRef(null)
@@ -203,7 +209,9 @@ export default function BusDisplay({ data, endpoint, pollMs = 15000, showEnglish
         fitRoute()
         const observer = new ResizeObserver(fitRoute)
         observer.observe(header)
-        document.fonts.ready.then(fitRoute)
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(fitRoute)
+        }
         return () => {
             active = false
             observer.disconnect()
@@ -211,7 +219,7 @@ export default function BusDisplay({ data, endpoint, pollMs = 15000, showEnglish
     }, [payload?.route])
 
     useEffect(() => {
-        if (!endpoint || invalidPoll) return
+        if (!endpoint || invalidPoll || !isPageVisible) return
         let active = true
         let version = 0
         let latestSettled = 0
@@ -248,7 +256,7 @@ export default function BusDisplay({ data, endpoint, pollMs = 15000, showEnglish
             controllers.forEach(controller => controller.abort())
             clearInterval(interval)
         }
-    }, [endpoint, pollMs, invalidPoll])
+    }, [endpoint, pollMs, invalidPoll, isPageVisible])
 
     const hasStops = payload?.stops.some(stop => stop.seq >= payload.currentSeq)
 

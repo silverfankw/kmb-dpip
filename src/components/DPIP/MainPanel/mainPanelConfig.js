@@ -7,6 +7,7 @@ export const STOP_PROGRESS_WINDOW_SIZE = 35
 export const WIDE_STOP_PROGRESS_WINDOW_SIZE = 37
 export const STOP_NAME_ZH_SAFE_WIDTH_RATIO = 0.985
 export const STOP_NAME_EN_SAFE_SIZE_RATIO = 0.985
+export const STOP_NAME_EN_WRAPPED_LINE_HEIGHT_BUDGET = 1.4
 
 export const getStopNameEnglishStages = (text) =>
     text.split('>').map(stage => stage.split('|').map(line => line.trim()).join('\n'))

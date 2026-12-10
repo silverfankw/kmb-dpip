@@ -228,6 +228,7 @@
 .route-heading-inline--english .route-heading-inline__destination {
     font-size: 5cqw;
     transform: scaleY(1.1);
+    font-weight: 450;
 }
 
 @media (width < 48rem) {

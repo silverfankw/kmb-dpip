@@ -28,9 +28,19 @@ const csdiRouteCache = new Map()
 
 const toRadians = degrees => (degrees * Math.PI) / 180
 
+const getLruCache = (cache, key) => {
+    if (!cache?.has(key)) return undefined
+    const value = cache.get(key)
+    cache.delete(key)
+    cache.set(key, value)
+    return value
+}
+
 const setLruCache = (cache, key, value) => {
     if (!cache) return
-    if (cache.size >= MAX_PATH_CACHE_SIZE) {
+    if (cache.has(key)) {
+        cache.delete(key)
+    } else if (cache.size >= MAX_PATH_CACHE_SIZE) {
         const oldestKey = cache.keys().next().value
         cache.delete(oldestKey)
     }
@@ -376,8 +386,9 @@ export const fetchShortestRoadPath = async (
     }
 
     const cacheKey = buildCacheKey(distinctPoints)
-    if (cache?.has(cacheKey)) {
-        return cache.get(cacheKey)
+    const cachedRoadPath = getLruCache(cache, cacheKey)
+    if (cachedRoadPath !== undefined) {
+        return cachedRoadPath
     }
 
     const controller = new AbortController()
@@ -798,7 +809,7 @@ export const fetchOfficialRoutePath = async (
     const routeCode = typeof routeDetail?.route === 'string' ? routeDetail.route.trim().toUpperCase() : ''
     if (!routeCode) return null
 
-    let data = cache?.get(routeCode)
+    let data = getLruCache(cache, routeCode)
     if (!data) {
         const controller = new AbortController()
         const onAbort = () => controller.abort()

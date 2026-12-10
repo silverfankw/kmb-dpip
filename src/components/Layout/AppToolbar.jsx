@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { memo, useEffect, useId } from 'react'
 import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { Button, DropdownMenu, IconButton } from '@radix-ui/themes'
 import { BusFront, ChevronDown, Languages, Moon, Route, Sun } from 'lucide-react'
@@ -8,14 +8,14 @@ import '@styles/layout/appChrome.css'
 
 const companies = ['kmb', 'ctb']
 
-export const AppToolbar = ({
+export const AppToolbar = memo(function AppToolbar({
     company,
     onCompanyChange,
     children,
     routeStatus,
     isCustomRouteOpen = false,
     onToggleCustomRoute,
-}) => {
+}) {
     const dispatch = useDispatch()
     const companyButtonId = useId()
     const { language, uiMode } = useSelector(state => ({
@@ -129,4 +129,4 @@ export const AppToolbar = ({
             </div>
         </header>
     )
-}
+})

@@ -20,19 +20,36 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
     useLayoutEffect(() => {
         const wrapper = enWrapperRef.current
         const measurement = enMeasureRef.current
+        let disposed = false
+        let pendingFrame = null
         const measure = () => {
+            if (disposed) return
             const availableWidth = wrapper.getBoundingClientRect().width
             if (availableWidth > 0) {
                 setWillWrap(measurement.getBoundingClientRect().width > availableWidth + 0.5)
             }
         }
+        const scheduleMeasure = () => {
+            if (disposed || pendingFrame !== null) return
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null
+                measure()
+            })
+        }
 
         measure()
         // Measure at the original size to preserve wrapping thresholds independently of visible text.
-        const observer = new ResizeObserver(measure)
+        const observer = new ResizeObserver(scheduleMeasure)
         observer.observe(wrapper)
         observer.observe(measurement)
-        return () => observer.disconnect()
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(scheduleMeasure)
+        }
+        return () => {
+            disposed = true
+            observer.disconnect()
+            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
+        }
     }, [stopEn])
 
     return (
@@ -44,7 +61,11 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
             >
                 {stopZh}
             </div>
-            <div ref={enWrapperRef} className="aux-current-stop__english-wrapper" lang="en">
+            <div
+                ref={enWrapperRef}
+                className={`aux-current-stop__english-wrapper${willWrap ? ' aux-current-stop__english-wrapper--wrapped' : ''}`}
+                lang="en"
+            >
                 <span
                     ref={enMeasureRef}
                     aria-hidden="true"

@@ -74,17 +74,30 @@ export const ControlPanel = memo(function ControlPanel({
 
     useLayoutEffect(() => {
         const panel = panelRef.current
-        const layout = panel.closest('.app-layout')
+        const layout = panel?.closest('.app-layout')
+        if (!panel || !layout) return
+        let lastHeight = ''
+        let pendingFrame = null
         const updateHeight = () => {
             const height = `${panel.getBoundingClientRect().height}px`
+            if (height === lastHeight) return
+            lastHeight = height
             layout.style.setProperty('--mobile-controls-height', height)
             layout.style.setProperty('--desktop-controls-height', height)
         }
+        const scheduleUpdate = () => {
+            if (pendingFrame !== null) return
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null
+                updateHeight()
+            })
+        }
         updateHeight()
-        const observer = new ResizeObserver(updateHeight)
+        const observer = new ResizeObserver(scheduleUpdate)
         observer.observe(panel)
         return () => {
             observer.disconnect()
+            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
             layout.style.removeProperty('--mobile-controls-height')
             layout.style.removeProperty('--desktop-controls-height')
         }

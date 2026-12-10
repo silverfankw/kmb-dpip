@@ -1,4 +1,5 @@
 import "@styles/routeSearch/routeOption.css"
+import { memo } from 'react'
 import { Badge, Separator } from '@radix-ui/themes'
 import { useSelector } from 'react-redux'
 import { useWindowSize, useRouteTypeStyle } from "@hooks"
@@ -18,7 +19,7 @@ const selectedBadgeStyle = {
     borderRadius: '4px',
 }
 
-export const RouteNumber = ({ route, isSpecial, isCancelled, isCustom, componentType, operator = 'kmb', isMobile: isMobileProp, getRouteStyle: getRouteStyleProp }) => {
+export const RouteNumber = memo(function RouteNumber({ route, isSpecial, isCancelled, isCustom, componentType, operator = 'kmb', isMobile: isMobileProp, getRouteStyle: getRouteStyleProp }) {
     const language = useSelector(state => state.userPreference.language)
     const { isMobile: responsiveIsMobile } = useWindowSize()
     const responsiveRouteStyle = useRouteTypeStyle(operator)
@@ -56,9 +57,9 @@ export const RouteNumber = ({ route, isSpecial, isCancelled, isCustom, component
             )}
         </div>
     )
-}
+})
 
-export const RouteDetails = ({ origin, destination, remark, singleLine = false }) => {
+export const RouteDetails = memo(function RouteDetails({ origin, destination, remark, singleLine = false }) {
     const language = useSelector(state => state.userPreference.language)
 
     return (
@@ -76,4 +77,4 @@ export const RouteDetails = ({ origin, destination, remark, singleLine = false }
             </div>
         </>
     )
-}
+})

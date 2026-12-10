@@ -28,10 +28,18 @@ const selectRouteDetail = createSelector(
     [selectRouteSelection],
     routeSelection => routeSelection.routeDetail
 )
+const selectIsUserSelectedRoute = createSelector(
+    [selectRouteSelection],
+    routeSelection => routeSelection.isUserSelectedRoute
+)
+const selectRouteHasTwoBound = createSelector(
+    [selectRouteSelection],
+    routeSelection => routeSelection.routeHasTwoBound
+)
 
 export const selectNavigationState = createSelector(
-    [selectRouteSelection],
-    ({ currentStopIndex, lastStopIndex, routeDetail, isUserSelectedRoute, routeHasTwoBound }) => ({
+    [selectCurrentStopIndex, selectLastStopIndex, selectRouteDetail, selectIsUserSelectedRoute, selectRouteHasTwoBound],
+    (currentStopIndex, lastStopIndex, routeDetail, isUserSelectedRoute, routeHasTwoBound) => ({
         currentStopIndex,
         lastStopIndex,
         routeDetail,
@@ -51,8 +59,8 @@ export const selectIsNextStopAvailable = createSelector(
 )
 
 export const selectIsBoundSwitchable = createSelector(
-    [selectNavigationState],
-    ({ isUserSelectedRoute, routeHasTwoBound }) =>
+    [selectIsUserSelectedRoute, selectRouteHasTwoBound],
+    (isUserSelectedRoute, routeHasTwoBound) =>
         isUserSelectedRoute && routeHasTwoBound
 )
 

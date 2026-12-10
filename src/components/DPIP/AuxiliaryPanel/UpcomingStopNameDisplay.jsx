@@ -39,14 +39,26 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
             setVisibleEnglish(start === wordEnds.length ? stopEn : stopEn.slice(0, lastWordEnd).trimEnd())
         }
 
+        let pendingFrame = null
+        const scheduleMeasure = () => {
+            if (cancelled || pendingFrame !== null) return
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = null
+                measure()
+            })
+        }
+
         measure()
-        const observer = new ResizeObserver(measure)
+        const observer = new ResizeObserver(scheduleMeasure)
         observer.observe(container)
         observer.observe(measurement)
-        document.fonts?.ready?.then(measure)
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(scheduleMeasure)
+        }
         return () => {
             cancelled = true
             observer.disconnect()
+            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
     }, [stopEn])
 

@@ -1,10 +1,11 @@
+import { memo } from 'react'
 import { getNoticeConfig } from './noticeConfig'
 
-export const MindDoorNotice = ({
+export const MindDoorNotice = memo(function MindDoorNotice({
     containerOverrideStyle = "",
     zhNameOverrideStyle = "",
     enNameOverrideStyle = ""
-}) => {
+}) {
     const config = getNoticeConfig('mindDoor')
 
     return (
@@ -17,4 +18,4 @@ export const MindDoorNotice = ({
             </div>
         </div>
     )
-}
+})

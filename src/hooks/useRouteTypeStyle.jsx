@@ -111,6 +111,36 @@ const routeTypeConfig = {
     },
 }
 
+const styleLookupCache = new Map()
+
+const getRouteStyleLookup = (operator, isMobile, uiMode) => {
+    const cacheKey = `${operator}|${isMobile ? 1 : 0}|${uiMode === 'light' ? 'light' : 'night'}`
+    const cached = styleLookupCache.get(cacheKey)
+    if (cached) return cached
+
+    const isLightMode = uiMode === "light"
+    const baseStyle = {
+        display: 'inline-block',
+        textAlign: 'center',
+        width: isMobile ? '42px' : '52px',
+        borderRadius: '2px',
+        fontWeight: 700,
+    }
+    const rules = Object.entries(routeTypeConfig[operator]).map(([type, rule]) => {
+        const style = { ...baseStyle, ...rule.style }
+        if (type === 'regular' && style.color == null) {
+            style.color = isLightMode ? '#000000' : '#FFFFFF'
+        } else if (type !== 'regular' && isLightMode && !rule.preserveLightText) {
+            style.color = '#FFFFFF'
+        }
+        return { type, regex: rule.regex, style }
+    })
+    const regularStyle = rules.find(rule => rule.type === 'regular').style
+    const lookup = (route = '') => rules.find(rule => rule.regex?.test(route))?.style ?? regularStyle
+    styleLookupCache.set(cacheKey, lookup)
+    return lookup
+}
+
 export const useRouteTypeStyle = (operator = 'kmb') => {
     const { isMobile } = useWindowSize()
     const uiMode = useSelector(state => state.userPreference.uiMode)
@@ -118,26 +148,8 @@ export const useRouteTypeStyle = (operator = 'kmb') => {
         throw new Error(`Unsupported route style operator: ${operator}`)
     }
 
-    return useMemo(() => {
-        const isLightMode = uiMode === "light"
-        const baseStyle = {
-            display: 'inline-block',
-            textAlign: 'center',
-            width: isMobile ? '42px' : '52px',
-            borderRadius: '2px',
-            fontWeight: 700,
-        }
-        const rules = Object.entries(routeTypeConfig[operator]).map(([type, rule]) => {
-            const style = { ...baseStyle, ...rule.style }
-            if (type === 'regular' && style.color == null) {
-                style.color = isLightMode ? '#000000' : '#FFFFFF'
-            } else if (type !== 'regular' && isLightMode && !rule.preserveLightText) {
-                style.color = '#FFFFFF'
-            }
-            return { type, regex: rule.regex, style }
-        })
-        const regularStyle = rules.find(rule => rule.type === 'regular').style
-
-        return (route = '') => rules.find(rule => rule.regex?.test(route))?.style ?? regularStyle
-    }, [operator, isMobile, uiMode])
+    return useMemo(
+        () => getRouteStyleLookup(operator, isMobile, uiMode),
+        [operator, isMobile, uiMode]
+    )
 }

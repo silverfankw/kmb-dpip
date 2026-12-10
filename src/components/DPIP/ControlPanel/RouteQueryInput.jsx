@@ -312,7 +312,7 @@ export const RouteQueryInput = memo(function RouteQueryInput({
                 isDisabled={isRoutesLoading}
                 isClearable
                 blurInputOnSelect
-                cacheOptions
+                cacheOptions={false}
                 defaultOptions={defaultOptions}
                 placeholder={isRoutesLoading ? appText.loadingRoutes : appText.routeInputPlaceholder}
                 loadingMessage={() => appText.searchRoutes}

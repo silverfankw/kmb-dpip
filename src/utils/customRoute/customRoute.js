@@ -20,18 +20,32 @@ export const validateCustomRouteNumber = (value = '') => {
     return { valid: true, normalized, errorCode: null }
 }
 
+const stopSearchEntriesCache = new WeakMap()
+
+const getStopSearchEntries = (stops) => {
+    let entries = stopSearchEntriesCache.get(stops)
+    if (!entries) {
+        entries = stops.map(stop => ({
+            stop,
+            zhLower: stop.zh.toLowerCase(),
+            enLower: stop.en.toLowerCase(),
+        }))
+        stopSearchEntriesCache.set(stops, entries)
+    }
+    return entries
+}
+
 export const filterStops = (stops = [], query = '') => {
     const trimmed = String(query ?? '').trim()
     if (!trimmed) return stops
 
     const lowerQuery = trimmed.toLowerCase()
+    const entries = getStopSearchEntries(stops)
     const exactOrPrefix = []
     const substring = []
 
-    for (let index = 0; index < stops.length; index += 1) {
-        const stop = stops[index]
-        const zhLower = stop.zh.toLowerCase()
-        const enLower = stop.en.toLowerCase()
+    for (let index = 0; index < entries.length; index += 1) {
+        const { stop, zhLower, enLower } = entries[index]
 
         if (zhLower.startsWith(lowerQuery) || enLower.startsWith(lowerQuery)) {
             exactOrPrefix.push(stop)
@@ -95,22 +109,37 @@ export const createCustomRoute = ({
     }
 }
 
+const operatorStopCoordsIndexCache = new WeakMap()
+
+const hasValidCoords = candidate =>
+    candidate &&
+    typeof candidate.lat === 'number' && Number.isFinite(candidate.lat) &&
+    typeof candidate.long === 'number' && Number.isFinite(candidate.long)
+
+const getOperatorStopCoordsIndex = (operatorStops) => {
+    let index = operatorStopCoordsIndexCache.get(operatorStops)
+    if (!index) {
+        const byId = new Map()
+        for (const candidate of operatorStops) {
+            if (hasValidCoords(candidate) && !byId.has(candidate.id)) {
+                byId.set(candidate.id, candidate)
+            }
+        }
+        index = { byId }
+        operatorStopCoordsIndexCache.set(operatorStops, index)
+    }
+    return index
+}
+
 export const hydrateStopCoordinates = (stop, operatorStops = []) => {
     if (!stop) return stop
-    if (
-        typeof stop.lat === 'number' && Number.isFinite(stop.lat) &&
-        typeof stop.long === 'number' && Number.isFinite(stop.long)
-    ) {
+    if (hasValidCoords(stop)) {
         return stop
     }
     if (!Array.isArray(operatorStops) || operatorStops.length === 0) return stop
 
-    const hasCoords = candidate =>
-        candidate &&
-        typeof candidate.lat === 'number' && Number.isFinite(candidate.lat) &&
-        typeof candidate.long === 'number' && Number.isFinite(candidate.long)
-
-    const byId = operatorStops.find(candidate => candidate.id === stop.id && hasCoords(candidate))
+    const { byId: byIdMap } = getOperatorStopCoordsIndex(operatorStops)
+    const byId = byIdMap.get(stop.id)
     if (byId) {
         return { ...stop, lat: byId.lat, long: byId.long }
     }
@@ -119,7 +148,7 @@ export const hydrateStopCoordinates = (stop, operatorStops = []) => {
     const enKey = typeof stop.en === 'string' ? stop.en.trim().toUpperCase() : ''
     const byNameAndDirection = stop.directionCode
         ? operatorStops.find(candidate =>
-            hasCoords(candidate) &&
+            hasValidCoords(candidate) &&
             candidate.directionCode === stop.directionCode &&
             candidate.zh?.trim() === zhKey &&
             candidate.en?.trim().toUpperCase() === enKey
@@ -130,7 +159,7 @@ export const hydrateStopCoordinates = (stop, operatorStops = []) => {
     }
 
     const byName = operatorStops.find(candidate =>
-        hasCoords(candidate) &&
+        hasValidCoords(candidate) &&
         candidate.zh?.trim() === zhKey &&
         candidate.en?.trim().toUpperCase() === enKey
     )

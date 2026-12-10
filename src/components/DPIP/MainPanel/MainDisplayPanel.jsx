@@ -1,8 +1,9 @@
 import '@styles/mainPanel/mainDisplayPanel.css'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { shallowEqual, useSelector } from "react-redux"
 
 import { LoadingSpinner } from '@components'
+import { usePageVisibility } from '@hooks'
 import { buildRouteSelectionKey } from '@store/storeConfig'
 import {
     RouteDisplayHeading,
@@ -37,7 +38,11 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
     const stopCount = stops.length
     const isFirstStop = stopCount > 0 && currentStopIndex === 0
     const routeKey = buildRouteSelectionKey(routeDetail)
-    const [routeHeadingStage, setRouteHeadingStage] = useState(0)
+    const isPageVisible = usePageVisibility()
+    const [isHeadingStageZero, setIsHeadingStageZero] = useState(true)
+    const handleHeadingStageChange = useCallback(stage => {
+        setIsHeadingStageZero(stage === 0)
+    }, [])
     const [{ stage: displayStage, pageOffset }, setDisplayCycle] = useState({ stage: 0, pageOffset: 0 })
     const progressPages = useMemo(
         () => getStopProgressPages(stopCount, isWide ? WIDE_STOP_PROGRESS_WINDOW_SIZE : STOP_PROGRESS_WINDOW_SIZE),
@@ -48,7 +53,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
     const firstStopRef = useRef(isFirstStop)
     const activeDisplayStage = isFirstStop && displayStage === 2 ? 0 : displayStage
     const displayLanguage = activeDisplayStage === 1 ? 'en' : 'zh'
-    const isStageZeroWithNextStop = !isWide && !isFirstStop && routeHeadingStage === 0
+    const isStageZeroWithNextStop = !isWide && !isFirstStop && isHeadingStageZero
 
     useEffect(() => {
         firstStopRef.current = isFirstStop
@@ -57,7 +62,10 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
 
     useEffect(() => {
         setDisplayCycle({ stage: 0, pageOffset: 0 })
-        if (isLoading || !stopCount) return
+    }, [routeKey, isLoading, stopCount, currentPageIndex, remainingPageCount])
+
+    useEffect(() => {
+        if (isLoading || !stopCount || !isPageVisible) return
 
         const timer = setInterval(() => {
             setDisplayCycle(cycle => {
@@ -71,7 +79,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
             })
         }, DISPLAY_STAGE_INTERVAL / remainingPageCount)
         return () => clearInterval(timer)
-    }, [routeKey, isLoading, stopCount, currentPageIndex, progressPages, remainingPageCount])
+    }, [routeKey, isLoading, stopCount, remainingPageCount, isPageVisible])
 
     const { start: windowStart, end: windowEnd, leadingCount, trailingCount } =
         progressPages[currentPageIndex + pageOffset % remainingPageCount]
@@ -135,7 +143,9 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
         fitEnglishStopNames()
         const observer = new ResizeObserver(scheduleFit)
         observer.observe(display)
-        document.fonts.ready.then(scheduleFit)
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(scheduleFit)
+        }
         return () => {
             disposed = true
             observer.disconnect()
@@ -166,7 +176,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
             )}
 
             <div className="main-display-panel__heading">
-                <RouteDisplayHeading onStageChange={setRouteHeadingStage} isWide={isWide} />
+                <RouteDisplayHeading onStageChange={handleHeadingStageChange} isWide={isWide} />
             </div>
 
             <div className="main-display-panel__progress">

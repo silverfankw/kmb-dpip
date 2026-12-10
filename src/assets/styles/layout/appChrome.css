@@ -22,8 +22,6 @@
 
 .app-background__canopy {
     inset: -10%;
-    will-change: transform;
-    animation: hkNightCanopyDrift 28s ease-in-out infinite alternate;
 }
 
 .app-background__canopy::before,
@@ -56,9 +54,7 @@
 
 .app-background__streaks {
     inset: -14%;
-    will-change: transform, opacity;
     mask-image: radial-gradient(ellipse 60% 50% at 50% 46%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.68) 54%, #000000 84%);
-    animation: hkNightStreaksGlide 22s ease-in-out infinite alternate;
 }
 
 .app-background__streaks::before {
@@ -117,7 +113,6 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    will-change: transform, opacity;
     transition: opacity 420ms ease;
 }
 
@@ -130,7 +125,6 @@
         radial-gradient(circle 84px at 8% 76%, rgba(251, 113, 133, 0.15) 0%, rgba(225, 29, 72, 0.06) 48%, transparent 75%),
         radial-gradient(circle 62px at 93% 74%, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.055) 48%, transparent 74%),
         radial-gradient(circle 110px at 78% 89%, rgba(59, 130, 246, 0.16) 0%, rgba(14, 165, 233, 0.06) 50%, transparent 76%);
-    animation: hkNightBokehNear 20s ease-in-out infinite alternate;
 }
 
 .app-background__bokeh::after {
@@ -141,7 +135,6 @@
         radial-gradient(circle 52px at 24% 91%, rgba(251, 191, 36, 0.13) 0%, rgba(245, 158, 11, 0.045) 48%, transparent 72%),
         radial-gradient(circle 92px at 64% 9%, rgba(99, 102, 241, 0.13) 0%, rgba(56, 189, 248, 0.045) 50%, transparent 76%),
         radial-gradient(circle 58px at 42% 93%, rgba(34, 211, 238, 0.12) 0%, rgba(14, 165, 233, 0.045) 48%, transparent 74%);
-    animation: hkNightBokehFar 26s ease-in-out infinite alternate;
 }
 
 .app-background[data-company="kmb"] .app-background__canopy::before,

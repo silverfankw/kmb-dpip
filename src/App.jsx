@@ -164,7 +164,15 @@ const App = () => {
 	}), [ctbStopIndex, ctbRoute, oppositeCtbRoute, selectCtbRoute])
 	const toggleMainMonitorStyle = useCallback(() => setIsMainMonitorWide(isWide => !isWide), [])
 	const toggleCustomRoutePage = useCallback(() => setIsCustomRouteOpen(open => !open), [])
+	const closeCustomRoutePage = useCallback(() => setIsCustomRouteOpen(false), [])
 	const toggleRouteMap = useCallback(() => setIsRouteMapOpen(open => !open), [])
+	const closeRouteMap = useCallback(() => setIsRouteMapOpen(false), [])
+	const handleSelectKmbStopIndex = useCallback(idx => { dispatch(setCurrentStopIndex(idx)) }, [dispatch])
+	const handleRetryLoadRoutes = useCallback(() => { dispatch(getRoutesThunk({ force: true })) }, [dispatch])
+	const handlePrevKmbStop = useCallback(() => { dispatch(toPrevStop()) }, [dispatch])
+	const handleNextKmbStop = useCallback(() => { dispatch(toNextStop()) }, [dispatch])
+	const handleResetKmbStop = useCallback(() => { dispatch(setCurrentStopIndex(0)) }, [dispatch])
+	const handleSwitchKmbBound = useCallback(() => { dispatch(changeBoundThunk()) }, [dispatch])
 	const handleApplyCustomRoute = useCallback((customRoute) => {
 		if (customRoute.operator === 'ctb') {
 			selectCtbRoute(customRoute)
@@ -249,12 +257,10 @@ const App = () => {
 
 	// Hook to register keyboard event
 	useKeyboardNavigation({
-		onPrev: isKmb ? () => dispatch(toPrevStop())
-			: ctbNavigation.onPrev,
-		onNext: isKmb ? () => dispatch(toNextStop())
-			: ctbNavigation.onNext,
-		onHome: isKmb ? () => dispatch(setCurrentStopIndex(0)) : ctbNavigation.onReset,
-		onEnd: isKmb ? (isBoundSwitchable ? () => dispatch(changeBoundThunk()) : undefined)
+		onPrev: isKmb ? handlePrevKmbStop : ctbNavigation.onPrev,
+		onNext: isKmb ? handleNextKmbStop : ctbNavigation.onNext,
+		onHome: isKmb ? handleResetKmbStop : ctbNavigation.onReset,
+		onEnd: isKmb ? (isBoundSwitchable ? handleSwitchKmbBound : undefined)
 			: (ctbNavigation.canSwitchDirection ? ctbNavigation.onSwitchDirection : undefined),
 		isUserSelectedRoute: isKmb ? isUserSelectedRoute : Boolean(ctbRoute?.stops.length),
 		debounceMs: 30,
@@ -325,7 +331,7 @@ const App = () => {
 						<Suspense fallback={<LoadingSpinner />}>
 							<CustomRoutePage
 								operator={company}
-								onBack={() => setIsCustomRouteOpen(false)}
+								onBack={closeCustomRoutePage}
 								onApplyRoute={handleApplyCustomRoute}
 							/>
 						</Suspense>
@@ -348,8 +354,8 @@ const App = () => {
 									operator={company}
 									uiMode={uiMode}
 									language={language}
-									onSelectStopIndex={isKmb ? (idx => dispatch(setCurrentStopIndex(idx))) : setCtbStopIndex}
-									onClose={() => setIsRouteMapOpen(false)}
+									onSelectStopIndex={isKmb ? handleSelectKmbStopIndex : setCtbStopIndex}
+									onClose={closeRouteMap}
 								/>
 							</Suspense>
 						</div>
@@ -359,7 +365,7 @@ const App = () => {
 					<section className={styles.screenPanelSection}>
 						{!isKmb ? (
 							<>
-								{routeLoadError && <ErrorMessage error={routeLoadError} onRetry={() => dispatch(getRoutesThunk({ force: true }))} />}
+								{routeLoadError && <ErrorMessage error={routeLoadError} onRetry={handleRetryLoadRoutes} />}
 								<ResizableMonitorShell key="ctb-main" className={`${styles.monitorShell} monitor-resize--ctb`}
 									monitorId="ctb-main" aspectRatio={16 / 9} startAtMaximum
 									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
@@ -374,7 +380,7 @@ const App = () => {
 								</ResizableMonitorShell>
 							</>
 						) : routeLoadError || loadingError ?
-							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? () => dispatch(getRoutesThunk({ force: true })) : undefined} />) :
+							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? handleRetryLoadRoutes : undefined} />) :
 							(<>
 								<ResizableMonitorShell className={isMainMonitorWide ? styles.monitorShellWide : styles.monitorShell} monitorId="main"
 									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}

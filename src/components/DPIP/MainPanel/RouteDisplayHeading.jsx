@@ -1,6 +1,7 @@
 import { memo, useState, useEffect, useRef, useLayoutEffect, useMemo } from "react"
 import { useSelector } from "react-redux"
 import { TripleArrow } from "@components"
+import { usePageVisibility } from "@hooks"
 import { buildRouteSelectionKey } from '@store/storeConfig'
 import "@styles/mainPanel/routeDisplayHeading.css"
 import {
@@ -16,8 +17,27 @@ const STAGE_ZERO_DEST_EN_MIN_FONT_SCALE = 0.95
 const STAGE_ZERO_DEST_MAX_SCALE_X = 1.08
 const STAGE_ZERO_DEST_ZH_CONSTRAINED_SCALE_X = 0.9
 
+let sharedMeasurementContext = null
+const getSharedMeasurementContext = () => {
+    if (typeof document === 'undefined') return null
+    if (!sharedMeasurementContext) {
+        sharedMeasurementContext = document.createElement('canvas').getContext('2d')
+    }
+    return sharedMeasurementContext
+}
+
+let sharedMobileHeadingMediaQuery = null
+const getMobileHeadingMediaQuery = () => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
+    if (!sharedMobileHeadingMediaQuery) {
+        sharedMobileHeadingMediaQuery = window.matchMedia('(width < 48rem)')
+    }
+    return sharedMobileHeadingMediaQuery
+}
+
 export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageChange, isWide = false }) {
 
+    const isPageVisible = usePageVisibility()
     const routeDetail = useSelector(state => state.routeSelection.routeDetail)
     const lastStopIndex = useSelector(state => state.routeSelection.lastStopIndex)
     const atFirstStop = useSelector(state => state.routeSelection.currentStopIndex === 0)
@@ -44,6 +64,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
     }, [onStageChange, stage])
 
     useEffect(() => {
+        if (!isPageVisible) return
         const t = setTimeout(() => {
             setStage(currentStage => {
                 const currentIndex = stageSequence.indexOf(currentStage)
@@ -52,7 +73,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
             })
         }, HEADING_STAGE_INTERVAL)
         return () => clearTimeout(t)
-    }, [stage, stageSequence])
+    }, [stage, stageSequence, isPageVisible])
 
     const zh = routeDetail?.stops?.[lastStopIndex]?.zh
     const en = routeDetail?.stops?.[lastStopIndex]?.en
@@ -66,10 +87,10 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
         const container = stage === 0 ? element : wrapper?.parentElement
         if (!element || !container) return
         const measurementContext = stage === 0 && isWide
-            ? document.createElement('canvas').getContext('2d') : null
+            ? getSharedMeasurementContext() : null
         const destination = stage === 0 && !isWide
             ? element.querySelector('.route-heading-board__destination') : null
-        const mobileLayout = window.matchMedia('(width < 48rem)')
+        const mobileLayout = getMobileHeadingMediaQuery()
         const inlineDestination = stage !== 0
             ? element.querySelector('.route-heading-inline__destination') : null
 
@@ -167,7 +188,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                 inlineDestination.style.transform = ''
             }
 
-            if (!isWide && mobileLayout.matches && inlineDestination?.textContent) {
+            if (!isWide && mobileLayout?.matches && inlineDestination?.textContent) {
                 element.style.transform = 'none'
                 wrapper.style.width = ''
                 const containerStyle = window.getComputedStyle(container)
@@ -244,17 +265,19 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
         fit()
         const observer = new ResizeObserver(scheduleFit)
         observer.observe(container)
-        mobileLayout.addEventListener('change', scheduleFit)
+        mobileLayout?.addEventListener('change', scheduleFit)
         if (stage === 0 && isWide && destZhTextRef.current) {
             observer.observe(destZhTextRef.current)
         }
 
         // Loaded web fonts can have different ink bounds from fallback fonts.
-        document.fonts.ready.then(scheduleFit)
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(scheduleFit)
+        }
         return () => {
             disposed = true
             observer.disconnect()
-            mobileLayout.removeEventListener('change', scheduleFit)
+            mobileLayout?.removeEventListener('change', scheduleFit)
             if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
     }, [stage, isFirstStop, zh, en, route, isWide])

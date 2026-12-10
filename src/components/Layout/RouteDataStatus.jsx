@@ -1,12 +1,17 @@
-import { useDispatch, useSelector } from 'react-redux'
+import { memo } from 'react'
+import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { Button, Text } from '@radix-ui/themes'
 import { getRoutesThunk } from '@store/routeSlice'
 import { getAppTextConfig } from '../sharedComponentConfig'
 import '@styles/routeSearch/routeDataStatus.css'
 
-export const RouteDataStatus = () => {
+export const RouteDataStatus = memo(function RouteDataStatus() {
     const dispatch = useDispatch()
-    const { dataStatus, error, isLoading } = useSelector(state => state.route)
+    const { dataStatus, error, isLoading } = useSelector(state => ({
+        dataStatus: state.route.dataStatus,
+        error: state.route.error,
+        isLoading: state.route.isLoading,
+    }), shallowEqual)
     const language = useSelector(state => state.userPreference.language)
     const text = getAppTextConfig(language)
     if (!dataStatus && !error) return null
@@ -45,4 +50,4 @@ export const RouteDataStatus = () => {
             </Button>
         </div>
     )
-}
+})
