@@ -1,4 +1,5 @@
 export { isEmptyObject, debounce, getRandomIntInclusive } from './common/utility'
+export { createFontFitCache } from './common/fitCache'
 export { transformStopDetail, convertBound, removeLeadingZero } from './routeData/responseTransformers'
 export { normalizeRouteData, extractOperatorStops, getWelcomeStopId } from './routeData/routeDataAdapters.js'
 export {

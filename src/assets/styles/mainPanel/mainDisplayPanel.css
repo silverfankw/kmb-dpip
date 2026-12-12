@@ -3,6 +3,7 @@
     display: grid;
     grid-template-columns: 0.25fr 1fr;
     grid-template-rows: 0.5fr 1.85fr 0.0375fr 1fr 0.125fr;
+    overflow: clip;
     user-select: none;
 }
 

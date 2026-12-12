@@ -33,7 +33,7 @@ import {
 } from '@utils'
 import { CustomRouteMap } from './CustomRouteMap'
 import { getAppTextConfig, getCustomRouteConfig } from '../sharedComponentConfig'
-import { SELECT_THEME, createRouteSelectStyles } from '../DPIP/ControlPanel/routeQueryStyles'
+import { SELECT_THEME, createRouteSelectStyles } from '../DPIP/RouteSearch/routeQueryStyles'
 
 const OPTION_HEIGHT = 56
 const MENU_MAX_HEIGHT = 300

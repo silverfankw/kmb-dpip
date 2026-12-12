@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react"
+import { memo, useCallback, useLayoutEffect, useRef } from "react"
+import { useObservedFit } from '@hooks'
 import "@styles/shared/animation.css"
 import "@styles/mainPanel/compactStopProgress.css"
 import { getEnglishLines } from './mainPanelConfig'
@@ -27,41 +28,15 @@ const StopNames = memo(function StopNames({ stop, isCurrent = false, isWide = fa
         }
     }, [isMultilineEnglish])
 
-    const fitRef = useRef(fit)
-    fitRef.current = fit
-
     useLayoutEffect(() => {
         fit()
     }, [fit, stop.zh, stop.en, isCurrent, isWide])
 
-    useEffect(() => {
+    useObservedFit(() => {
         const names = namesRef.current
-        if (!names) return
-
-        let disposed = false
-        let pendingFrame = null
-        const scheduleFit = () => {
-            if (disposed || pendingFrame !== null) return
-            pendingFrame = requestAnimationFrame(() => {
-                pendingFrame = null
-                if (!disposed) fitRef.current()
-            })
-        }
-
-        const observer = new ResizeObserver(scheduleFit)
-        observer.observe(names)
-        for (const line of names.children) {
-            if (line.firstElementChild) observer.observe(line.firstElementChild)
-        }
-        if (document.fonts?.status !== 'loaded') {
-            document.fonts?.ready?.then(scheduleFit)
-        }
-        return () => {
-            disposed = true
-            observer.disconnect()
-            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
-        }
-    }, [])
+        if (!names) return []
+        return [names, ...Array.from(names.children, line => line.firstElementChild)]
+    }, fit)
 
     return (
         <div

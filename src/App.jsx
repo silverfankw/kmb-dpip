@@ -31,18 +31,10 @@ const SimulatorRouteMap = lazy(() =>
 	import('@components/RouteMap/SimulatorRouteMap').then(module => ({ default: module.SimulatorRouteMap }))
 )
 
-// Layout classes; query section styles are defined in routeQuerySection.css.
+// Semantic CSS class names; layout and monitor styles are defined in appChrome.css & routeQuerySection.css.
 const styles = {
-	rootContainer: "app-layout min-h-screen flex flex-col items-center",
-
-	contentContainer: [
-		"w-full min-w-0",
-		"select-none focus:outline-hidden",
-		"px-18 py-[4rem] max-xl:px-10 max-sm:p-1.5",
-		"flex flex-1 flex-col gap-5",
-		"max-sm:gap-1"
-	].join(" "),
-
+	rootContainer: "app-layout",
+	contentContainer: "app-content",
 	querySection: "query-section",
 	queryStatusLabel: "query-section__label",
 	queryStatusValue: "query-section__value",
@@ -53,37 +45,13 @@ const styles = {
 	queryStatusCurrent: "query-section__current",
 	queryStatusStopName: "query-section__value query-section__stop-name",
 	queryStatusEmpty: "query-section__empty",
-	controlPanelOrderSection: "order-4 w-full",
-
-	screenPanelSection: [
-		"app-monitors",
-		"order-2",
-		"flex flex-wrap items-center justify-center",
-		"gap-8 py-3 max-xl:gap-8 max-sm:gap-3 max-sm:py-1"
-	].join(" "),
-
-	monitorShell: [
-		"app-monitor-shell",
-		"rounded-[2rem]",
-		"p-3 max-sm:p-1",
-	].join(" "),
-
+	controlPanelOrderSection: "app-control-panel-section",
+	screenPanelSection: "app-monitors",
+	monitorShell: "app-monitor-shell app-monitor-shell--normal",
 	monitorShellWide: "app-monitor-shell app-monitor-shell--wide",
 	monitorShellWideFlat: "app-monitor-shell app-monitor-shell--wide app-monitor-shell--wide-flat",
-
-	monitorStyle: [
-		"app-monitor app-monitor--normal",
-		"w-[800px] h-[480px]",
-		"max-xl:w-[700px] max-xl:h-[420px]",
-		"max-md:w-[600px] max-md:h-[360px]",
-		"max-sm:w-[400px] max-sm:h-[240px]",
-		"shadow-[0_20px_36px_rgba(2,6,23,0.42),0_10px_22px_rgba(15,23,42,0.38)]",
-		"border-[.25rem] max-md:border-[.25em] border-solid border-[rgba(24,31,41,0.96)]",
-		"rounded-[0.25rem]",
-		"outline outline-[1.375rem] max-sm:outline-[0.625rem] outline-[rgba(8,11,18,0.98)]",
-		"z-1",
-	].join(" "),
-	mainMonitorWideStyle: "app-monitor app-monitor--wide z-1",
+	monitorStyle: "app-monitor app-monitor--normal",
+	mainMonitorWideStyle: "app-monitor app-monitor--wide",
 }
 
 const RouteStatusBar = memo(function RouteStatusBar({

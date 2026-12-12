@@ -1,4 +1,4 @@
-import '@styles/layout/App.css'
+import '@styles/auxiliaryPanel/auxiliaryDisplayPanel.css'
 import { memo, useMemo } from 'react'
 import { shallowEqual, useSelector } from 'react-redux'
 
@@ -9,19 +9,6 @@ import {
     UpcomingStopNameDisplay,
     CurrentStopIndicator
 } from '@components'
-
-const styles = {
-    parentGrid: [
-        "select-none",
-        "grid",
-        "grid-cols-[10fr_90fr]",
-        "grid-rows-[minmax(0,3.25fr)_0.025fr_minmax(0,1.75fr)_0.0125fr_minmax(0,1.75fr)]",
-    ].join(" "),
-
-    arrowContainer: "@container min-h-0 text-center bg-[#EE0000]",
-    arrowIcon: "justify-center",
-    currentStopContainer: "min-h-0 flex flex-col bg-white text-black"
-}
 
 export const AuxiliaryDisplayPanel = memo(function AuxiliaryDisplayPanel({ monitorStyle, screenTarget }) {
     const { routeDetail, currentStopIndex } = useSelector(state => ({
@@ -48,12 +35,12 @@ export const AuxiliaryDisplayPanel = memo(function AuxiliaryDisplayPanel({ monit
 
     const currentStopContent = (
         <>
-            <div className={styles.arrowContainer}>
-                <div className={styles.arrowIcon}>
+            <div className="aux-display-panel__indicator">
+                <div className="aux-display-panel__indicator-icon">
                     <CurrentStopIndicator />
                 </div>
             </div>
-            <div className={styles.currentStopContainer}>
+            <div className="aux-display-panel__current-stop">
                 <CurrentStopNameDisplay
                     stopZh={currentStop.stopZh}
                     stopEn={currentStop.stopEn}
@@ -78,7 +65,7 @@ export const AuxiliaryDisplayPanel = memo(function AuxiliaryDisplayPanel({ monit
     return (
         <div
             ref={screenTarget}
-            className={`${styles.parentGrid} ${monitorStyle}`}
+            className={`aux-display-panel ${monitorStyle}`}
         >
             {showMindDoorNotice ? <MindDoorNotice /> : currentStopContent}
             {showHandrailNotice ? <HoldHandrailNotice /> : upcomingStopsContent}

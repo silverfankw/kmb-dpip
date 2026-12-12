@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { usePageVisibility } from '@hooks'
 import { validatePayload } from './displayPayload.js'
-import './BusDisplay.css'
+import '@styles/ctb/busDisplay.css'
 
 /**
  * @typedef {Object} Stop

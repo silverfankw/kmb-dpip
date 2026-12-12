@@ -461,6 +461,34 @@
     white-space: nowrap;
 }
 
+.app-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: clip;
+}
+
+.app-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+    min-width: 0;
+    padding: 4rem 4.5rem;
+    user-select: none;
+}
+
+.app-content:focus {
+    outline: none;
+}
+
+.app-control-panel-section {
+    order: 4;
+    width: 100%;
+}
+
 .app-company-panel {
     display: flex;
     flex-direction: column;
@@ -632,12 +660,70 @@
     }
 }
 
+.app-monitor-shell--normal {
+    padding: 0.75rem;
+    border-radius: 2rem;
+}
+
+.app-monitor--normal {
+    z-index: 1;
+    width: 800px;
+    height: 480px;
+    border: 0.25rem solid rgba(24, 31, 41, 0.96);
+    border-radius: 0.25rem;
+    outline: 1.375rem solid rgba(8, 11, 18, 0.98);
+    box-shadow: 0 20px 36px rgba(2, 6, 23, 0.42), 0 10px 22px rgba(15, 23, 42, 0.38);
+}
+
+@media (width < 1280px) {
+    .app-content {
+        padding-inline: 2.5rem;
+    }
+
+    .app-monitor--normal {
+        width: 700px;
+        height: 420px;
+    }
+}
+
+@media (width < 768px) {
+    .app-monitor--normal {
+        width: 600px;
+        height: 360px;
+        border-width: 0.25em;
+    }
+}
+
+@media (width < 640px) {
+    .app-content {
+        gap: 0.25rem;
+        padding: 0.375rem;
+    }
+
+    .app-monitor-shell--normal {
+        padding: 0.25rem;
+    }
+
+    .app-monitor--normal {
+        width: 400px;
+        height: 240px;
+        outline-width: 0.625rem;
+    }
+}
+
 .app-monitor--blank {
     background: #000000;
 }
 
 .app-monitors {
     --ctb-monitor-width: min(1280px, calc(100vw - 160px));
+    order: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    padding-block: 0.75rem;
 }
 
 .app-monitor--ctb {
@@ -656,6 +742,8 @@
 @media (width < 640px) {
     .app-monitors {
         --ctb-monitor-width: calc(100vw - 40px);
+        gap: 0.75rem;
+        padding-block: 0.25rem;
     }
 }
 

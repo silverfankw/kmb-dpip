@@ -10,6 +10,7 @@ const CURRENT_STOP_FONT_CONFIG = {
         minSingleLine: 4.6,
         mediumAt: 20,
         mediumShrinkStep: 0.2,
+        wrapMeasure: 6.95,
         wrapped: 5,
     },
     zh: { min: 7, max: 13, shrinkThreshold: 10, scale: 0.6 },
@@ -65,13 +66,16 @@ const getCurrentStopEnglishSingleLineSize = (stopName = "", compact = false) => 
     return config.singleLine
 }
 
-export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
+// Reference cases for currentStop English wrapping (with .aux-current-stop__english--wrapped fixed at 72% width):
+// - Route 6 (Lai Chi Kok): "尖沙咀警署" / "TSIM SHA TSUI POLICE STATION" (compact=true, 28 chars) -> no wrap
+// - "黃大仙警署" / "WONG TAI SIN POLICE STATION" (compact=true, 27 chars) -> no wrap
+// - Route 41A (Tsing Yi BBI Cheung On B/T): "楓樹窩體育館" / "FUNG SHUE WO SPORTS CENTRE" (compact=false, 26 chars) -> wrap
+// - Route 6 / 41A: "尖沙咀轉車站中間道" / "TSIM SHA TSUI BBI MIDDLE ROAD" (compact=false, 29 chars) -> wrap
+export const getCurrentStopEnglishMeasurementStyle = (stopName = "", compact = false) => {
     if (!stopName) return {}
 
-    const characterCount = Array.from(stopName).length
-    // Keep the original wrap thresholds independent of single-line font adjustments.
-    const fontSize = characterCount >= 20 && characterCount <= 27 ? 6 : 7.2
-    return { fontSize: `${fontSize}cqw` }
+    const { compactSingleLine, wrapMeasure } = CURRENT_STOP_FONT_CONFIG.en
+    return { fontSize: `${compact ? compactSingleLine : wrapMeasure}cqw` }
 }
 
 export const hasMaximumCurrentChineseFont = (stopName = "") =>

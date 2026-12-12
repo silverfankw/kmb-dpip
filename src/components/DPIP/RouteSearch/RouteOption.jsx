@@ -10,15 +10,6 @@ const ItemSeparator = () => (
     <Separator orientation="vertical" className="route-option__separator" aria-hidden="true" />
 )
 
-const selectedBadgeStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '26px',
-    width: '50px',
-    borderRadius: '4px',
-}
-
 export const RouteNumber = memo(function RouteNumber({ route, isSpecial, isCancelled, isCustom, componentType, operator = 'kmb', isMobile: isMobileProp, getRouteStyle: getRouteStyleProp }) {
     const language = useSelector(state => state.userPreference.language)
     const { isMobile: responsiveIsMobile } = useWindowSize()
@@ -26,12 +17,7 @@ export const RouteNumber = memo(function RouteNumber({ route, isSpecial, isCance
     const isMobile = isMobileProp ?? responsiveIsMobile
     const getRouteStyle = getRouteStyleProp ?? responsiveRouteStyle
     const appText = getAppTextConfig(language)
-
-    const routeBadgeStyle = {
-        ...getRouteStyle(route),
-        ...(componentType === 'SingleValue' && selectedBadgeStyle),
-        fontSize: isMobile ? '15px' : '17px',
-    }
+    const isSingleValue = componentType === 'SingleValue'
 
     return (
         <div
@@ -39,7 +25,12 @@ export const RouteNumber = memo(function RouteNumber({ route, isSpecial, isCance
             data-option={componentType === 'Option'}
             data-mobile={isMobile}
         >
-            <span style={routeBadgeStyle}>{route}</span>
+            <span
+                className={`route-option__number${isSingleValue ? ' route-option__number--selected' : ''}`}
+                style={getRouteStyle(route)}
+            >
+                {route}
+            </span>
             {isCustom && (
                 <Badge size="1" variant="soft" color="sky" className="route-option__custom">
                     {appText.customRouteTag}

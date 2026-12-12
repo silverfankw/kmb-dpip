@@ -27,6 +27,11 @@
     font-family: 'Noto Sans HK', 'Zen Kaku Gothic Antique', sans-serif;
     /* Forces Chrome to synthesize and scale variable font weight axes */
     font-synthesis: weight style;
+    overflow-x: clip;
+  }
+
+  #root {
+    overflow-x: clip;
   }
 }
 

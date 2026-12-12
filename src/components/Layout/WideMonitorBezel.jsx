@@ -9,10 +9,10 @@ const SCREWS = [
 
 // Rounded trapezoid silhouette matching the wide bus bulkhead acrylic panel (1690 × 464)
 const OUTER_BEZEL_PATH =
-    'M 22 2 L 1668 2 Q 1680 2 1677.7 13.8 L 1596.1 430.6 Q 1590 462 1558 462 L 132 462 Q 100 462 93.9 430.6 L 12.3 13.8 Q 10 2 22 2 Z'
+    'M 30 2 L 1660 2 Q 1680 2 1676.2 21.6 L 1596.1 430.6 Q 1590 462 1558 462 L 132 462 Q 100 462 93.9 430.6 L 13.8 21.6 Q 10 2 30 2 Z'
 
 const INNER_BEZEL_PATH =
-    'M 24.5 5.5 L 1665.5 5.5 Q 1675.5 5.5 1673.6 15.3 L 1592.6 430 Q 1587 458.5 1558 458.5 L 132 458.5 Q 103 458.5 97.4 430 L 16.4 15.3 Q 14.5 5.5 24.5 5.5 Z'
+    'M 31.5 5.5 L 1658.5 5.5 Q 1675.5 5.5 1672.2 22.2 L 1592.6 430 Q 1587 458.5 1558 458.5 L 132 458.5 Q 103 458.5 97.4 430 L 17.8 22.2 Q 14.5 5.5 31.5 5.5 Z'
 
 export const WideMonitorBezel = memo(function WideMonitorBezel() {
     const uid = useId().replace(/:/g, '')
@@ -38,23 +38,23 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
                 </clipPath>
 
                 <linearGradient id={panelFillId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#12151b" />
-                    <stop offset="8%" stopColor="#07090d" />
+                    <stop offset="0%" stopColor="#0c0e13" />
+                    <stop offset="8%" stopColor="#06080b" />
                     <stop offset="52%" stopColor="#030406" />
-                    <stop offset="100%" stopColor="#07090d" />
+                    <stop offset="100%" stopColor="#06080b" />
                 </linearGradient>
 
                 <linearGradient id={topSheenId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
-                    <stop offset="35%" stopColor="#ffffff" stopOpacity="0.04" />
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.07" />
+                    <stop offset="40%" stopColor="#ffffff" stopOpacity="0.018" />
                     <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
                 </linearGradient>
 
                 <linearGradient id={diagSheenId} x1="0.1" y1="0" x2="0.85" y2="1">
-                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.05" />
-                    <stop offset="28%" stopColor="#ffffff" stopOpacity="0.015" />
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.02" />
+                    <stop offset="28%" stopColor="#ffffff" stopOpacity="0.006" />
                     <stop offset="52%" stopColor="#ffffff" stopOpacity="0" />
-                    <stop offset="76%" stopColor="#ffffff" stopOpacity="0.025" />
+                    <stop offset="76%" stopColor="#ffffff" stopOpacity="0.01" />
                     <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
                 </linearGradient>
 
@@ -85,7 +85,7 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
 
             {/* Subtle glass reflections clipped to panel */}
             <g clipPath={`url(#${clipId})`}>
-                <rect x="0" y="0" width="1690" height="84" fill={`url(#${topSheenId})`} />
+                <rect x="0" y="0" width="1690" height="42" fill={`url(#${topSheenId})`} />
                 <rect x="0" y="0" width="1690" height="464" fill={`url(#${diagSheenId})`} />
             </g>
 
@@ -93,7 +93,7 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
             <path
                 d={INNER_BEZEL_PATH}
                 fill="none"
-                stroke="rgba(255, 255, 255, 0.06)"
+                stroke="rgba(255, 255, 255, 0.035)"
                 strokeWidth="0.8"
             />
 

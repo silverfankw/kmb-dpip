@@ -1,0 +1,26 @@
+.aux-display-panel {
+    display: grid;
+    grid-template-columns: 10fr 90fr;
+    grid-template-rows: minmax(0, 3.25fr) 0.025fr minmax(0, 1.75fr) 0.0125fr minmax(0, 1.75fr);
+    overflow: clip;
+    user-select: none;
+}
+
+.aux-display-panel__indicator {
+    container-type: inline-size;
+    min-height: 0;
+    background: #ee0000;
+    text-align: center;
+}
+
+.aux-display-panel__indicator-icon {
+    justify-content: center;
+}
+
+.aux-display-panel__current-stop {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #ffffff;
+    color: #000000;
+}

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { HoldHandrailNotice, MindDoorNotice } from '@components/DPIP'
-import { usePageVisibility } from '@hooks'
+import { useObservedFit, usePageVisibility } from '@hooks'
+import { createFontFitCache } from '@utils'
 import {
     STOP_NAME_ZH_SAFE_WIDTH_RATIO,
     STOP_NAME_EN_SAFE_SIZE_RATIO,
@@ -10,27 +11,7 @@ import {
     getStopNameZhBaseFontSize,
 } from './mainPanelConfig'
 
-const MAX_STOP_FIT_CACHE_SIZE = 300
-const stopFitCache = new Map()
-
-const getCachedFit = (key) => {
-    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return undefined
-    if (!stopFitCache.has(key)) return undefined
-    const value = stopFitCache.get(key)
-    stopFitCache.delete(key)
-    stopFitCache.set(key, value)
-    return value
-}
-
-const setCachedFit = (key, value) => {
-    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return
-    if (stopFitCache.has(key)) {
-        stopFitCache.delete(key)
-    } else if (stopFitCache.size >= MAX_STOP_FIT_CACHE_SIZE) {
-        stopFitCache.delete(stopFitCache.keys().next().value)
-    }
-    stopFitCache.set(key, value)
-}
+const stopFitCache = createFontFitCache(300)
 
 // Heading-only stage changes do not need to remeasure stop names.
 export const MainStopNameDisplay = memo(function MainStopNameDisplay({
@@ -72,7 +53,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
         if (!container?.clientWidth || !text || text.style.display === "none") return
 
         const cacheKey = `zh|${container.clientWidth}|${zh || ''}`
-        const cachedTransform = getCachedFit(cacheKey)
+        const cachedTransform = stopFitCache.get(cacheKey)
         if (cachedTransform !== undefined) {
             if (text.style.transform !== cachedTransform) text.style.transform = cachedTransform
             return
@@ -86,7 +67,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
         )
         const transform = `scaleX(${Math.min(1, availableWidth / text.scrollWidth)})`
         if (text.style.transform !== transform) text.style.transform = transform
-        setCachedFit(cacheKey, transform)
+        stopFitCache.set(cacheKey, transform)
     }, [zh])
 
     const fitEnglishName = useCallback(() => {
@@ -95,7 +76,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
         if (!container?.clientWidth || !container.clientHeight || !text || text.style.display === "none") return
 
         const cacheKey = `en|${container.clientWidth}x${container.clientHeight}|${formattedEn ? 1 : 0}|${en || ''}`
-        const cached = getCachedFit(cacheKey)
+        const cached = stopFitCache.get(cacheKey)
         if (cached !== undefined) {
             if (cached.wrapped) {
                 text.classList.add('main-display-panel__stop-name-en--wrapped')
@@ -150,14 +131,14 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
             }
             const fontSize = `${Math.floor(minSize * 0.99 * 10) / 10}px`
             text.style.fontSize = fontSize
-            setCachedFit(cacheKey, { wrapped: true, maxWidth, fontSize })
+            stopFitCache.set(cacheKey, { wrapped: true, maxWidth, fontSize })
             return
         }
 
         const scale = Math.min(availableWidth / width, availableHeight / height)
         const fontSize = scale > 1 ? `${parseFloat(textStyle.fontSize) * scale}px` : ""
         if (fontSize) text.style.fontSize = fontSize
-        setCachedFit(cacheKey, { wrapped: false, maxWidth: "", fontSize })
+        stopFitCache.set(cacheKey, { wrapped: false, maxWidth: "", fontSize })
     }, [en, formattedEn])
 
     const fitActiveName = useCallback(() => {
@@ -168,38 +149,11 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
         }
     }, [language, fitChineseName, fitEnglishName])
 
-    const fitActiveNameRef = useRef(fitActiveName)
-    fitActiveNameRef.current = fitActiveName
-
     useLayoutEffect(() => {
         if (!Notice) fitActiveName()
     }, [fitActiveName, Notice])
 
-    useEffect(() => {
-        if (Notice) return
-
-        let disposed = false
-        let pendingFrame = null
-        const scheduleFit = () => {
-            if (disposed || pendingFrame !== null) return
-            pendingFrame = requestAnimationFrame(() => {
-                pendingFrame = null
-                if (!disposed) fitActiveNameRef.current()
-            })
-        }
-
-        // Observe the container for resize fitting; language changes are handled by useLayoutEffect.
-        const observer = new ResizeObserver(scheduleFit)
-        if (containerRef.current) observer.observe(containerRef.current)
-        if (document.fonts?.status !== 'loaded') {
-            document.fonts?.ready?.then(scheduleFit)
-        }
-        return () => {
-            disposed = true
-            observer.disconnect()
-            if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
-        }
-    }, [Notice])
+    useObservedFit(() => containerRef.current, fitActiveName, !Notice)
 
     return (
         <div ref={containerRef} className="main-display-panel__stop-name">

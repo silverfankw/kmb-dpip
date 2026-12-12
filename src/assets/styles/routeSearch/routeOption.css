@@ -22,6 +22,23 @@
     min-width: 40px;
 }
 
+.route-option__number {
+    font-size: 17px;
+}
+
+.route-option__label[data-mobile="true"] .route-option__number {
+    font-size: 15px;
+}
+
+.route-option__number--selected {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 50px !important;
+    height: 26px;
+    border-radius: 4px !important;
+}
+
 .route-option__label[data-option="true"][data-mobile="true"] {
     flex-shrink: 0;
     width: 64px;
