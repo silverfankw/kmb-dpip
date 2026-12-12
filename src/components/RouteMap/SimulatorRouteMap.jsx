@@ -129,13 +129,17 @@ export const SimulatorRouteMap = memo(function SimulatorRouteMap({
     useEffect(() => {
         if (!routeSignature) {
             lastAutoStopRef.current = null
-            return
+            return undefined
         }
         const key = `${routeSignature}#${currentStopIndex}`
-        if (lastAutoStopRef.current && lastAutoStopRef.current !== key) {
-            setFocusTrigger(c => c + 1)
-        }
+        const shouldPan = Boolean(lastAutoStopRef.current && lastAutoStopRef.current !== key)
         lastAutoStopRef.current = key
+        if (!shouldPan) return undefined
+
+        const timer = window.setTimeout(() => {
+            setFocusTrigger(c => c + 1)
+        }, 120)
+        return () => window.clearTimeout(timer)
     }, [routeSignature, currentStopIndex])
 
     const handleSelectStop = useCallback((_, entry) => {

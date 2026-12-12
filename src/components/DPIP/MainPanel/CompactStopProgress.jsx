@@ -1,31 +1,78 @@
-import { memo, useLayoutEffect, useRef } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import "@styles/shared/animation.css"
 import "@styles/mainPanel/compactStopProgress.css"
 import { getEnglishLines } from './mainPanelConfig'
+
+const MAX_COMPACT_FIT_CACHE_SIZE = 400
+const compactFitCache = new Map()
+
+const getCachedCompactFit = (key) => {
+    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return undefined
+    if (!compactFitCache.has(key)) return undefined
+    const value = compactFitCache.get(key)
+    compactFitCache.delete(key)
+    compactFitCache.set(key, value)
+    return value
+}
+
+const setCachedCompactFit = (key, value) => {
+    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return
+    if (compactFitCache.has(key)) {
+        compactFitCache.delete(key)
+    } else if (compactFitCache.size >= MAX_COMPACT_FIT_CACHE_SIZE) {
+        compactFitCache.delete(compactFitCache.keys().next().value)
+    }
+    compactFitCache.set(key, value)
+}
 
 const StopNames = memo(function StopNames({ stop }) {
     const namesRef = useRef(null)
     const englishLines = getEnglishLines(stop.en)
     const isMultilineEnglish = englishLines.length === 2
 
-    useLayoutEffect(() => {
+    const fit = useCallback(() => {
         const names = namesRef.current
-        const fit = () => {
-            const availableWidth = names.getBoundingClientRect().width
-            if (!availableWidth) return
+        if (!names) return
+        const availableWidth = names.clientWidth
+        if (!availableWidth) return
 
-            const measurements = Array.from(names.children, line => {
+        const cacheKey = `${availableWidth}|${stop.zh || ''}|${stop.en || ''}`
+        const cachedTransforms = getCachedCompactFit(cacheKey)
+        if (cachedTransforms) {
+            Array.from(names.children).forEach((line, idx) => {
                 const text = line.firstElementChild
-                const width = text.offsetWidth
-                const scaleX = width ? Math.min(1, availableWidth / width) : 1
-                const scaleY = line.lang === "en" ? (isMultilineEnglish ? 0.75 : Math.max(0.9, scaleX)) : 1
-                return { text, transform: `scale(${scaleX}, ${scaleY})` }
+                const transform = cachedTransforms[idx]
+                if (text && transform && text.style.transform !== transform) {
+                    text.style.transform = transform
+                }
             })
-
-            for (const { text, transform } of measurements) {
-                if (text.style.transform !== transform) text.style.transform = transform
-            }
+            return
         }
+
+        const measurements = Array.from(names.children, line => {
+            const text = line.firstElementChild
+            const width = text.offsetWidth
+            const scaleX = width ? Math.min(1, availableWidth / width) : 1
+            const scaleY = line.lang === "en" ? (isMultilineEnglish ? 0.75 : Math.max(0.9, scaleX)) : 1
+            return { text, transform: `scale(${scaleX}, ${scaleY})` }
+        })
+
+        for (const { text, transform } of measurements) {
+            if (text.style.transform !== transform) text.style.transform = transform
+        }
+        setCachedCompactFit(cacheKey, measurements.map(item => item.transform))
+    }, [stop.zh, stop.en, isMultilineEnglish])
+
+    const fitRef = useRef(fit)
+    fitRef.current = fit
+
+    useLayoutEffect(() => {
+        fit()
+    }, [fit])
+
+    useEffect(() => {
+        const names = namesRef.current
+        if (!names) return
 
         let disposed = false
         let pendingFrame = null
@@ -33,20 +80,21 @@ const StopNames = memo(function StopNames({ stop }) {
             if (disposed || pendingFrame !== null) return
             pendingFrame = requestAnimationFrame(() => {
                 pendingFrame = null
-                if (!disposed) fit()
+                if (!disposed) fitRef.current()
             })
         }
 
-        fit()
         const observer = new ResizeObserver(scheduleFit)
         observer.observe(names)
-        for (const line of names.children) observer.observe(line.firstElementChild)
+        if (document.fonts?.status !== 'loaded') {
+            document.fonts?.ready?.then(scheduleFit)
+        }
         return () => {
             disposed = true
             observer.disconnect()
             if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
-    }, [stop.zh, stop.en, isMultilineEnglish])
+    }, [])
 
     return (
         <div

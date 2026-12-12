@@ -1,57 +1,101 @@
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getUpcomingStopNameStyle } from './auxiliaryPanelConfig'
 import '@styles/auxiliaryPanel/upcomingStopName.css'
+
+const MAX_UPCOMING_FIT_CACHE_SIZE = 400
+const upcomingFitCache = new Map()
+
+const getCachedUpcomingFit = (key) => {
+    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return undefined
+    if (!upcomingFitCache.has(key)) return undefined
+    const value = upcomingFitCache.get(key)
+    upcomingFitCache.delete(key)
+    upcomingFitCache.set(key, value)
+    return value
+}
+
+const setCachedUpcomingFit = (key, value) => {
+    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return
+    if (upcomingFitCache.has(key)) {
+        upcomingFitCache.delete(key)
+    } else if (upcomingFitCache.size >= MAX_UPCOMING_FIT_CACHE_SIZE) {
+        upcomingFitCache.delete(upcomingFitCache.keys().next().value)
+    }
+    upcomingFitCache.set(key, value)
+}
 
 export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ stopZh = "", stopEn = "", isSecondUpcomingStop = false }) {
     const englishContainerRef = useRef(null)
     const measurementRef = useRef(null)
     const [visibleEnglish, setVisibleEnglish] = useState(stopEn)
 
-    useLayoutEffect(() => {
+    const measure = useCallback(() => {
         const container = englishContainerRef.current
         const measurement = measurementRef.current
         const textNode = measurement?.firstChild
-        if (!container || !measurement || !textNode) {
+        if (!container || !measurement || !textNode || !stopEn) {
             setVisibleEnglish('')
             return
         }
 
-        let cancelled = false
+        const availableWidth = container.clientWidth
+        if (!availableWidth) return
+
+        const cacheKey = `${availableWidth}|${stopEn}`
+        const cached = getCachedUpcomingFit(cacheKey)
+        if (cached !== undefined) {
+            setVisibleEnglish(cached)
+            return
+        }
+
+        if (measurement.getBoundingClientRect().width <= availableWidth) {
+            setCachedUpcomingFit(cacheKey, stopEn)
+            setVisibleEnglish(stopEn)
+            return
+        }
+
         const wordEnds = [...stopEn.matchAll(/\S+/g)].map(match => match.index + match[0].length)
         const range = document.createRange()
         range.setStart(textNode, 0)
 
-        const measure = () => {
-            if (cancelled) return
-            const availableWidth = container.getBoundingClientRect().width
-            if (!availableWidth) return
-
-            let start = 0
-            let end = wordEnds.length
-            while (start < end) {
-                const middle = Math.floor((start + end) / 2)
-                range.setEnd(textNode, wordEnds[middle])
-                if (range.getBoundingClientRect().width <= availableWidth) start = middle + 1
-                else end = middle
-            }
-            // A single oversized first word is clipped, never condensed.
-            const lastWordEnd = wordEnds[Math.max(0, start - 1)] ?? 0
-            setVisibleEnglish(start === wordEnds.length ? stopEn : stopEn.slice(0, lastWordEnd).trimEnd())
+        let start = 0
+        let end = wordEnds.length
+        while (start < end) {
+            const middle = Math.floor((start + end) / 2)
+            range.setEnd(textNode, wordEnds[middle])
+            if (range.getBoundingClientRect().width <= availableWidth) start = middle + 1
+            else end = middle
         }
+        // A single oversized first word is clipped, never condensed.
+        const lastWordEnd = wordEnds[Math.max(0, start - 1)] ?? 0
+        const result = start === wordEnds.length ? stopEn : stopEn.slice(0, lastWordEnd).trimEnd()
+        setCachedUpcomingFit(cacheKey, result)
+        setVisibleEnglish(result)
+    }, [stopEn])
 
+    const measureRef = useRef(measure)
+    measureRef.current = measure
+
+    useLayoutEffect(() => {
+        measure()
+    }, [measure])
+
+    useEffect(() => {
+        const container = englishContainerRef.current
+        if (!container) return
+
+        let cancelled = false
         let pendingFrame = null
         const scheduleMeasure = () => {
             if (cancelled || pendingFrame !== null) return
             pendingFrame = requestAnimationFrame(() => {
                 pendingFrame = null
-                measure()
+                if (!cancelled) measureRef.current()
             })
         }
 
-        measure()
         const observer = new ResizeObserver(scheduleMeasure)
         observer.observe(container)
-        observer.observe(measurement)
         if (document.fonts?.status !== 'loaded') {
             document.fonts?.ready?.then(scheduleMeasure)
         }
@@ -60,7 +104,7 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
             observer.disconnect()
             if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
-    }, [stopEn])
+    }, [])
 
     return (
         <>

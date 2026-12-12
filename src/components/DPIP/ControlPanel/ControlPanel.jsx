@@ -143,6 +143,13 @@ export const ControlPanel = memo(function ControlPanel({
                 {isDesktop && desktopCollapsed && (
                     <div className="control-panel__collapsed-navigation">
                         <NavButtonGroup navigation={navigation} compact />
+                        {isKmb && (
+                            <MonitorModeButton
+                                isMainMonitorWide={isMainMonitorWide}
+                                onToggleMainMonitorStyle={onToggleMainMonitorStyle}
+                                compact
+                            />
+                        )}
                         {isKmb && <StopBellButton compact />}
                     </div>
                 )}

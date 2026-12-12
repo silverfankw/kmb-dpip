@@ -511,7 +511,76 @@
 
 .app-monitor-shell--wide,
 .app-layout[data-theme="light"] .app-monitor-shell--wide {
-    background: rgba(8, 11, 18, 0.98);
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    container-type: inline-size;
+    width: min(1600px, calc(100vw - 8rem));
+    max-width: 100%;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    filter:
+        drop-shadow(0 24px 36px rgba(2, 6, 23, 0.72))
+        drop-shadow(0 0 38px var(--monitor-ambient-primary))
+        drop-shadow(0 0 64px var(--monitor-ambient-secondary));
+}
+
+.app-layout[data-theme="light"] .app-monitor-shell--wide {
+    filter:
+        drop-shadow(0 18px 28px rgba(15, 23, 42, 0.28))
+        drop-shadow(0 6px 14px rgba(15, 23, 42, 0.16));
+}
+
+.wide-monitor-bezel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.app-monitors .app-monitor-shell--wide .app-monitor--wide {
+    position: relative;
+    z-index: 1;
+    width: 81cqw;
+    flex: 0 0 81cqw;
+    max-width: 81cqw;
+    aspect-ratio: 40 / 9;
+    margin: 3.6cqw 0 4.2cqw;
+    border: clamp(1.5px, 0.22cqw, 3px) solid #4b5563;
+    border-radius: 3px;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.9),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.65);
+}
+
+.app-monitors .app-monitor-shell--wide .app-monitor--wide:fullscreen {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+@media (width < 1280px) {
+    .app-monitor-shell--wide,
+    .app-layout[data-theme="light"] .app-monitor-shell--wide {
+        width: min(1600px, calc(100vw - 5rem));
+    }
+}
+
+@media (width < 640px) {
+    .app-monitor-shell--wide,
+    .app-layout[data-theme="light"] .app-monitor-shell--wide {
+        width: calc(100vw - 1.5rem);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,10 @@
 import {
 	AppToolbar, Background, Footer, RouteQueryInput, ErrorMessage,
-	ControlPanel, MainDisplayPanel, AuxiliaryDisplayPanel, LoadingSpinner
+	ControlPanel, MainDisplayPanel, AuxiliaryDisplayPanel, LoadingSpinner,
+	WideMonitorBezel
 } from '@components'
 
-import { lazy, Suspense, useRef, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { useKeyboardNavigation, useLocalStorageState, useWindowSize } from "@hooks"
 import { Progress } from '@radix-ui/themes'
@@ -67,11 +68,7 @@ const styles = {
 		"p-3 max-sm:p-1",
 	].join(" "),
 
-	monitorShellWide: [
-		"app-monitor-shell app-monitor-shell--wide",
-		"rounded-[8px]",
-		"p-[1rem] max-md:p-[0.75rem] max-sm:p-[0.5rem]",
-	].join(" "),
+	monitorShellWide: "app-monitor-shell app-monitor-shell--wide",
 
 	monitorStyle: [
 		"app-monitor app-monitor--normal",
@@ -85,17 +82,122 @@ const styles = {
 		"outline outline-[0.8rem] max-sm:outline-[0.55rem] outline-[rgba(8,11,18,0.98)]",
 		"z-1",
 	].join(" "),
-	mainMonitorWideStyle: [
-		"app-monitor app-monitor--wide",
-		"w-[1600px] aspect-[40/9]",
-		"max-w-[calc(100vw-10rem)]",
-		"max-xl:max-w-[calc(100vw-7rem)] max-sm:max-w-[calc(100vw-2.5rem)]",
-		"shadow-[0_20px_36px_rgba(2,6,23,0.42),0_10px_22px_rgba(15,23,42,0.38)]",
-		"border-[0.25rem] max-md:border-[0.2rem] max-sm:border-[0.1rem] border-solid border-[rgba(24,31,41,0.96)]",
-		"rounded-[8px]",
-		"z-1",
-	].join(" "),
+	mainMonitorWideStyle: "app-monitor app-monitor--wide z-1",
 }
+
+const RouteStatusBar = memo(function RouteStatusBar({
+	isKmb,
+	queryRoute,
+	ctbStopIndex,
+	hasQueryRoute,
+	uiMode,
+	language,
+}) {
+	const kmbStopIndex = useSelector(state => (isKmb ? state.routeSelection.currentStopIndex : 0))
+	const queryStopIndex = isKmb ? kmbStopIndex : ctbStopIndex
+	const appText = getAppTextConfig(language)
+	const totalStops = queryRoute?.stops?.length ?? 0
+	const currentStop = queryRoute?.stops?.[queryStopIndex]
+	const currentStopSummary = totalStops > 0 ? `${queryStopIndex + 1} / ${totalStops}` : '-'
+
+	return (
+		<section className={styles.querySection} data-theme={uiMode} aria-label={appText.routeProgressLabel}>
+			{hasQueryRoute && currentStop ? (
+				<div className={styles.queryStatusSummary} aria-live="polite" aria-atomic="true">
+					<div className={styles.queryStatusProgress}>
+						<span className={styles.queryStatusLabel}>{appText.stopCountLabel}</span>
+						<div className={styles.queryStatusProgressMetric}>
+							<span
+								className={styles.queryStatusValue}
+								style={{ minWidth: `${String(totalStops).length * 2 + 3}ch` }}
+							>{currentStopSummary}</span>
+							<Progress
+								className={styles.queryStatusProgressBar}
+								size="1"
+								radius="full"
+								max={totalStops}
+								value={queryStopIndex + 1}
+								aria-label={appText.routeProgressLabel}
+							/>
+						</div>
+					</div>
+					<div className={styles.queryStatusCurrent}>
+						<span className={styles.queryStatusLabel}><MapPin size={14} aria-hidden="true" />{appText.currentStopLabel}</span>
+						<span className={styles.queryStatusStopName}>{currentStop[language === 'en' ? 'en' : 'zh']}</span>
+					</div>
+				</div>
+			) : (
+				<div className={styles.queryStatusEmpty}>
+					<MapPin size={20} aria-hidden="true" />
+					<p>{appText.routeSearchEmpty}</p>
+				</div>
+			)}
+		</section>
+	)
+})
+
+const KmbSelectionPersistence = memo(function KmbSelectionPersistence({
+	isUserSelectedRoute,
+	routeDetail,
+	saveToLocalStorage,
+	saveToLocalStorageNow,
+}) {
+	const currentStopIndex = useSelector(state => state.routeSelection.currentStopIndex)
+	const storedSelectionRef = useRef({ isUserSelectedRoute, routeDetail, currentStopIndex })
+
+	useEffect(() => {
+		storedSelectionRef.current = { isUserSelectedRoute, routeDetail, currentStopIndex }
+		if (isUserSelectedRoute && routeDetail && Object.keys(routeDetail).length > 0) {
+			const dataToStore = buildStoredSelection(routeDetail, currentStopIndex, true)
+
+			if (dataToStore) {
+				saveToLocalStorage(dataToStore)
+			}
+		}
+	}, [isUserSelectedRoute, routeDetail, currentStopIndex, saveToLocalStorage])
+
+	useEffect(() => {
+		const handleBeforeUnload = () => {
+			const { isUserSelectedRoute: hasRoute, routeDetail: detail, currentStopIndex: stopIdx } = storedSelectionRef.current
+			if (hasRoute && detail && Object.keys(detail).length > 0) {
+				const dataToStore = buildStoredSelection(detail, stopIdx)
+
+				if (dataToStore) {
+					saveToLocalStorageNow(dataToStore)
+				}
+			}
+		}
+
+		window.addEventListener('beforeunload', handleBeforeUnload)
+		return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+	}, [saveToLocalStorageNow])
+
+	return null
+})
+
+const ConnectedSimulatorRouteMap = memo(function ConnectedSimulatorRouteMap({
+	isKmb,
+	routeDetail,
+	ctbStopIndex,
+	operator,
+	uiMode,
+	language,
+	onSelectStopIndex,
+	onClose,
+}) {
+	const kmbStopIndex = useSelector(state => (isKmb ? state.routeSelection.currentStopIndex : 0))
+	return (
+		<SimulatorRouteMap
+			routeDetail={routeDetail}
+			currentStopIndex={isKmb ? kmbStopIndex : ctbStopIndex}
+			operator={operator}
+			uiMode={uiMode}
+			language={language}
+			onSelectStopIndex={onSelectStopIndex}
+			onClose={onClose}
+		/>
+	)
+})
 
 const App = () => {
 
@@ -111,11 +213,10 @@ const App = () => {
 	const [isMainMonitorWide, setIsMainMonitorWide] = useState(false)
 	const { hasStoredData, storedData, saveToLocalStorage, saveToLocalStorageNow, clearStoredData } = useLocalStorageState()
 	const hasRestoredSelectionRef = useRef(false)
-	const { isUserSelectedRoute, loadingError, routeDetail, currentStopIndex } = useSelector(state => ({
+	const { isUserSelectedRoute, loadingError, routeDetail } = useSelector(state => ({
 		isUserSelectedRoute: state.routeSelection.isUserSelectedRoute,
 		loadingError: state.routeSelection.loadingError,
 		routeDetail: state.routeSelection.routeDetail,
-		currentStopIndex: state.routeSelection.currentStopIndex,
 	}), shallowEqual)
 	const { routes, ctbRoutes, isRoutesLoaded, routeLoadError } = useSelector(state => ({
 		routes: state.route.routes,
@@ -131,12 +232,7 @@ const App = () => {
 	const isBoundSwitchable = useSelector(selectIsBoundSwitchable)
 	const appText = getAppTextConfig(language)
 	const queryRoute = isKmb ? routeDetail : ctbRoute
-	const queryStopIndex = isKmb ? currentStopIndex : ctbStopIndex
 	const hasQueryRoute = isKmb ? isUserSelectedRoute : Boolean(ctbRoute)
-	const totalStops = queryRoute?.stops?.length ?? 0
-	const currentStop = queryRoute?.stops?.[queryStopIndex]
-	const currentStopSummary = totalStops > 0
-		? `${queryStopIndex + 1} / ${totalStops}` : '-'
 	const mainMonitorStyle = isMainMonitorWide ? styles.mainMonitorWideStyle : styles.monitorStyle
 	const ctbStops = useMemo(() => buildCtbStops(ctbRoute), [ctbRoute])
 	const ctbDisplayData = useMemo(
@@ -221,36 +317,6 @@ const App = () => {
 		}
 	}, [hasStoredData, isRoutesLoaded, routes, handleRestoreSelection, isUserSelectedRoute])
 
-	const storedSelectionRef = useRef({ isUserSelectedRoute, routeDetail, currentStopIndex })
-
-	useEffect(() => {
-		storedSelectionRef.current = { isUserSelectedRoute, routeDetail, currentStopIndex }
-		if (isUserSelectedRoute && routeDetail && Object.keys(routeDetail).length > 0) {
-			const dataToStore = buildStoredSelection(routeDetail, currentStopIndex, true)
-
-			if (dataToStore) {
-				saveToLocalStorage(dataToStore)
-			}
-		}
-	}, [isUserSelectedRoute, routeDetail, currentStopIndex, saveToLocalStorage])
-
-	useEffect(() => {
-		const handleBeforeUnload = () => {
-			const { isUserSelectedRoute: hasRoute, routeDetail: detail, currentStopIndex: stopIdx } = storedSelectionRef.current
-			if (hasRoute && detail && Object.keys(detail).length > 0) {
-				const dataToStore = buildStoredSelection(detail, stopIdx)
-
-				if (dataToStore) {
-					saveToLocalStorageNow(dataToStore)
-				}
-			}
-		}
-
-		window.addEventListener('beforeunload', handleBeforeUnload)
-		return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-	}, [saveToLocalStorageNow])
-
-
 	// Ref used for full screen function
 	const mainScreenTarget = useRef(null)
 	const secScreenTarget = useRef(null)
@@ -263,47 +329,29 @@ const App = () => {
 		onEnd: isKmb ? (isBoundSwitchable ? handleSwitchKmbBound : undefined)
 			: (ctbNavigation.canSwitchDirection ? ctbNavigation.onSwitchDirection : undefined),
 		isUserSelectedRoute: isKmb ? isUserSelectedRoute : Boolean(ctbRoute?.stops.length),
-		debounceMs: 30,
+		debounceMs: 0,
 		isDisabled: isCustomRouteOpen,
 	})
 
 	const routeStatus = (
-		<section className={styles.querySection} data-theme={uiMode} aria-label={appText.routeProgressLabel}>
-			{hasQueryRoute && currentStop ? (
-				<div className={styles.queryStatusSummary} aria-live="polite" aria-atomic="true">
-					<div className={styles.queryStatusProgress}>
-						<span className={styles.queryStatusLabel}>{appText.stopCountLabel}</span>
-						<div className={styles.queryStatusProgressMetric}>
-							<span
-								className={styles.queryStatusValue}
-								style={{ minWidth: `${String(totalStops).length * 2 + 3}ch` }}
-							>{currentStopSummary}</span>
-							<Progress
-								className={styles.queryStatusProgressBar}
-								size="1"
-								radius="full"
-								max={totalStops}
-								value={queryStopIndex + 1}
-								aria-label={appText.routeProgressLabel}
-							/>
-						</div>
-					</div>
-					<div className={styles.queryStatusCurrent}>
-						<span className={styles.queryStatusLabel}><MapPin size={14} aria-hidden="true" />{appText.currentStopLabel}</span>
-						<span className={styles.queryStatusStopName}>{currentStop[language === 'en' ? 'en' : 'zh']}</span>
-					</div>
-				</div>
-			) : (
-				<div className={styles.queryStatusEmpty}>
-					<MapPin size={20} aria-hidden="true" />
-					<p>{appText.routeSearchEmpty}</p>
-				</div>
-			)}
-		</section>
+		<RouteStatusBar
+			isKmb={isKmb}
+			queryRoute={queryRoute}
+			ctbStopIndex={ctbStopIndex}
+			hasQueryRoute={hasQueryRoute}
+			uiMode={uiMode}
+			language={language}
+		/>
 	)
 
 	return (
 		<>
+			<KmbSelectionPersistence
+				isUserSelectedRoute={isUserSelectedRoute}
+				routeDetail={routeDetail}
+				saveToLocalStorage={saveToLocalStorage}
+				saveToLocalStorageNow={saveToLocalStorageNow}
+			/>
 			<Background uiMode={uiMode} company={company} />
 
 			{/* rootContainer to footer to stick at bottom */}
@@ -348,9 +396,10 @@ const App = () => {
 					{isRouteMapOpen && (
 						<div className="order-3 w-full">
 							<Suspense fallback={<LoadingSpinner />}>
-								<SimulatorRouteMap
+								<ConnectedSimulatorRouteMap
+									isKmb={isKmb}
 									routeDetail={queryRoute}
-									currentStopIndex={queryStopIndex}
+									ctbStopIndex={ctbStopIndex}
 									operator={company}
 									uiMode={uiMode}
 									language={language}
@@ -386,6 +435,7 @@ const App = () => {
 									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
 									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}
 									enabled={!isMainMonitorWide}>
+									{isMainMonitorWide && <WideMonitorBezel />}
 									<MainDisplayPanel
 										monitorStyle={mainMonitorStyle}
 										screenTarget={mainScreenTarget}

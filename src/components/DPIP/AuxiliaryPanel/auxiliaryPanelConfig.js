@@ -27,19 +27,48 @@ const getCurrentStopFontSize = (visualLength, config) => {
     return `clamp(${config.min}cqw, ${preferredSize}cqw, ${config.max}cqw)`
 }
 
-const getUpcomingChineseStopStyle = (visualLength) => ({
-    fontSize: `clamp(7.5cqw, ${Math.max(18 - visualLength * 0.5, 7.25)}cqw, 9cqw)`,
-    paddingTop: visualLength > 26 ? '0.75cqw' : visualLength > 20 ? '0.5cqw' : '0',
-    ...(visualLength > 20 && { letterSpacing: '-0.15cqw' }),
-})
+const UPCOMING_CHINESE_FONT_CONFIG = {
+    defaultSize: 9,
+    longSize: 8.5,
+    longThreshold: 20,
+    longLetterSpacing: '0.01em',
+}
 
-export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
+const getUpcomingChineseStopStyle = (visualLength) => {
+    const isLong = visualLength >= UPCOMING_CHINESE_FONT_CONFIG.longThreshold
+    return {
+        fontSize: `${isLong ? UPCOMING_CHINESE_FONT_CONFIG.longSize : UPCOMING_CHINESE_FONT_CONFIG.defaultSize}cqw`,
+        ...(isLong && { letterSpacing: UPCOMING_CHINESE_FONT_CONFIG.longLetterSpacing }),
+    }
+}
+
+const getCurrentStopEnglishSingleLineSize = (stopName = "", compact = false) => {
+    const config = CURRENT_STOP_FONT_CONFIG.en
+    const characterCount = Array.from(stopName).length
+
+    if (compact) {
+        return clamp(
+            config.compactSingleLine - Math.max(0, characterCount - config.compactShrinkAt) * config.compactShrinkStep,
+            config.minSingleLine,
+            config.compactSingleLine
+        )
+    }
+
+    if (characterCount >= config.mediumAt) {
+        return clamp(
+            config.mediumSingleLine - (characterCount - config.mediumAt) * config.mediumShrinkStep,
+            config.minSingleLine,
+            config.mediumSingleLine
+        )
+    }
+
+    return config.singleLine
+}
+
+export const getCurrentStopEnglishMeasurementStyle = (stopName = "", compact = false) => {
     if (!stopName) return {}
 
-    const characterCount = Array.from(stopName).length
-    // Keep the original wrap thresholds independent of single-line font adjustments.
-    const fontSize = characterCount >= 20 && characterCount <= 27 ? 6 : 7.2
-    return { fontSize: `${fontSize}cqw` }
+    return { fontSize: `${getCurrentStopEnglishSingleLineSize(stopName, compact)}cqw` }
 }
 
 export const hasMaximumCurrentChineseFont = (stopName = "") =>
@@ -53,20 +82,7 @@ export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, c
     if (!config) return {}
 
     if (lang === 'en') {
-        const characterCount = Array.from(stopName).length
-        const singleLineSize = compact
-            ? clamp(
-                config.compactSingleLine - Math.max(0, characterCount - config.compactShrinkAt) * config.compactShrinkStep,
-                config.minSingleLine,
-                config.compactSingleLine
-            )
-            : characterCount >= config.mediumAt
-                ? clamp(
-                    config.mediumSingleLine - (characterCount - config.mediumAt) * config.mediumShrinkStep,
-                    config.minSingleLine,
-                    config.mediumSingleLine
-                )
-                : config.singleLine
+        const singleLineSize = getCurrentStopEnglishSingleLineSize(stopName, compact)
         const wrappedSize = compact ? config.wrapped - 0.15 : config.wrapped
         return { fontSize: `${willWrap ? wrappedSize : singleLineSize}cqw` }
     }

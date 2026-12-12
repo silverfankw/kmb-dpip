@@ -54,10 +54,6 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
             : showMindDoorNotice ? MindDoorNotice : null
 
     useEffect(() => {
-        setEnStage({ stop, source: enSource, index: 0 })
-    }, [stop, enSource])
-
-    useEffect(() => {
         if (language !== 'en' || Notice || enStages.length < 2 || !isPageVisible) return
 
         const timer = setInterval(() => {
@@ -172,6 +168,9 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
         }
     }, [language, fitChineseName, fitEnglishName])
 
+    const fitActiveNameRef = useRef(fitActiveName)
+    fitActiveNameRef.current = fitActiveName
+
     useLayoutEffect(() => {
         if (!Notice) fitActiveName()
     }, [fitActiveName, Notice])
@@ -185,7 +184,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
             if (disposed || pendingFrame !== null) return
             pendingFrame = requestAnimationFrame(() => {
                 pendingFrame = null
-                if (!disposed) fitActiveName()
+                if (!disposed) fitActiveNameRef.current()
             })
         }
 
@@ -200,7 +199,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
             observer.disconnect()
             if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
-    }, [fitActiveName, Notice])
+    }, [Notice])
 
     return (
         <div ref={containerRef} className="main-display-panel__stop-name">

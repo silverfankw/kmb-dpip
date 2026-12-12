@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
 import { Text } from '@radix-ui/themes'
-import { IdCard, Map as MapIcon, Maximize, Ratio } from 'lucide-react'
+import { Expand, IdCard, Map as MapIcon, Maximize, Ratio, Shrink } from 'lucide-react'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { setCustomizeDriverInfoToggle } from '@store/userPreferenceSlice'
 import { ControlButton } from './ControlButton'
@@ -9,20 +9,33 @@ import { getControlPanelText } from './controlPanelConfig'
 import { getFullscreenAvailability, isLandscapeViewport } from './fullscreenAvailability'
 import { useWindowSize } from '@hooks'
 
-export const MonitorModeButton = memo(function MonitorModeButton({ isMainMonitorWide, onToggleMainMonitorStyle }) {
+export const MonitorModeButton = memo(function MonitorModeButton({
+    isMainMonitorWide,
+    onToggleMainMonitorStyle,
+    compact = false,
+}) {
     const { isDesktop } = useWindowSize()
     const language = useSelector(state => state.userPreference.language)
     const appText = getAppTextConfig(language)
     const text = getControlPanelText(language)
+    const iconSize = compact ? 16 : 18
+    const actionIconSize = compact ? 12 : 14
 
     return (
         <ControlButton
             tone="display"
-            icon={<Ratio size={20} />}
-            label={isDesktop
-                ? isMainMonitorWide ? text.normal : text.wide
-                : isMainMonitorWide ? text.returnToNormal : text.tryWide}
-            supportingText={isDesktop ? undefined : isMainMonitorWide ? text.wideDescription : text.normalDescription}
+            icon={
+                <span className="inline-flex items-center gap-0.5">
+                    <Ratio size={iconSize} />
+                    {isMainMonitorWide ? <Shrink size={actionIconSize} /> : <Expand size={actionIconSize} />}
+                </span>
+            }
+            label={compact ? undefined : (
+                isDesktop
+                    ? isMainMonitorWide ? text.normal : text.wide
+                    : isMainMonitorWide ? text.returnToNormal : text.tryWide
+            )}
+            supportingText={compact || isDesktop ? undefined : isMainMonitorWide ? text.wideDescription : text.normalDescription}
             accessibleLabel={appText.mainDisplayStyle}
             tooltip={`${isMainMonitorWide ? appText.wideDisplayMode : appText.normalDisplayMode} · ${appText.mainDisplayStyleTooltip}`}
             pressed={isMainMonitorWide}
