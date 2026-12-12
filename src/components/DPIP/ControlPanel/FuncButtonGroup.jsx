@@ -10,6 +10,7 @@ import { getFullscreenAvailability, isLandscapeViewport } from './fullscreenAvai
 import { useWindowSize } from '@hooks'
 
 export const MonitorModeButton = memo(function MonitorModeButton({
+    mainMonitorMode = 'normal',
     isMainMonitorWide,
     onToggleMainMonitorStyle,
     compact = false,
@@ -20,6 +21,23 @@ export const MonitorModeButton = memo(function MonitorModeButton({
     const text = getControlPanelText(language)
     const iconSize = compact ? 16 : 18
     const actionIconSize = compact ? 12 : 14
+    const effectiveMode = isMainMonitorWide
+        ? (mainMonitorMode === 'wide-flat' ? 'wide-flat' : 'wide-trapezoid')
+        : 'normal'
+    const isTrapezoid = effectiveMode === 'wide-trapezoid'
+    const isFlatWide = effectiveMode === 'wide-flat'
+    const desktopLabel = isTrapezoid ? text.normal : isFlatWide ? text.wideBulkhead : text.wide
+    const mobileLabel = isTrapezoid ? text.returnToNormal : isFlatWide ? text.tryWideBulkhead : text.tryWide
+    const supportingText = isTrapezoid
+        ? text.wideBulkheadDescription
+        : isFlatWide
+            ? text.wideDescription
+            : text.normalDescription
+    const currentModeLabel = isTrapezoid
+        ? appText.wideBulkheadDisplayMode
+        : isFlatWide
+            ? appText.wideDisplayMode
+            : appText.normalDisplayMode
 
     return (
         <ControlButton
@@ -27,17 +45,13 @@ export const MonitorModeButton = memo(function MonitorModeButton({
             icon={
                 <span className="inline-flex items-center gap-0.5">
                     <Ratio size={iconSize} />
-                    {isMainMonitorWide ? <Shrink size={actionIconSize} /> : <Expand size={actionIconSize} />}
+                    {isTrapezoid ? <Shrink size={actionIconSize} /> : <Expand size={actionIconSize} />}
                 </span>
             }
-            label={compact ? undefined : (
-                isDesktop
-                    ? isMainMonitorWide ? text.normal : text.wide
-                    : isMainMonitorWide ? text.returnToNormal : text.tryWide
-            )}
-            supportingText={compact || isDesktop ? undefined : isMainMonitorWide ? text.wideDescription : text.normalDescription}
+            label={compact ? undefined : (isDesktop ? desktopLabel : mobileLabel)}
+            supportingText={compact || isDesktop ? undefined : supportingText}
             accessibleLabel={appText.mainDisplayStyle}
-            tooltip={`${isMainMonitorWide ? appText.wideDisplayMode : appText.normalDisplayMode} · ${appText.mainDisplayStyleTooltip}`}
+            tooltip={`${currentModeLabel} · ${appText.mainDisplayStyleTooltip}`}
             pressed={isMainMonitorWide}
             onClick={onToggleMainMonitorStyle}
         />
@@ -63,7 +77,7 @@ export const RouteMapButton = memo(function RouteMapButton({ isRouteMapOpen = fa
 })
 
 export const FuncButtonGroup = memo(function FuncButtonGroup({
-    mainScreenTarget, secScreenTarget, isMainMonitorWide, onToggleMainMonitorStyle,
+    mainScreenTarget, secScreenTarget, mainMonitorMode = 'normal', isMainMonitorWide, onToggleMainMonitorStyle,
     includeMode = true,
     includeRouteMap = false,
     isRouteMapOpen = false,
@@ -142,6 +156,7 @@ export const FuncButtonGroup = memo(function FuncButtonGroup({
             <div className="control-panel__tools">
                 {includeMode && (
                     <MonitorModeButton
+                        mainMonitorMode={mainMonitorMode}
                         isMainMonitorWide={isMainMonitorWide}
                         onToggleMainMonitorStyle={onToggleMainMonitorStyle}
                     />

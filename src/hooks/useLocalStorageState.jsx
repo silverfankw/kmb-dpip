@@ -57,7 +57,7 @@ export const useLocalStorageState = () => {
         }
     }, [])
 
-    const clearStoredData = () => {
+    const clearStoredData = useCallback(() => {
         if (timeoutRef.current !== null) {
             clearTimeout(timeoutRef.current)
             timeoutRef.current = null
@@ -67,7 +67,7 @@ export const useLocalStorageState = () => {
         localStorage.removeItem(USER_SELECTION_KEY)
         setHasStoredData(false)
         setStoredData(null)
-    }
+    }, [])
 
     return {
         hasStoredData,

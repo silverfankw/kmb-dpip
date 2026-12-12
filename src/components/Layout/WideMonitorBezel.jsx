@@ -1,22 +1,18 @@
 import { memo, useId } from 'react'
 
 const SCREWS = [
-    { id: 'tl', cx: 44, cy: 34, angle: 12 },
-    { id: 'tr', cx: 1556, cy: 34, angle: 38 },
-    { id: 'bl', cx: 102, cy: 382, angle: -22 },
-    { id: 'br', cx: 1498, cy: 382, angle: 54 },
+    { id: 'tl', cx: 46, cy: 34 },
+    { id: 'tr', cx: 1644, cy: 34 },
+    { id: 'bl', cx: 126, cy: 432 },
+    { id: 'br', cx: 1564, cy: 432 },
 ]
 
-// Rounded trapezoid silhouette matching the wide bus bulkhead acrylic panel (1600 × 416)
+// Rounded trapezoid silhouette matching the wide bus bulkhead acrylic panel (1690 × 464)
 const OUTER_BEZEL_PATH =
-    'M 34 2 L 1566 2 Q 1590 2 1586.5 25.8 L 1533.5 390.2 Q 1530 414 1506 414 L 94 414 Q 70 414 66.5 390.2 L 13.5 25.8 Q 10 2 34 2 Z'
+    'M 22 2 L 1668 2 Q 1680 2 1677.7 13.8 L 1596.1 430.6 Q 1590 462 1558 462 L 132 462 Q 100 462 93.9 430.6 L 12.3 13.8 Q 10 2 22 2 Z'
 
 const INNER_BEZEL_PATH =
-    'M 36 5.5 L 1564 5.5 Q 1586 5.5 1582.8 27.5 L 1530.2 388.5 Q 1527 410.5 1505 410.5 L 95 410.5 Q 73 410.5 69.8 388.5 L 17.2 27.5 Q 14 5.5 36 5.5 Z'
-
-// 6-lobe Torx drive recess centered at (0, 0)
-const TORX_DRIVE_PATH =
-    'M 0 -5.2 C 1.2 -5.2 1.5 -3.7 2.4 -3.2 C 3.3 -2.7 4.6 -3.3 5.2 -2.2 C 5.8 -1.2 4.5 -0.3 4.5 0.7 C 4.5 1.7 5.8 2.6 5.2 3.6 C 4.6 4.7 3.3 4.1 2.4 4.6 C 1.5 5.1 1.2 6.6 0 6.6 C -1.2 6.6 -1.5 5.1 -2.4 4.6 C -3.3 4.1 -4.6 4.7 -5.2 3.6 C -5.8 2.6 -4.5 1.7 -4.5 0.7 C -4.5 -0.3 -5.8 -1.2 -5.2 -2.2 C -4.6 -3.3 -3.3 -2.7 -2.4 -3.2 C -1.5 -3.7 -1.2 -5.2 0 -5.2 Z'
+    'M 24.5 5.5 L 1665.5 5.5 Q 1675.5 5.5 1673.6 15.3 L 1592.6 430 Q 1587 458.5 1558 458.5 L 132 458.5 Q 103 458.5 97.4 430 L 16.4 15.3 Q 14.5 5.5 24.5 5.5 Z'
 
 export const WideMonitorBezel = memo(function WideMonitorBezel() {
     const uid = useId().replace(/:/g, '')
@@ -31,7 +27,7 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
     return (
         <svg
             className="wide-monitor-bezel"
-            viewBox="0 0 1600 416"
+            viewBox="0 0 1690 464"
             preserveAspectRatio="none"
             aria-hidden="true"
             focusable="false"
@@ -89,16 +85,16 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
 
             {/* Subtle glass reflections clipped to panel */}
             <g clipPath={`url(#${clipId})`}>
-                <rect x="0" y="0" width="1600" height="84" fill={`url(#${topSheenId})`} />
-                <rect x="0" y="0" width="1600" height="416" fill={`url(#${diagSheenId})`} />
+                <rect x="0" y="0" width="1690" height="84" fill={`url(#${topSheenId})`} />
+                <rect x="0" y="0" width="1690" height="464" fill={`url(#${diagSheenId})`} />
             </g>
 
             {/* Inner glossy bevel highlight */}
             <path
                 d={INNER_BEZEL_PATH}
                 fill="none"
-                stroke="rgba(255, 255, 255, 0.08)"
-                strokeWidth="1.2"
+                stroke="rgba(255, 255, 255, 0.06)"
+                strokeWidth="0.8"
             />
 
             {/* Outer metallic chamfered rim */}
@@ -106,21 +102,21 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
                 d={OUTER_BEZEL_PATH}
                 fill="none"
                 stroke={`url(#${rimGradId})`}
-                strokeWidth="3.2"
+                strokeWidth="1.4"
             />
 
             {/* Recessed aperture framing the LCD screen */}
             <rect
-                x="149"
-                y="54.6"
-                width="1302"
-                height="297.6"
+                x="192.5"
+                y="49.5"
+                width="1305"
+                height="370.6"
                 rx="4"
                 fill="#000000"
             />
 
             {/* Four corner mounting screws */}
-            {SCREWS.map(({ id, cx, cy, angle }) => (
+            {SCREWS.map(({ id, cx, cy }) => (
                 <g key={id} transform={`translate(${cx}, ${cy})`}>
                     {/* Recessed counterbore well */}
                     <circle r="13.8" fill="#010203" stroke={`url(#${screwBevelId})`} strokeWidth="1.4" />
@@ -138,16 +134,14 @@ export const WideMonitorBezel = memo(function WideMonitorBezel() {
                         stroke="rgba(20, 25, 32, 0.28)"
                         strokeWidth="0.8"
                     />
-                    {/* Security Torx drive recess */}
-                    <g transform={`rotate(${angle}) translate(0, -0.7)`}>
-                        <path
-                            d={TORX_DRIVE_PATH}
-                            fill="#171b22"
-                            stroke="rgba(255, 255, 255, 0.22)"
-                            strokeWidth="0.65"
-                        />
-                        <circle cy="0.7" r="1.45" fill="#9ba4b0" />
-                    </g>
+                    {/* Circular inner socket recess */}
+                    <circle
+                        r="4.8"
+                        fill="#171b22"
+                        stroke="rgba(255, 255, 255, 0.26)"
+                        strokeWidth="0.8"
+                    />
+                    <circle r="2.2" fill="#0c0f14" />
                 </g>
             ))}
         </svg>

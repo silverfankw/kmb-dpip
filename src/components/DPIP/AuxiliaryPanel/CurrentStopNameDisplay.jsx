@@ -34,10 +34,7 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
     const [willWrap, setWillWrap] = useState(false)
     const isCompact = useMemo(() => hasMaximumCurrentChineseFont(stopZh), [stopZh])
     const zhStyle = useMemo(() => getStopNameStyle(stopZh, "zh"), [stopZh])
-    const enMeasurementStyle = useMemo(
-        () => getCurrentStopEnglishMeasurementStyle(stopEn, isCompact),
-        [stopEn, isCompact]
-    )
+    const enMeasurementStyle = useMemo(() => getCurrentStopEnglishMeasurementStyle(stopEn), [stopEn])
     const enStyle = useMemo(
         () => getStopNameStyle(stopEn, "en", willWrap, isCompact),
         [stopEn, isCompact, willWrap]
@@ -51,7 +48,7 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
         const availableWidth = wrapper.clientWidth
         if (availableWidth <= 0) return
 
-        const cacheKey = `${availableWidth}|${isCompact ? 1 : 0}|${stopEn}`
+        const cacheKey = `${availableWidth}|${stopEn}`
         const cached = getCachedWrap(cacheKey)
         if (cached !== undefined) {
             setWillWrap(cached)
@@ -61,7 +58,7 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
         const nextWillWrap = measurement.getBoundingClientRect().width > availableWidth + 0.5
         setCachedWrap(cacheKey, nextWillWrap)
         setWillWrap(nextWillWrap)
-    }, [stopEn, isCompact])
+    }, [stopEn])
 
     const measureRef = useRef(measure)
     measureRef.current = measure

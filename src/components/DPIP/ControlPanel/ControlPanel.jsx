@@ -21,6 +21,7 @@ import '@styles/controlPanel/controlPanel.css'
 export const ControlPanel = memo(function ControlPanel({
     mainScreenTarget,
     secScreenTarget,
+    mainMonitorMode = 'normal',
     isMainMonitorWide,
     onToggleMainMonitorStyle,
     isRouteMapOpen = false,
@@ -145,6 +146,7 @@ export const ControlPanel = memo(function ControlPanel({
                         <NavButtonGroup navigation={navigation} compact />
                         {isKmb && (
                             <MonitorModeButton
+                                mainMonitorMode={mainMonitorMode}
                                 isMainMonitorWide={isMainMonitorWide}
                                 onToggleMainMonitorStyle={onToggleMainMonitorStyle}
                                 compact
@@ -187,6 +189,7 @@ export const ControlPanel = memo(function ControlPanel({
                         <FuncButtonGroup
                             mainScreenTarget={mainScreenTarget}
                             secScreenTarget={secScreenTarget}
+                            mainMonitorMode={mainMonitorMode}
                             isMainMonitorWide={isMainMonitorWide}
                             onToggleMainMonitorStyle={onToggleMainMonitorStyle}
                             includeMode={isKmb && !isDesktop}
@@ -249,6 +252,7 @@ export const ControlPanel = memo(function ControlPanel({
                 <div className="control-panel__desktop-actions">
                     {isKmb && isDesktop && (
                         <MonitorModeButton
+                            mainMonitorMode={mainMonitorMode}
                             isMainMonitorWide={isMainMonitorWide}
                             onToggleMainMonitorStyle={onToggleMainMonitorStyle}
                         />

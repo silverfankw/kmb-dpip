@@ -6,12 +6,15 @@ const initialState = routeStoreConfig.routeSelectionDefaults
 
 const getSelectedRouteKey = routeDetail => buildRouteSelectionKey(routeDetail)
 
-const hasOppositeBound = (routes, routeDetail) => {
+const hasOppositeBound = (routes, routesByKey, routeDetail) => {
     const { bound } = routeDetail
     const oppositeBound = bound === 'I' ? 'O' : bound === 'O' ? 'I' : null
     if (!oppositeBound) return false
 
     const oppositeKey = getSelectedRouteKey({ ...routeDetail, bound: oppositeBound })
+    if (routesByKey && Object.hasOwn(routesByKey, oppositeKey)) {
+        return true
+    }
     return routes.some(item => getSelectedRouteKey(item) === oppositeKey)
 }
 
@@ -76,9 +79,6 @@ export const selectCurrentStopMeta = createSelector(
 export const selectRouteThunk = createAsyncThunk(
     'routeSelection/selectRoute',
     async ({ routeDetail, routes }, { dispatch, getState, rejectWithValue }) => {
-        dispatch(setLoadingError(null))
-        dispatch(setIsLoading(true))
-
         try {
             if (getRouteOperator(routeDetail) !== routeStoreConfig.defaultOperator) {
                 throw new Error(`Route operator ${getRouteOperator(routeDetail)} is not enabled for selection.`)
@@ -96,45 +96,46 @@ export const selectRouteThunk = createAsyncThunk(
                 throw new Error(`Route ${requestedRouteKey} is unavailable or has no stops.`)
             }
 
-            dispatch(setRouteHasTwoBound(hasOppositeBound(routes, selectedRoute)))
+            const routeHasTwoBound = hasOppositeBound(routes, routeState.routesByKey, selectedRoute)
 
             if (
                 !selectedRoute.isCustom &&
                 requestedRouteKey === currentRouteKey &&
                 currentSelection.routeDetail?.stops?.length > 0
             ) {
-                dispatch(setCurrentStopIndex(0))
-                dispatch(setIsUserSelectedRoute(true))
+                dispatch(applySelectedRoute({
+                    routeHasTwoBound,
+                    keepRouteDetail: true,
+                }))
                 return selectedRoute
             }
 
             const { route, bound, service_type, orig_tc, orig_en, dest_tc, dest_en, specialRemark, isCustom, customId } = selectedRoute
 
-            dispatch(setCurrentStopIndex(0))
-            dispatch(setRouteDetail({
-                operator: getRouteOperator(selectedRoute),
-                route,
-                bound,
-                stops: selectedRoute.stops,
-                firstStopWelcome: selectedRoute.firstStopWelcome,
-                route_cancelled: selectedRoute.route_cancelled,
-                orig_tc,
-                orig_en,
-                dest_tc,
-                dest_en,
-                service_type,
-                specialRemark: specialRemark ?? "",
-                ...(isCustom && { isCustom: true, customId }),
+            dispatch(applySelectedRoute({
+                routeHasTwoBound,
+                routeDetail: {
+                    operator: getRouteOperator(selectedRoute),
+                    route,
+                    bound,
+                    stops: selectedRoute.stops,
+                    firstStopWelcome: selectedRoute.firstStopWelcome,
+                    route_cancelled: selectedRoute.route_cancelled,
+                    orig_tc,
+                    orig_en,
+                    dest_tc,
+                    dest_en,
+                    service_type,
+                    specialRemark: specialRemark ?? "",
+                    ...(isCustom && { isCustom: true, customId }),
+                },
             }))
-            dispatch(setIsUserSelectedRoute(true))
             return selectedRoute
         }
         catch (error) {
             dispatch(setLoadingError(error.message))
-            return rejectWithValue(error.message)
-        }
-        finally {
             dispatch(setIsLoading(false))
+            return rejectWithValue(error.message)
         }
     }
 )
@@ -175,6 +176,18 @@ const routeSelectionSlice = createSlice({
     name: 'routeSelection',
     initialState,
     reducers: {
+        applySelectedRoute(state, action) {
+            const { routeDetail, routeHasTwoBound, keepRouteDetail = false } = action.payload
+            state.loadingError = null
+            state.isLoading = false
+            state.routeHasTwoBound = routeHasTwoBound
+            state.currentStopIndex = 0
+            state.isUserSelectedRoute = true
+            if (!keepRouteDetail && routeDetail) {
+                state.routeDetail = routeDetail
+                state.lastStopIndex = (routeDetail.stops?.length ?? 1) - 1
+            }
+        },
         setRouteDetail(state, action) {
             state.routeDetail = action.payload
             state.lastStopIndex = (action.payload.stops?.length ?? 1) - 1
@@ -227,6 +240,7 @@ const routeSelectionSlice = createSlice({
 })
 
 export const {
+    applySelectedRoute,
     setRouteDetail,
     setRouteDetailSpecialRemark,
     setCurrentStopIndex,

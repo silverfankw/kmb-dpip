@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getUpcomingStopNameStyle } from './auxiliaryPanelConfig'
 import '@styles/auxiliaryPanel/upcomingStopName.css'
 
@@ -28,6 +28,7 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
     const englishContainerRef = useRef(null)
     const measurementRef = useRef(null)
     const [visibleEnglish, setVisibleEnglish] = useState(stopEn)
+    const zhStyle = useMemo(() => getUpcomingStopNameStyle(stopZh, "zh"), [stopZh])
 
     const measure = useCallback(() => {
         const container = englishContainerRef.current
@@ -118,7 +119,7 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
                 <div className="aux-upcoming-stop__content">
                     <div
                         className="aux-upcoming-stop__chinese"
-                        style={getUpcomingStopNameStyle(stopZh, "zh")}
+                        style={zhStyle}
                     >
                         {stopZh}
                     </div>

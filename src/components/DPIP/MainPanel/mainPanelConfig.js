@@ -3,7 +3,7 @@ import stringWidth from "string-width"
 export const DISPLAY_STAGE_INTERVAL = 10000
 export const HEADING_STAGE_INTERVAL = 4500
 export const STOP_NAME_EN_STAGE_INTERVAL = 4000
-export const STOP_PROGRESS_WINDOW_SIZE = 35
+export const STOP_PROGRESS_WINDOW_SIZE = 40
 export const WIDE_STOP_PROGRESS_WINDOW_SIZE = 37
 export const STOP_NAME_ZH_SAFE_WIDTH_RATIO = 0.985
 export const STOP_NAME_EN_SAFE_SIZE_RATIO = 0.985

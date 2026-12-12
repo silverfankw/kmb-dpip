@@ -65,10 +65,13 @@ const getCurrentStopEnglishSingleLineSize = (stopName = "", compact = false) => 
     return config.singleLine
 }
 
-export const getCurrentStopEnglishMeasurementStyle = (stopName = "", compact = false) => {
+export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
     if (!stopName) return {}
 
-    return { fontSize: `${getCurrentStopEnglishSingleLineSize(stopName, compact)}cqw` }
+    const characterCount = Array.from(stopName).length
+    // Keep the original wrap thresholds independent of single-line font adjustments.
+    const fontSize = characterCount >= 20 && characterCount <= 27 ? 6 : 7.2
+    return { fontSize: `${fontSize}cqw` }
 }
 
 export const hasMaximumCurrentChineseFont = (stopName = "") =>

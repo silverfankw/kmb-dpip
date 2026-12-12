@@ -38,7 +38,7 @@ const styles = {
 	contentContainer: [
 		"w-full min-w-0",
 		"select-none focus:outline-hidden",
-		"px-16 py-[3rem] max-xl:px-10 max-sm:p-1.5",
+		"px-18 py-[4rem] max-xl:px-10 max-sm:p-1.5",
 		"flex flex-1 flex-col gap-5",
 		"max-sm:gap-1"
 	].join(" "),
@@ -69,6 +69,7 @@ const styles = {
 	].join(" "),
 
 	monitorShellWide: "app-monitor-shell app-monitor-shell--wide",
+	monitorShellWideFlat: "app-monitor-shell app-monitor-shell--wide app-monitor-shell--wide-flat",
 
 	monitorStyle: [
 		"app-monitor app-monitor--normal",
@@ -77,9 +78,9 @@ const styles = {
 		"max-md:w-[600px] max-md:h-[360px]",
 		"max-sm:w-[400px] max-sm:h-[240px]",
 		"shadow-[0_20px_36px_rgba(2,6,23,0.42),0_10px_22px_rgba(15,23,42,0.38)]",
-		"border-[.375rem] max-md:border-[.25em] border-solid border-[rgba(24,31,41,0.96)]",
-		"rounded-xl",
-		"outline outline-[0.8rem] max-sm:outline-[0.55rem] outline-[rgba(8,11,18,0.98)]",
+		"border-[.25rem] max-md:border-[.25em] border-solid border-[rgba(24,31,41,0.96)]",
+		"rounded-[0.25rem]",
+		"outline outline-[1.375rem] max-sm:outline-[0.625rem] outline-[rgba(8,11,18,0.98)]",
 		"z-1",
 	].join(" "),
 	mainMonitorWideStyle: "app-monitor app-monitor--wide z-1",
@@ -199,6 +200,8 @@ const ConnectedSimulatorRouteMap = memo(function ConnectedSimulatorRouteMap({
 	)
 })
 
+const MAIN_MONITOR_MODES = ['normal', 'wide-flat', 'wide-trapezoid']
+
 const App = () => {
 
 	const dispatch = useDispatch()
@@ -210,7 +213,10 @@ const App = () => {
 	const [ctbRoute, setCtbRoute] = useState(null)
 	const [ctbStopIndex, setCtbStopIndex] = useState(0)
 	const isKmb = company === 'kmb'
-	const [isMainMonitorWide, setIsMainMonitorWide] = useState(false)
+	const [mainMonitorMode, setMainMonitorMode] = useState('normal')
+	const isMainMonitorWide = mainMonitorMode !== 'normal'
+	const isMainMonitorWideFlat = mainMonitorMode === 'wide-flat'
+	const isMainMonitorWideTrapezoid = mainMonitorMode === 'wide-trapezoid'
 	const { hasStoredData, storedData, saveToLocalStorage, saveToLocalStorageNow, clearStoredData } = useLocalStorageState()
 	const hasRestoredSelectionRef = useRef(false)
 	const { isUserSelectedRoute, loadingError, routeDetail } = useSelector(state => ({
@@ -258,7 +264,9 @@ const App = () => {
 		onReset: () => setCtbStopIndex(0),
 		onSwitchDirection: () => { if (oppositeCtbRoute) selectCtbRoute(oppositeCtbRoute) },
 	}), [ctbStopIndex, ctbRoute, oppositeCtbRoute, selectCtbRoute])
-	const toggleMainMonitorStyle = useCallback(() => setIsMainMonitorWide(isWide => !isWide), [])
+	const toggleMainMonitorStyle = useCallback(() => {
+		setMainMonitorMode(mode => MAIN_MONITOR_MODES[(MAIN_MONITOR_MODES.indexOf(mode) + 1) % MAIN_MONITOR_MODES.length])
+	}, [])
 	const toggleCustomRoutePage = useCallback(() => setIsCustomRouteOpen(open => !open), [])
 	const closeCustomRoutePage = useCallback(() => setIsCustomRouteOpen(false), [])
 	const toggleRouteMap = useCallback(() => setIsRouteMapOpen(open => !open), [])
@@ -431,11 +439,13 @@ const App = () => {
 						) : routeLoadError || loadingError ?
 							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? handleRetryLoadRoutes : undefined} />) :
 							(<>
-								<ResizableMonitorShell className={isMainMonitorWide ? styles.monitorShellWide : styles.monitorShell} monitorId="main"
+								<ResizableMonitorShell
+									className={isMainMonitorWideFlat ? styles.monitorShellWideFlat : isMainMonitorWideTrapezoid ? styles.monitorShellWide : styles.monitorShell}
+									monitorId="main"
 									label={language === 'en' ? 'Resize main monitor' : '調整主螢幕大小'}
 									resetLabel={language === 'en' ? 'Double-click to reset size' : '雙擊重設大小'}
 									enabled={!isMainMonitorWide}>
-									{isMainMonitorWide && <WideMonitorBezel />}
+									{isMainMonitorWideTrapezoid && <WideMonitorBezel />}
 									<MainDisplayPanel
 										monitorStyle={mainMonitorStyle}
 										screenTarget={mainScreenTarget}
@@ -459,6 +469,7 @@ const App = () => {
 							uiMode={uiMode}
 							mainScreenTarget={mainScreenTarget}
 							secScreenTarget={secScreenTarget}
+							mainMonitorMode={isKmb ? mainMonitorMode : 'normal'}
 							isMainMonitorWide={isKmb && isMainMonitorWide}
 							onToggleMainMonitorStyle={toggleMainMonitorStyle}
 							isRouteMapOpen={isRouteMapOpen}

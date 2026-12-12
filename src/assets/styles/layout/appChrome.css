@@ -511,48 +511,91 @@
 
 .app-monitor-shell--wide,
 .app-layout[data-theme="light"] .app-monitor-shell--wide {
+    --wide-screen-width: min(1040px, calc((100vw - 10rem) / 1.3));
     position: relative;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    container-type: inline-size;
-    width: min(1600px, calc(100vw - 8rem));
+    box-sizing: border-box;
+    width: calc(var(--wide-screen-width) * 1.04);
     max-width: 100%;
-    padding: 0;
+    padding:
+        calc(var(--wide-screen-width) * 0.04)
+        calc(var(--wide-screen-width) * 0.02)
+        calc(var(--wide-screen-width) * 0.036);
     background: transparent;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+}
+
+.app-monitor-shell--wide-flat,
+.app-layout[data-theme="light"] .app-monitor-shell--wide-flat {
+    overflow: hidden;
+    background: linear-gradient(180deg, #07080a 0%, #010102 24%, #000000 78%, #040507 100%);
+    border: 0;
+    border-radius: clamp(4px, 0.7vw, 12px);
+    box-shadow:
+        0 24px 52px rgba(2, 6, 23, 0.78),
+        0 0 42px var(--monitor-ambient-primary),
+        0 0 72px var(--monitor-ambient-secondary),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    filter: none;
+}
+
+.app-layout[data-theme="light"] .app-monitor-shell--wide-flat {
+    box-shadow:
+        0 18px 34px rgba(15, 23, 42, 0.32),
+        0 6px 14px rgba(15, 23, 42, 0.2),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.app-monitor-shell--wide-flat::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 7%, transparent 14%),
+        linear-gradient(115deg, transparent 12%, rgba(255, 255, 255, 0.065) 18%, rgba(255, 255, 255, 0.02) 23%, transparent 29%, transparent 66%, rgba(255, 255, 255, 0.05) 71%, transparent 76%);
+    z-index: 0;
+}
+
+.wide-monitor-bezel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--wide-screen-width) * -0.13);
+    right: calc(var(--wide-screen-width) * -0.13);
+    width: calc(var(--wide-screen-width) * 1.3);
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
     filter:
         drop-shadow(0 24px 36px rgba(2, 6, 23, 0.72))
         drop-shadow(0 0 38px var(--monitor-ambient-primary))
         drop-shadow(0 0 64px var(--monitor-ambient-secondary));
 }
 
-.app-layout[data-theme="light"] .app-monitor-shell--wide {
+.app-layout[data-theme="light"] .wide-monitor-bezel {
     filter:
         drop-shadow(0 18px 28px rgba(15, 23, 42, 0.28))
         drop-shadow(0 6px 14px rgba(15, 23, 42, 0.16));
 }
 
-.wide-monitor-bezel {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 0;
-}
-
 .app-monitors .app-monitor-shell--wide .app-monitor--wide {
     position: relative;
     z-index: 1;
-    width: 81cqw;
-    flex: 0 0 81cqw;
-    max-width: 81cqw;
-    aspect-ratio: 40 / 9;
-    margin: 3.6cqw 0 4.2cqw;
-    border: clamp(1.5px, 0.22cqw, 3px) solid #4b5563;
+    width: var(--wide-screen-width);
+    flex: 0 0 var(--wide-screen-width);
+    max-width: var(--wide-screen-width);
+    aspect-ratio: 32 / 9;
+    margin: 0;
+    border: clamp(2px, calc(var(--wide-screen-width) * 0.0038), 5px) solid #232323;
     border-radius: 3px;
     box-shadow:
         0 0 0 1px rgba(0, 0, 0, 0.9),
@@ -572,14 +615,14 @@
 @media (width < 1280px) {
     .app-monitor-shell--wide,
     .app-layout[data-theme="light"] .app-monitor-shell--wide {
-        width: min(1600px, calc(100vw - 5rem));
+        --wide-screen-width: min(920px, calc((100vw - 6rem) / 1.3));
     }
 }
 
 @media (width < 640px) {
     .app-monitor-shell--wide,
     .app-layout[data-theme="light"] .app-monitor-shell--wide {
-        width: calc(100vw - 1.5rem);
+        --wide-screen-width: calc((100vw - 2rem) / 1.3);
     }
 }
 

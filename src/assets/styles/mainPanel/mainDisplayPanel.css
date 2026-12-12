@@ -216,51 +216,51 @@
 }
 
 .main-display-panel--wide .compact-stop-progress__row {
-    --temp-line-size: 1.35cqw;
-    --temp-marker-size: 1.35cqw;
+    --temp-line-size: 1.65cqw;
+    --temp-marker-size: 1.65cqw;
     --temp-line-position: 70%;
 }
 
 .main-display-panel--wide .compact-stop-progress__names {
-    bottom: calc(100% - var(--temp-line-position) + var(--temp-line-size) / 2 + 1.65cqw);
+    bottom: calc(100% - var(--temp-line-position) + var(--temp-line-size) / 2 + 2.05cqw);
 }
 
 .main-display-panel--wide .compact-stop-progress__zh {
-    font-size: 2.25cqw;
+    font-size: 2.8cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__en {
-    margin-top: 0.48cqw;
-    font-size: 1.44cqw;
+    margin-top: 0.6cqw;
+    font-size: 1.8cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__stop--current .compact-stop-progress__zh {
-    font-size: 2.85cqw;
+    font-size: 3.5cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__stop--current .compact-stop-progress__en {
-    font-size: 1.71cqw;
+    font-size: 2.15cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__stop--current .compact-stop-progress__marker {
-    width: 1.56cqw;
-    height: 1.56cqw;
+    width: 1.95cqw;
+    height: 1.95cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__arrows {
-    left: 2.4cqw;
-    gap: 0.6cqw;
+    left: 2.8cqw;
+    gap: 0.75cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__terminal:not(.compact-stop-progress__terminal--end) {
-    gap: 0.108cqw;
+    gap: 0.135cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__terminal:not(.compact-stop-progress__terminal--end) span {
-    width: 0.3cqw;
-    border-width: 0.048cqw;
+    width: 0.375cqw;
+    border-width: 0.06cqw;
 }
 
 .main-display-panel--wide .compact-stop-progress__terminal:not(.compact-stop-progress__terminal--end) span:last-child {
-    width: 0.6cqw;
+    width: 0.75cqw;
 }

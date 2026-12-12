@@ -134,6 +134,10 @@
     top: -2.5cqw;
 }
 
+.stop-progress-display--multi-section .stop-progress .stop-name[lang="zh-Hant"] {
+    transform: rotate(-65deg) scaleX(1.0);
+}
+
 .stop-progress-display--dense .stop-progress .stop-name[lang="zh-Hant"] {
     font-size: 1.5cqw;
 }
@@ -143,14 +147,15 @@
 }
 
 .stop-progress-display--dense .stop-progress--wide .stop-name[lang="zh-Hant"] {
-    font-size: 1.25cqw;
+    font-size: 1.2cqw;
 }
 
 .stop-progress-display--dense .stop-progress--wide .stop-name[lang="en"] {
-    font-size: calc(1.25cqw * var(--stop-name-en-scale));
+    font-size: calc(1.35cqw * var(--stop-name-en-scale));
 }
 
 .stop-progress__marker--current {
+    will-change: transform;
     animation: stop-progress-pulse 1.25s linear infinite;
 }
 
@@ -215,8 +220,8 @@
 }
 
 .main-display-panel--wide .stop-progress-row {
-    --stop-line-size: 1.08cqw;
-    --stop-line-position: 88%;
+    --stop-line-size: 1.35cqw;
+    --stop-line-position: 86%;
 }
 
 .main-display-panel--wide .stop-progress-display--short .stop-progress {
@@ -226,25 +231,25 @@
 }
 
 .stop-progress--wide .stop-name {
-    font-size: 1.045cqw;
+    font-size: 1.3cqw;
 }
 
 .stop-progress--wide .stop-name[aria-label] {
-    top: -2.4cqw;
+    top: -3cqw;
 }
 
 .stop-progress--wide .stop-progress__name {
-    bottom: calc(100% + 0.42cqw);
+    bottom: calc(100% + 0.52cqw);
 }
 
 .stop-progress--wide .stop-name[lang="en"] {
-    top: -1.3cqw;
-    font-size: calc(1.2cqw * var(--stop-name-en-scale));
+    top: -1.6cqw;
+    font-size: calc(1.5cqw * var(--stop-name-en-scale));
     transform: scale(var(--stop-name-en-fit, 1)) scaleX(var(--stop-name-en-scale-x));
 }
 
 .stop-progress--wide .stop-name[lang="en"]:has(.stop-progress__english-wrapped) {
-    top: -2.3cqw;
+    top: -2.85cqw;
 }
 
 @media (width < 768px) {
@@ -260,6 +265,10 @@
 @media (width < 640px) {
     .main-display-panel:not(.main-display-panel--wide) .stop-progress-row {
         --stop-line-position: 87%;
+    }
+
+    .main-display-panel:not(.main-display-panel--wide) .stop-progress-display:not(.stop-progress-display--short) .stop-progress-row {
+        width: min(94%, calc(94% * var(--stop-progress-width-ratio, 1) * 1.35));
     }
 
     .stop-progress:not(.stop-progress--wide) .stop-name {
@@ -289,7 +298,7 @@
 
 @media (width < 1280px) {
     .stop-progress--wide .stop-name {
-        font-size: 1.21cqw;
+        font-size: 1.45cqw;
     }
 
 }

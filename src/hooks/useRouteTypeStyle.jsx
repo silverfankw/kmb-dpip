@@ -130,7 +130,7 @@ const getRouteStyleLookup = (operator, isMobile, uiMode) => {
         const style = { ...baseStyle, ...rule.style }
         if (type === 'regular' && style.color == null) {
             style.color = isLightMode ? '#000000' : '#FFFFFF'
-        } else if (type !== 'regular' && isLightMode && !rule.preserveLightText) {
+        } else if (type !== 'regular' && style.color == null) {
             style.color = '#FFFFFF'
         }
         return { type, regex: rule.regex, style }

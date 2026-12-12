@@ -136,7 +136,7 @@ export const MainStopNameDisplay = memo(function MainStopNameDisplay({
             let minSize = 0
             // Keep the wrapped font-size budget independent of the visible line spacing.
             let maxSize = availableHeight / (lineCount * STOP_NAME_EN_WRAPPED_LINE_HEIGHT_BUDGET)
-            for (let iteration = 0; iteration < 16; iteration++) {
+            for (let iteration = 0; iteration < 10; iteration++) {
                 const size = (minSize + maxSize) / 2
                 text.style.fontSize = `${size}px`
                 const bounds = text.getBoundingClientRect()

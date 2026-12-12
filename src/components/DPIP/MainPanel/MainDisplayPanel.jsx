@@ -88,6 +88,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
         [stops, windowStart, windowEnd]
     )
     const isShortFullStopRoute = stopCount > 0 && stopCount <= 10
+    const isMultiSectionFullStopRoute = progressPages.length > 1
     const isDenseFullStopPage = visibleStops.length > 36
     const progressRowWidthRatio = windowStart > 0
         ? (visibleStops.length + leadingCount + trailingCount) /
@@ -191,7 +192,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
                         ) : (
                             <div
                                 ref={progressDisplayRef}
-                                className={`stop-progress-display${isShortFullStopRoute ? " stop-progress-display--short" : ""}${isDenseFullStopPage ? " stop-progress-display--dense" : ""}`}
+                                className={`stop-progress-display${isShortFullStopRoute ? " stop-progress-display--short" : ""}${isMultiSectionFullStopRoute ? " stop-progress-display--multi-section" : ""}${isDenseFullStopPage ? " stop-progress-display--dense" : ""}`}
                             >
                                 <div
                                     className="stop-progress-row"

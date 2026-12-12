@@ -3,29 +3,7 @@ import "@styles/shared/animation.css"
 import "@styles/mainPanel/compactStopProgress.css"
 import { getEnglishLines } from './mainPanelConfig'
 
-const MAX_COMPACT_FIT_CACHE_SIZE = 400
-const compactFitCache = new Map()
-
-const getCachedCompactFit = (key) => {
-    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return undefined
-    if (!compactFitCache.has(key)) return undefined
-    const value = compactFitCache.get(key)
-    compactFitCache.delete(key)
-    compactFitCache.set(key, value)
-    return value
-}
-
-const setCachedCompactFit = (key, value) => {
-    if (typeof document !== 'undefined' && document.fonts?.status !== 'loaded') return
-    if (compactFitCache.has(key)) {
-        compactFitCache.delete(key)
-    } else if (compactFitCache.size >= MAX_COMPACT_FIT_CACHE_SIZE) {
-        compactFitCache.delete(compactFitCache.keys().next().value)
-    }
-    compactFitCache.set(key, value)
-}
-
-const StopNames = memo(function StopNames({ stop }) {
+const StopNames = memo(function StopNames({ stop, isCurrent = false, isWide = false }) {
     const namesRef = useRef(null)
     const englishLines = getEnglishLines(stop.en)
     const isMultilineEnglish = englishLines.length === 2
@@ -33,21 +11,8 @@ const StopNames = memo(function StopNames({ stop }) {
     const fit = useCallback(() => {
         const names = namesRef.current
         if (!names) return
-        const availableWidth = names.clientWidth
+        const availableWidth = names.getBoundingClientRect().width
         if (!availableWidth) return
-
-        const cacheKey = `${availableWidth}|${stop.zh || ''}|${stop.en || ''}`
-        const cachedTransforms = getCachedCompactFit(cacheKey)
-        if (cachedTransforms) {
-            Array.from(names.children).forEach((line, idx) => {
-                const text = line.firstElementChild
-                const transform = cachedTransforms[idx]
-                if (text && transform && text.style.transform !== transform) {
-                    text.style.transform = transform
-                }
-            })
-            return
-        }
 
         const measurements = Array.from(names.children, line => {
             const text = line.firstElementChild
@@ -60,15 +25,14 @@ const StopNames = memo(function StopNames({ stop }) {
         for (const { text, transform } of measurements) {
             if (text.style.transform !== transform) text.style.transform = transform
         }
-        setCachedCompactFit(cacheKey, measurements.map(item => item.transform))
-    }, [stop.zh, stop.en, isMultilineEnglish])
+    }, [isMultilineEnglish])
 
     const fitRef = useRef(fit)
     fitRef.current = fit
 
     useLayoutEffect(() => {
         fit()
-    }, [fit])
+    }, [fit, stop.zh, stop.en, isCurrent, isWide])
 
     useEffect(() => {
         const names = namesRef.current
@@ -86,6 +50,9 @@ const StopNames = memo(function StopNames({ stop }) {
 
         const observer = new ResizeObserver(scheduleFit)
         observer.observe(names)
+        for (const line of names.children) {
+            if (line.firstElementChild) observer.observe(line.firstElementChild)
+        }
         if (document.fonts?.status !== 'loaded') {
             document.fonts?.ready?.then(scheduleFit)
         }
@@ -126,7 +93,7 @@ export const CompactStopProgress = memo(function CompactStopProgress({ stops, cu
                     aria-current={index === 0 ? "step" : undefined}
                     key={index}
                 >
-                    <StopNames stop={stop} />
+                    <StopNames stop={stop} isCurrent={index === 0} isWide={isWide} />
                     <div className="compact-stop-progress__line" aria-hidden="true" />
                     {index === 0 && (
                         <div className="compact-stop-progress__arrows" aria-hidden="true">

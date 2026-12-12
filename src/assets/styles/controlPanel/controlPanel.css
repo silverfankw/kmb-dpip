@@ -980,7 +980,7 @@
         }
 
         .app-monitors .app-monitor--wide {
-            aspect-ratio: 40 / 9;
+            aspect-ratio: 32 / 9;
         }
 
         .app-monitors .app-monitor:fullscreen {
