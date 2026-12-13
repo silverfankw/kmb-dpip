@@ -17,8 +17,8 @@
 
 .aux-current-stop__english-wrapper {
     position: absolute;
-    top: 56%;
-    bottom: 6%;
+    top: 54%;
+    bottom: 8%;
     display: flex;
     align-items: center;
     width: 100%;
@@ -26,6 +26,8 @@
 }
 
 .aux-current-stop__english-wrapper--wrapped {
+    top: 56%;
+    bottom: 4%;
     align-items: flex-start;
 }
 
@@ -36,11 +38,14 @@
     font-size: 7.2cqw;
     line-height: 1.2;
     letter-spacing: -0.0125em;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
 }
 
 .aux-current-stop__english--wrapped {
     width: 72%;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .aux-current-stop__measurement {

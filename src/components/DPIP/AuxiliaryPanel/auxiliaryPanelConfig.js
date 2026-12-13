@@ -1,22 +1,25 @@
 import stringWidth from "string-width"
 
+export const CURRENT_STOP_ENGLISH_CONFIG = {
+    maxSingleLine: 7.2,
+    minSingleLine: 5.0,
+    singleLineMaxWidthRatio: 0.74,
+    wrapped: 5.2,
+    wrappedMin: 4.0,
+    wrappedStep: 0.4,
+    fontSizePrecision: 100,
+}
+
 const CURRENT_STOP_FONT_CONFIG = {
-    en: {
-        singleLine: 7.2,
-        compactSingleLine: 6.4,
-        compactShrinkAt: 15,
-        compactShrinkStep: 0.325,
-        mediumSingleLine: 6,
-        minSingleLine: 4.6,
-        mediumAt: 20,
-        mediumShrinkStep: 0.2,
-        wrapMeasure: 6.95,
-        wrapped: 5,
-    },
+    en: CURRENT_STOP_ENGLISH_CONFIG,
     zh: { min: 7, max: 13, shrinkThreshold: 10, scale: 0.6 },
 }
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+
+const roundFontSize = (value) =>
+    Math.round(value * CURRENT_STOP_ENGLISH_CONFIG.fontSizePrecision) /
+    CURRENT_STOP_ENGLISH_CONFIG.fontSizePrecision
 
 const getCurrentStopFontSize = (visualLength, config) => {
     const preferredSize = clamp(
@@ -43,58 +46,69 @@ const getUpcomingChineseStopStyle = (visualLength) => {
     }
 }
 
-const getCurrentStopEnglishSingleLineSize = (stopName = "", compact = false) => {
-    const config = CURRENT_STOP_FONT_CONFIG.en
-    const characterCount = Array.from(stopName).length
-
-    if (compact) {
-        return clamp(
-            config.compactSingleLine - Math.max(0, characterCount - config.compactShrinkAt) * config.compactShrinkStep,
-            config.minSingleLine,
-            config.compactSingleLine
-        )
-    }
-
-    if (characterCount >= config.mediumAt) {
-        return clamp(
-            config.mediumSingleLine - (characterCount - config.mediumAt) * config.mediumShrinkStep,
-            config.minSingleLine,
-            config.mediumSingleLine
-        )
-    }
-
-    return config.singleLine
-}
-
-// Reference cases for currentStop English wrapping (with .aux-current-stop__english--wrapped fixed at 72% width):
-// - Route 6 (Lai Chi Kok): "尖沙咀警署" / "TSIM SHA TSUI POLICE STATION" (compact=true, 28 chars) -> no wrap
-// - "黃大仙警署" / "WONG TAI SIN POLICE STATION" (compact=true, 27 chars) -> no wrap
-// - Route 41A (Tsing Yi BBI Cheung On B/T): "楓樹窩體育館" / "FUNG SHUE WO SPORTS CENTRE" (compact=false, 26 chars) -> wrap
-// - Route 6 / 41A: "尖沙咀轉車站中間道" / "TSIM SHA TSUI BBI MIDDLE ROAD" (compact=false, 29 chars) -> wrap
-export const getCurrentStopEnglishMeasurementStyle = (stopName = "", compact = false) => {
+// Unified KMB current-stop English sizing and wrapping rule (with .aux-current-stop__english--wrapped at 72% width):
+// 1. Measure single-line width at maxSingleLine (7.2cqw).
+// 2. Keep 7.2cqw whenever the text fits inside 74% of the current-stop width
+//    (e.g. THE ZENITH, SUMMIT COURT, ADMIRALTY STATION, TAI LAM TUNNEL BBI, THREE PACIFIC PLACE).
+// 3. Scale single-line font size smoothly down to minSingleLine (5.0cqw) to stay within 74% width
+//    (e.g. METRO HARBOURVIEW, CAUSEWAY BAY (TIN HAU), E. TSIM SHA TSUI STATION, ANDERSON BUS TERMINUS,
+//    WONG TAI SIN POLICE STATION, TSIM SHA TSUI POLICE STATION).
+// 4. Wrap to 2 lines at 5.2cqw inside 72% width once fitting 74% would require < 5.0cqw
+//    (e.g. FUNG SHUE WO SPORTS CENTRE, TSIM SHA TSUI BBI MIDDLE ROAD), stepping down only if 3+ lines overflow.
+export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
     if (!stopName) return {}
 
-    const { compactSingleLine, wrapMeasure } = CURRENT_STOP_FONT_CONFIG.en
-    return { fontSize: `${compact ? compactSingleLine : wrapMeasure}cqw` }
+    return { fontSize: `${CURRENT_STOP_ENGLISH_CONFIG.maxSingleLine}cqw` }
 }
 
-export const hasMaximumCurrentChineseFont = (stopName = "") =>
-    stringWidth(stopName) <= CURRENT_STOP_FONT_CONFIG.zh.shrinkThreshold
+export const resolveCurrentStopEnglishLayout = (measuredWidth, availableWidth) => {
+    const { maxSingleLine, minSingleLine, singleLineMaxWidthRatio, wrapped } = CURRENT_STOP_ENGLISH_CONFIG
 
-export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, compact = false) => {
+    if (
+        !Number.isFinite(measuredWidth) ||
+        !Number.isFinite(availableWidth) ||
+        measuredWidth <= 0 ||
+        availableWidth <= 0
+    ) {
+        return { willWrap: false, fontSize: maxSingleLine }
+    }
+
+    const singleLineTargetWidth = availableWidth * singleLineMaxWidthRatio
+    if (measuredWidth <= singleLineTargetWidth + 0.5) {
+        return { willWrap: false, fontSize: maxSingleLine }
+    }
+
+    const fittedSingleLineSize = maxSingleLine * (singleLineTargetWidth / measuredWidth)
+    if (fittedSingleLineSize + 1e-4 >= minSingleLine) {
+        return {
+            willWrap: false,
+            fontSize: clamp(roundFontSize(fittedSingleLineSize), minSingleLine, maxSingleLine),
+        }
+    }
+
+    return { willWrap: true, fontSize: wrapped }
+}
+
+export const getNextSmallerWrappedFontSize = (currentFontSize) => {
+    const { wrappedMin, wrappedStep } = CURRENT_STOP_ENGLISH_CONFIG
+    const nextSize = roundFontSize(currentFontSize - wrappedStep)
+    return nextSize >= wrappedMin ? nextSize : null
+}
+
+export const getStopNameStyle = (stopName = "", lang = "en", willWrap = false, fontSize = null) => {
     if (!stopName) return {}
 
-    const visualLength = stringWidth(stopName)
     const config = CURRENT_STOP_FONT_CONFIG[lang]
     if (!config) return {}
 
     if (lang === 'en') {
-        const singleLineSize = getCurrentStopEnglishSingleLineSize(stopName, compact)
-        const wrappedSize = compact ? config.wrapped - 0.15 : config.wrapped
-        return { fontSize: `${willWrap ? wrappedSize : singleLineSize}cqw` }
+        const resolvedSize = typeof fontSize === 'number' && Number.isFinite(fontSize)
+            ? fontSize
+            : (willWrap ? config.wrapped : config.maxSingleLine)
+        return { fontSize: `${resolvedSize}cqw` }
     }
 
-    return { fontSize: getCurrentStopFontSize(visualLength, config) }
+    return { fontSize: getCurrentStopFontSize(stringWidth(stopName), config) }
 }
 
 export const getUpcomingStopNameStyle = (text, lang) => {
