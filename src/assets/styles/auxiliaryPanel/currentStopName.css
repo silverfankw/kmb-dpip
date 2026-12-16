@@ -27,7 +27,7 @@
 
 .aux-current-stop__english-wrapper--wrapped {
     top: 56%;
-    bottom: 4%;
+    bottom: 0;
     align-items: flex-start;
 }
 
@@ -43,7 +43,7 @@
 
 .aux-current-stop__english--wrapped {
     width: 72%;
-    line-height: 1.15;
+    line-height: 1.22;
     white-space: normal;
     overflow-wrap: break-word;
 }

@@ -4,7 +4,7 @@ export const CURRENT_STOP_ENGLISH_CONFIG = {
     maxSingleLine: 7.2,
     minSingleLine: 5.0,
     singleLineMaxWidthRatio: 0.74,
-    wrapped: 5.2,
+    wrapped: 5,
     wrappedMin: 4.0,
     wrappedStep: 0.4,
     fontSizePrecision: 100,
@@ -53,7 +53,7 @@ const getUpcomingChineseStopStyle = (visualLength) => {
 // 3. Scale single-line font size smoothly down to minSingleLine (5.0cqw) to stay within 74% width
 //    (e.g. METRO HARBOURVIEW, CAUSEWAY BAY (TIN HAU), E. TSIM SHA TSUI STATION, ANDERSON BUS TERMINUS,
 //    WONG TAI SIN POLICE STATION, TSIM SHA TSUI POLICE STATION).
-// 4. Wrap to 2 lines at 5.2cqw inside 72% width once fitting 74% would require < 5.0cqw
+// 4. Wrap to 2 lines at 5.0cqw inside 72% width once fitting 74% would require < 5.0cqw
 //    (e.g. FUNG SHUE WO SPORTS CENTRE, TSIM SHA TSUI BBI MIDDLE ROAD), stepping down only if 3+ lines overflow.
 export const getCurrentStopEnglishMeasurementStyle = (stopName = "") => {
     if (!stopName) return {}
