@@ -7,11 +7,18 @@
 
 👀 You can refer to the HK Bus Fandom article here for more detail: https://hkbus.fandom.com/wiki/%E5%8B%95%E6%85%8B%E5%B7%B4%E5%A3%AB%E7%AB%99%E9%A1%AF%E7%A4%BA%E5%B1%8F
 
-This project is developed by React + Vite, Redux, tailwindCSS v4 & Material UI.
+This project is developed by React + Vite, Redux, Tailwind CSS v4, Radix UI & Three.js.
 
 ## Versions
 
-<ins>**Version 3</ins>🆕✨**
+<ins>**Version 4</ins>🆕✨**
+- Added features:
+  1. Interactive 3D KMB Enviro500 MMC bus compartment with Lower Deck and Upper Deck viewpoints (pan, tilt, and scroll zoom).
+  2. Synchronized 128×16 amber LED dot-matrix stop display (with 5×7 English and 8×16 Chinese half-width fonts) across both decks.
+  3. Route type filter bar, updated stop name separator/phase logic (`|` wrap and `>` phase cycling), and custom route enhancements.
+  4. Compact single-row desktop footer with keyboard & mouse shortcuts and non-overlapping floating control panel.
+
+<ins>**Version 3</ins>**
 - Added features:
   1. Added KMB Wide mode and resizable monitors.
   2. Added mobile route-search keypad and CTB display.

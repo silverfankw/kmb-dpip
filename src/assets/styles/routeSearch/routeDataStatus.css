@@ -18,3 +18,17 @@
 .route-data-status button:disabled {
     cursor: wait;
 }
+
+@media (width >= 1280px) {
+    .app-footer .route-data-status {
+        grid-column: auto;
+        padding-left: 14px;
+        border-left: 1px solid var(--chrome-border);
+        gap: 6px;
+        font-size: 11px;
+    }
+
+    .app-footer .route-data-status button {
+        min-height: 26px;
+    }
+}

@@ -5,6 +5,12 @@ import { shallowEqual, useSelector } from "react-redux"
 import { LoadingSpinner } from '@components'
 import { usePageVisibility } from '@hooks'
 import { buildRouteSelectionKey } from '@store/storeConfig'
+import { resolveWelcomeStop } from '@utils/routeData/routeDataAdapters'
+import {
+    buildStopDisplaySyncKey,
+    getStopRawEn,
+    getStopRawZh,
+} from '@utils/routeData/stopNameFormatters'
 import {
     RouteDisplayHeading,
     FullStopProgress,
@@ -33,6 +39,7 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
         stopPressed: state.userPreference.stopPressed,
         driverInfo: state.userPreference.driverInfo,
     }), shallowEqual)
+    const welcomeStops = useSelector(state => state.route.welcomeStops)
 
     const stops = routeDetail?.stops ?? EMPTY_STOPS
     const stopCount = stops.length
@@ -110,11 +117,14 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
                 }
             }
 
+            const scaleX = display.clientWidth > 0 ? bounds.width / display.clientWidth : 1
+            const scaleY = display.clientHeight > 0 ? bounds.height / display.clientHeight : 1
+
             const measurements = texts.map(text => {
                 const marker = text.parentElement.getBoundingClientRect()
                 const [originX, originY] = window.getComputedStyle(text).transformOrigin.split(' ').map(parseFloat)
-                const x = marker.left + text.offsetLeft + originX
-                const y = marker.top + text.offsetTop + originY
+                const x = marker.left + (text.offsetLeft + originX) * scaleX
+                const y = marker.top + (text.offsetTop + originY) * scaleY
                 const name = text.getBoundingClientRect()
                 const scale = Math.max(0, Math.min(
                     1,
@@ -153,6 +163,20 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
             if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
         }
     }, [isLoading, activeDisplayStage, routeKey, windowStart, windowEnd, isWide, isShortFullStopRoute, isDenseFullStopPage])
+
+    const activeMainStop = useMemo(() => {
+        if (!isFirstStop) return stops[currentStopIndex]
+        const welcomeStop = resolveWelcomeStop(routeDetail?.route, welcomeStops)
+        return routeDetail?.firstStopWelcome?.id === welcomeStop.id
+            ? routeDetail.firstStopWelcome
+            : welcomeStop
+    }, [isFirstStop, stops, currentStopIndex, routeDetail, welcomeStops])
+    const stopSyncKey = buildStopDisplaySyncKey({
+        routeKey,
+        stopIndex: currentStopIndex,
+        zhRaw: getStopRawZh(activeMainStop),
+        enRaw: getStopRawEn(activeMainStop),
+    })
 
     const panelClassName = [
         "main-display-panel",
@@ -240,9 +264,9 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
                 <>
                     <div className="main-display-panel__divider" />
                     <MainStopNameDisplay
-                        stop={isFirstStop ? routeDetail.firstStopWelcome : stops[currentStopIndex]}
+                        stop={activeMainStop}
+                        syncKey={stopSyncKey}
                         isFirstStop={isFirstStop}
-                        language={displayLanguage}
                         showHandrailNotice={showHandrailNotice}
                         showMindDoorNotice={showMindDoorNotice}
                     />

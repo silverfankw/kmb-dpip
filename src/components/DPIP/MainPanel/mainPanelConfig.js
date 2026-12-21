@@ -1,16 +1,20 @@
 import stringWidth from "string-width"
+import {
+    STOP_DISPLAY_PHASE_DURATION_MS,
+    parseStopNamePhases,
+} from '@utils/routeData/stopNameFormatters'
 
 export const DISPLAY_STAGE_INTERVAL = 10000
 export const HEADING_STAGE_INTERVAL = 4500
-export const STOP_NAME_EN_STAGE_INTERVAL = 4000
+export const STOP_NAME_STAGE_DURATION_MS = STOP_DISPLAY_PHASE_DURATION_MS
 export const STOP_PROGRESS_WINDOW_SIZE = 40
 export const WIDE_STOP_PROGRESS_WINDOW_SIZE = 37
 export const STOP_NAME_ZH_SAFE_WIDTH_RATIO = 0.985
 export const STOP_NAME_EN_SAFE_SIZE_RATIO = 0.985
 export const STOP_NAME_EN_WRAPPED_LINE_HEIGHT_BUDGET = 1.4
 
-export const getStopNameEnglishStages = (text) =>
-    text.split('>').map(stage => stage.split('|').map(line => line.trim()).join('\n'))
+export const getStopNameStages = (text) =>
+    parseStopNamePhases(text).map(phase => phase.displayText)
 
 const DEFAULT_INLINE_STAGE = {
     safeWidthRatio: 1, maxScaleX: 1, minScaleY: 1, maxScaleY: 1,

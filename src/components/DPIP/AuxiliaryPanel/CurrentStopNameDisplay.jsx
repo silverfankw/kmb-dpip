@@ -66,7 +66,7 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
         }
 
         const resolved = resolveCurrentStopEnglishLayout(
-            measurement.getBoundingClientRect().width,
+            measurement.offsetWidth,
             availableWidth
         )
         if (!resolved.willWrap) {
@@ -93,7 +93,7 @@ export const CurrentStopNameDisplay = memo(function CurrentStopNameDisplay({ sto
         const cacheKey = `${availableWidth}x${availableHeight}|${stopEn}`
         if (englishLayout.cacheKey !== cacheKey) return
 
-        const overflowsHeight = textEl.getBoundingClientRect().height > availableHeight + 1
+        const overflowsHeight = textEl.offsetHeight > availableHeight + 1
         if (overflowsHeight) {
             const smallerFontSize = getNextSmallerWrappedFontSize(englishLayout.fontSize)
             if (smallerFontSize !== null) {

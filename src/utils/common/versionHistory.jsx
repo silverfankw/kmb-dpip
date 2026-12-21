@@ -1,6 +1,11 @@
 export const versionHistory = [
     {
-        version: "3.0 (Current)",
+        version: "4.0 (Current)",
+        date: "2026/12/22",
+        notes: "Added interactive 3D KMB double-decker bus compartment (lower deck & upper deck) with synced 128×16 LED dot-matrix stop displays, route type filters, unified stop separator & phase cycling, and compact desktop footer/control layout."
+    },
+    {
+        version: "3.0",
         date: "2026/11/08",
         notes: "Added wide mode for KMB main monitor, resizeable monitor. Added Numpad query for mobile layout. Added CTB Display (Beta)."
     },

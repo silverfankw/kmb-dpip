@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { flattenStopName } from '@utils'
 import "@styles/mainPanel/fullStopProgress.css"
 import { getEnglishLines, getWideEnglishLines, getWideStopNameEnScaleX } from './mainPanelConfig'
 
@@ -7,8 +8,10 @@ export const FullStopProgress = memo(function FullStopProgress({ stop, stopIndex
     const isCurrentStop = !showContinuationDot && stopIndex === currentStopIndex
     const isPastStop = stopIndex < currentStopIndex
     const isLastStop = !showContinuationDot && stopIndex === stopCount - 1
+    const stopZh = !showContinuationDot ? flattenStopName(stop?.zh, 'zh') : ''
+    const stopEn = !showContinuationDot ? flattenStopName(stop?.en, 'en') : ''
     const englishLines = !showContinuationDot && language === 'en'
-        ? isWide ? getWideEnglishLines(stop.en) : getEnglishLines(stop.en, 38)
+        ? isWide ? getWideEnglishLines(stopEn) : getEnglishLines(stopEn, 38)
         : []
     const englishLineLength = Math.max(1, ...englishLines.map(line => line.length))
 
@@ -64,7 +67,7 @@ export const FullStopProgress = memo(function FullStopProgress({ stop, stopIndex
                                 {englishLines[0]}<br />{englishLines[1]}
                             </span>
                         ) : englishLines[0]
-                    ) : stop.zh}
+                    ) : stopZh}
                 </span>
             </div>
         </div>

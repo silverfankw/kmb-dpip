@@ -11,11 +11,15 @@ import { RouteDataStatus } from '@components/Layout/RouteDataStatus'
 import { ControlButton } from './ControlButton'
 import { getControlPanelText } from './controlPanelConfig'
 import { StopBellButton } from './ToggleButtonGroup'
-import { MonitorModeButton, RouteMapButton } from './FuncButtonGroup'
+import { CompartmentSceneButton, MonitorModeButton, RouteMapButton } from './FuncButtonGroup'
 import { useWindowSize } from '@hooks'
 import {
     desktopControlPositions, readDesktopControlPreferences, saveDesktopControlPreferences,
 } from './desktopControlPreferences'
+import {
+    COMPARTMENT_VARIANTS,
+    DEFAULT_COMPARTMENT_VARIANT,
+} from '@components/BusCompartment/busCompartmentProjection'
 import '@styles/controlPanel/controlPanel.css'
 
 export const ControlPanel = memo(function ControlPanel({
@@ -26,6 +30,8 @@ export const ControlPanel = memo(function ControlPanel({
     onToggleMainMonitorStyle,
     isRouteMapOpen = false,
     onToggleRouteMap,
+    compartmentVariant = DEFAULT_COMPARTMENT_VARIANT,
+    onCompartmentVariantChange,
     uiMode = 'night',
     operator = 'kmb',
     navigation,
@@ -33,6 +39,7 @@ export const ControlPanel = memo(function ControlPanel({
 }) {
     const dispatch = useDispatch()
     const isKmb = operator === 'kmb'
+    const isCompartmentActive = isKmb && compartmentVariant !== 'off'
     const { customizeDriverInfoToggle, language, stopPressed, showHandrailNotice, showMindDoorNotice } = useSelector(state => ({
         customizeDriverInfoToggle: state.userPreference.customizeDriverInfoToggle,
         language: state.userPreference.language,
@@ -55,6 +62,8 @@ export const ControlPanel = memo(function ControlPanel({
     const settingsToggleRef = useRef(null)
     const mobileTabsRef = useRef(null)
     const panelRef = useRef(null)
+    const settingsOpenRef = useRef(settingsOpen)
+    settingsOpenRef.current = settingsOpen
     const hasActiveAlerts = isKmb && (stopPressed || showHandrailNotice || showMindDoorNotice)
     const activeNotice = !isKmb ? '' : showHandrailNotice ? text.handrailActive : showMindDoorNotice ? text.doorActive : ''
 
@@ -80,7 +89,8 @@ export const ControlPanel = memo(function ControlPanel({
         let lastHeight = ''
         let pendingFrame = null
         const updateHeight = () => {
-            const height = `${panel.getBoundingClientRect().height}px`
+            if (settingsOpenRef.current) return
+            const height = `${Math.ceil(panel.getBoundingClientRect().height)}px`
             if (height === lastHeight) return
             lastHeight = height
             layout.style.setProperty('--mobile-controls-height', height)
@@ -149,6 +159,7 @@ export const ControlPanel = memo(function ControlPanel({
                                 mainMonitorMode={mainMonitorMode}
                                 isMainMonitorWide={isMainMonitorWide}
                                 onToggleMainMonitorStyle={onToggleMainMonitorStyle}
+                                disabled={isCompartmentActive}
                                 compact
                             />
                         )}
@@ -196,6 +207,9 @@ export const ControlPanel = memo(function ControlPanel({
                             includeRouteMap={!isDesktop}
                             isRouteMapOpen={isRouteMapOpen}
                             onToggleRouteMap={onToggleRouteMap}
+                            includeCompartment={isKmb && !isDesktop}
+                            compartmentVariant={compartmentVariant}
+                            onCompartmentVariantChange={onCompartmentVariantChange}
                             includeAuxiliary={isKmb}
                             routeSelected={routeSelected}
                 />
@@ -215,6 +229,22 @@ export const ControlPanel = memo(function ControlPanel({
                                 onClick={() => dispatch(setUiMode(isLight ? 'night' : 'light'))}
                             />
                         </div>
+                        {isKmb && onCompartmentVariantChange && (
+                            <div className="control-panel__position-settings" role="group" aria-label={text.compartmentScene}>
+                                <span className="control-panel__heading">{text.compartmentScene}</span>
+                                <SegmentedControl.Root
+                                    size="2"
+                                    value={compartmentVariant}
+                                    onValueChange={onCompartmentVariantChange}
+                                >
+                                    {COMPARTMENT_VARIANTS.map(variantKey => (
+                                        <SegmentedControl.Item key={variantKey} value={variantKey}>
+                                            {appText.compartmentVariantsShort[variantKey]}
+                                        </SegmentedControl.Item>
+                                    ))}
+                                </SegmentedControl.Root>
+                            </div>
+                        )}
                         <div className="control-panel__position-settings" role="group" aria-label={text.panelPosition}>
                             <span className="control-panel__heading">{text.panelPosition}</span>
                             <SegmentedControl.Root
@@ -255,12 +285,19 @@ export const ControlPanel = memo(function ControlPanel({
                             mainMonitorMode={mainMonitorMode}
                             isMainMonitorWide={isMainMonitorWide}
                             onToggleMainMonitorStyle={onToggleMainMonitorStyle}
+                            disabled={isCompartmentActive}
                         />
                     )}
                     {isDesktop && onToggleRouteMap && (
                         <RouteMapButton
                             isRouteMapOpen={isRouteMapOpen}
                             onToggleRouteMap={onToggleRouteMap}
+                        />
+                    )}
+                    {isKmb && isDesktop && onCompartmentVariantChange && (
+                        <CompartmentSceneButton
+                            compartmentVariant={compartmentVariant}
+                            onCompartmentVariantChange={onCompartmentVariantChange}
                         />
                     )}
                     {isKmb && <StopBellButton />}

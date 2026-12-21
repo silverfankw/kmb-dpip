@@ -31,11 +31,16 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
             return
         }
 
-        if (measurement.getBoundingClientRect().width <= availableWidth) {
+        if (measurement.offsetWidth <= availableWidth) {
             upcomingFitCache.set(cacheKey, stopEn)
             setVisibleEnglish(stopEn)
             return
         }
+
+        const scaleX = measurement.offsetWidth > 0
+            ? measurement.getBoundingClientRect().width / measurement.offsetWidth
+            : 1
+        const scaledAvailableWidth = availableWidth * (Number.isFinite(scaleX) && scaleX > 0 ? scaleX : 1)
 
         const wordEnds = [...stopEn.matchAll(/\S+/g)].map(match => match.index + match[0].length)
         const range = document.createRange()
@@ -46,7 +51,7 @@ export const UpcomingStopNameDisplay = memo(function UpcomingStopNameDisplay({ s
         while (start < end) {
             const middle = Math.floor((start + end) / 2)
             range.setEnd(textNode, wordEnds[middle])
-            if (range.getBoundingClientRect().width <= availableWidth) start = middle + 1
+            if (range.getBoundingClientRect().width <= scaledAvailableWidth) start = middle + 1
             else end = middle
         }
         // A single oversized first word is clipped, never condensed.

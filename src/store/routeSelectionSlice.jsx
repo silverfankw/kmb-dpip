@@ -110,7 +110,7 @@ export const selectRouteThunk = createAsyncThunk(
                 return selectedRoute
             }
 
-            const { route, bound, service_type, orig_tc, orig_en, dest_tc, dest_en, specialRemark, isCustom, customId } = selectedRoute
+            const { route, bound, service_type, orig_tc, orig_en, dest_tc, dest_en, specialRemark, type, isCustom, customId } = selectedRoute
 
             dispatch(applySelectedRoute({
                 routeHasTwoBound,
@@ -127,6 +127,7 @@ export const selectRouteThunk = createAsyncThunk(
                     dest_en,
                     service_type,
                     specialRemark: specialRemark ?? "",
+                    type: Array.isArray(type) ? type : [],
                     ...(isCustom && { isCustom: true, customId }),
                 },
             }))

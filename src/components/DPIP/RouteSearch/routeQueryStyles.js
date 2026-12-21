@@ -16,7 +16,11 @@ export const SELECT_THEME = {
     optionSelectedText: 'var(--accent-12)',
 }
 
-export const createRouteSelectStyles = (isMobile, selectTheme = SELECT_THEME) => ({
+export const createRouteSelectStyles = (isMobile, selectTheme = SELECT_THEME, isDesktop = !isMobile) => ({
+    container: base => ({
+        ...base,
+        width: '100%',
+    }),
     control: (base, state) => ({
         ...base,
         background: selectTheme.controlBackground,
@@ -47,6 +51,7 @@ export const createRouteSelectStyles = (isMobile, selectTheme = SELECT_THEME) =>
     menuPortal: base => ({
         ...base,
         zIndex: 99999,
+        ...(isDesktop ? { minWidth: 'min(760px, calc(100vw - 32px))' } : {}),
     }),
     menuList: base => ({
         ...base,

@@ -1,5 +1,7 @@
 import { buildRouteKey, normalizeValue, routeStoreConfig } from '../../store/storeConfig.js'
 import { calculateHaversineMeters } from '../routeMap/routeMapPath.js'
+import { normalizeRouteTypes } from './routeTypes.js'
+import { flattenStopName, hasStopNameSeparators } from './stopNameFormatters.js'
 
 const operatorFields = {
     kmb: { originZh: 'orig_tc', destinationZh: 'dest_tc', hasServiceType: true },
@@ -24,10 +26,38 @@ const isHongKongCoordinate = (lat, long) =>
     long >= 113.82 &&
     long <= 114.45
 
+const FALLBACK_WELCOME_STOPS = {
+    NOTESTARTKMB01: {
+        id: 'NOTESTARTKMB01',
+        zh: '歡迎乘坐九龍巴士',
+        en: 'WELCOME ABOARD',
+    },
+    NOTESTARTLWB01: {
+        id: 'NOTESTARTLWB01',
+        zh: '歡迎乘坐龍運巴士',
+        en: 'WELCOME ONBOARD|LONG WIN BUS',
+    },
+    NOTESTARTKMBHK2: {
+        id: 'NOTESTARTKMBHK2',
+        zh: '九巴遊香港>HK2天際漫遊',
+        en: 'WELCOME ABOARD|KMB TOUR HK>HK2 "SKYWALK"',
+    },
+}
+
 export const getWelcomeStopId = route => {
     if (route === 'HK2') return 'NOTESTARTKMBHK2'
     return /^(A|E|NA|S64)/.test(route) || lwbWelcomeRoutes.has(route)
         ? 'NOTESTARTLWB01' : 'NOTESTARTKMB01'
+}
+
+export const resolveWelcomeStop = (routeNumber = '', welcomeStops = {}) => {
+    const welcomeId = getWelcomeStopId(routeNumber)
+    return (
+        welcomeStops?.[welcomeId] ??
+        FALLBACK_WELCOME_STOPS[welcomeId] ??
+        welcomeStops?.NOTESTARTKMB01 ??
+        FALLBACK_WELCOME_STOPS.NOTESTARTKMB01
+    )
 }
 
 export const getStopDirectionCode = (stopId) => {
@@ -249,15 +279,16 @@ const normalizeRouteFields = (source, context, operator) => {
         bound: requireText(source.bound, `${context}.bound`),
         service_type: fields.hasServiceType
             ? requireText(source.service_type, `${context}.service_type`) : '',
-        orig_tc: requireText(source[fields.originZh], `${context}.${fields.originZh}`),
-        orig_en: requireText(
+        orig_tc: flattenStopName(requireText(source[fields.originZh], `${context}.${fields.originZh}`), 'zh'),
+        orig_en: flattenStopName(requireText(
             source.orig_en === undefined && operator === 'kmb' ? source.ORIG_EN : source.orig_en,
             `${context}.orig_en`
-        ),
-        dest_tc: requireText(source[fields.destinationZh], `${context}.${fields.destinationZh}`),
-        dest_en: requireText(source.dest_en, `${context}.dest_en`),
+        ), 'en'),
+        dest_tc: flattenStopName(requireText(source[fields.destinationZh], `${context}.${fields.destinationZh}`), 'zh'),
+        dest_en: flattenStopName(requireText(source.dest_en, `${context}.dest_en`), 'en'),
         specialRemark: normalizeValue(source.special_remark_tc ?? source.special_remark_en ?? source.specialRemark ?? ''),
         route_cancelled: source.route_cancelled === true,
+        type: normalizeRouteTypes(source.type, operator),
     }
 }
 
@@ -276,14 +307,21 @@ const createStopNormalizer = (stopLookup, operator) => {
         }
 
         const hasCoords = isHongKongCoordinate(stop.lat, stop.long)
+        const rawZh = requireText(stop.stop_name_zh ?? stop.name_tc, `stops.${operator}.${stopId}.stop_name_zh`)
+        const rawEnSource = requireText(stop.stop_name_en ?? stop.name_en, `stops.${operator}.${stopId}.stop_name_en`)
+        const legacyWrapEn = stop.stop_name_wrap_en != null && stop.stop_name_wrap_en !== ''
+            ? requireText(stop.stop_name_wrap_en, `stops.${operator}.${stopId}.stop_name_wrap_en`)
+            : ''
+        const rawEn = hasStopNameSeparators(rawEnSource) ? rawEnSource : (legacyWrapEn || rawEnSource)
+        const zh = flattenStopName(rawZh, 'zh')
+        const en = flattenStopName(rawEn, 'en')
         const normalizedStop = {
             id: stopId,
-            zh: requireText(stop.stop_name_zh ?? stop.name_tc, `stops.${operator}.${stopId}.stop_name_zh`),
-            en: requireText(stop.stop_name_en ?? stop.name_en, `stops.${operator}.${stopId}.stop_name_en`),
+            zh,
+            en,
             ...(hasCoords && { lat: stop.lat, long: stop.long }),
-            ...(stop.stop_name_wrap_en != null && stop.stop_name_wrap_en !== '' && {
-                stop_name_wrap_en: requireText(stop.stop_name_wrap_en, `stops.${operator}.${stopId}.stop_name_wrap_en`),
-            }),
+            ...(hasStopNameSeparators(rawZh) && { rawZh }),
+            ...(hasStopNameSeparators(rawEn) && { rawEn }),
         }
         normalizedStops.set(stopId, normalizedStop)
         return normalizedStop

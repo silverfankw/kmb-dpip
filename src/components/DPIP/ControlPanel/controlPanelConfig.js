@@ -4,6 +4,7 @@ const controlPanelText = {
         quickControls: '快捷控制',
         settings: '設定',
         panelPosition: '控制列位置',
+        compartmentScene: '3D 紅巴車廂 (ATENU)',
         positions: { left: '靠左', center: '置中', right: '靠右' },
         collapseControls: '收起控制',
         expandControls: '展開控制',
@@ -39,6 +40,7 @@ const controlPanelText = {
         fullscreenUnsupported: '此瀏覽器不支援全螢幕顯示',
         fullscreenLandscapeOnly: '僅限橫向視窗使用全螢幕',
         fullscreenWideDisabled: '寬屏模式不支援全螢幕',
+        wideDisabledIn3d: '3D 車廂模式不支援切換寬屏',
         fullscreenError: '未能開啟全螢幕，請再試一次。',
     },
     en: {
@@ -46,6 +48,7 @@ const controlPanelText = {
         quickControls: 'Quick controls',
         settings: 'Settings',
         panelPosition: 'Panel position',
+        compartmentScene: '3D Red Bus Compartment (ATENU)',
         positions: { left: 'Left', center: 'Center', right: 'Right' },
         collapseControls: 'Collapse',
         expandControls: 'Expand controls',
@@ -81,6 +84,7 @@ const controlPanelText = {
         fullscreenUnsupported: 'Fullscreen is not supported in this browser',
         fullscreenLandscapeOnly: 'Fullscreen requires a landscape viewport',
         fullscreenWideDisabled: 'Fullscreen is unavailable in wide mode',
+        wideDisabledIn3d: 'Wide mode is unavailable in 3D compartment view',
         fullscreenError: 'Could not open fullscreen. Please try again.',
     },
 }

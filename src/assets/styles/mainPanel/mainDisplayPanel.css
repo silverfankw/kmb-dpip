@@ -101,6 +101,11 @@
     transform-origin: center;
 }
 
+.main-display-panel__stop-name-zh--wrapped {
+    text-align: center;
+    line-height: 1.15;
+}
+
 .main-display-panel__stop-name-en {
     display: none;
     text-align: center;

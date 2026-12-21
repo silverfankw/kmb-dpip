@@ -11,12 +11,22 @@ import { Progress } from '@radix-ui/themes'
 import { MapPin } from 'lucide-react'
 import { FeatureErrorBoundary } from '@components/Common/FeatureErrorBoundary'
 import ResizableMonitorShell from '@components/Layout/ResizableMonitorShell'
+import {
+	readStoredCompartmentVariant,
+	saveCompartmentVariant,
+} from '@components/BusCompartment/busCompartmentProjection'
 import '@styles/routeSearch/routeQuerySection.css'
 
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { getRoutesThunk } from "@store/routeSlice"
 import { buildRouteSelectionKey } from '@store/storeConfig'
 import { buildStoredSelection, buildCtbStops, buildCtbDisplayData } from './utils/common/appData.js'
+import { resolveWelcomeStop } from './utils/routeData/routeDataAdapters.js'
+import {
+	buildStopDisplaySyncKey,
+	getStopRawEn,
+	getStopRawZh,
+} from './utils/routeData/stopNameFormatters.js'
 import {
 	changeBoundThunk, selectRouteThunk,
 	setCurrentStopIndex, toPrevStop, toNextStop,
@@ -30,6 +40,7 @@ const CustomRoutePage = lazy(() =>
 const SimulatorRouteMap = lazy(() =>
 	import('@components/RouteMap/SimulatorRouteMap').then(module => ({ default: module.SimulatorRouteMap }))
 )
+const BusCompartmentScene = lazy(() => import('@components/BusCompartment/BusCompartmentScene'))
 
 // Semantic CSS class names; layout and monitor styles are defined in appChrome.css & routeQuerySection.css.
 const styles = {
@@ -168,6 +179,65 @@ const ConnectedSimulatorRouteMap = memo(function ConnectedSimulatorRouteMap({
 	)
 })
 
+const ConnectedBusCompartment = memo(function ConnectedBusCompartment({
+	variant,
+	uiMode,
+	company,
+	mainContent,
+	auxContent,
+}) {
+	const stopPressed = useSelector(state => state.userPreference.stopPressed)
+	const { currentStopZh, currentStopEn, stopSyncKey } = useSelector(state => {
+		const { isUserSelectedRoute, routeDetail, currentStopIndex } = state.routeSelection
+		if (!isUserSelectedRoute || !routeDetail?.stops?.length) {
+			const defaultWelcome = resolveWelcomeStop('', state.route.welcomeStops)
+			const zhRaw = getStopRawZh(defaultWelcome)
+			const enRaw = getStopRawEn(defaultWelcome)
+			return {
+				currentStopZh: zhRaw,
+				currentStopEn: enRaw,
+				stopSyncKey: buildStopDisplaySyncKey({ routeKey: 'default', stopIndex: 0, zhRaw, enRaw }),
+			}
+		}
+		const routeKey = buildRouteSelectionKey(routeDetail)
+		if (currentStopIndex === 0) {
+			const welcomeStop = resolveWelcomeStop(routeDetail.route, state.route.welcomeStops)
+			const resolvedWelcome = routeDetail.firstStopWelcome?.id === welcomeStop.id
+				? routeDetail.firstStopWelcome
+				: welcomeStop
+			const zhRaw = getStopRawZh(resolvedWelcome)
+			const enRaw = getStopRawEn(resolvedWelcome)
+			return {
+				currentStopZh: zhRaw,
+				currentStopEn: enRaw,
+				stopSyncKey: buildStopDisplaySyncKey({ routeKey, stopIndex: 0, zhRaw, enRaw }),
+			}
+		}
+		const stop = routeDetail.stops[currentStopIndex] ?? routeDetail.stops[0]
+		const zhRaw = getStopRawZh(stop)
+		const enRaw = getStopRawEn(stop)
+		return {
+			currentStopZh: zhRaw,
+			currentStopEn: enRaw,
+			stopSyncKey: buildStopDisplaySyncKey({ routeKey, stopIndex: currentStopIndex, zhRaw, enRaw }),
+		}
+	}, shallowEqual)
+
+	return (
+		<BusCompartmentScene
+			variant={variant}
+			uiMode={uiMode}
+			company={company}
+			stopPressed={stopPressed}
+			currentStopZh={currentStopZh}
+			currentStopEn={currentStopEn}
+			stopSyncKey={stopSyncKey}
+			mainContent={mainContent}
+			auxContent={auxContent}
+		/>
+	)
+})
+
 const MAIN_MONITOR_MODES = ['normal', 'wide-flat', 'wide-trapezoid']
 
 const App = () => {
@@ -181,6 +251,8 @@ const App = () => {
 	const [ctbRoute, setCtbRoute] = useState(null)
 	const [ctbStopIndex, setCtbStopIndex] = useState(0)
 	const isKmb = company === 'kmb'
+	const [compartmentVariant, setCompartmentVariant] = useState(readStoredCompartmentVariant)
+	const isCompartmentActive = isKmb && compartmentVariant !== 'off'
 	const [mainMonitorMode, setMainMonitorMode] = useState('normal')
 	const isMainMonitorWide = mainMonitorMode !== 'normal'
 	const isMainMonitorWideFlat = mainMonitorMode === 'wide-flat'
@@ -207,6 +279,8 @@ const App = () => {
 	const appText = getAppTextConfig(language)
 	const queryRoute = isKmb ? routeDetail : ctbRoute
 	const hasQueryRoute = isKmb ? isUserSelectedRoute : Boolean(ctbRoute)
+	const isUpperDeckCompartment = isCompartmentActive && compartmentVariant === 'upper-deck'
+	const isCompartmentMonitorIntegrated = isCompartmentActive && !isCustomRouteOpen && !routeLoadError && !loadingError
 	const mainMonitorStyle = isMainMonitorWide ? styles.mainMonitorWideStyle : styles.monitorStyle
 	const ctbStops = useMemo(() => buildCtbStops(ctbRoute), [ctbRoute])
 	const ctbDisplayData = useMemo(
@@ -233,12 +307,17 @@ const App = () => {
 		onSwitchDirection: () => { if (oppositeCtbRoute) selectCtbRoute(oppositeCtbRoute) },
 	}), [ctbStopIndex, ctbRoute, oppositeCtbRoute, selectCtbRoute])
 	const toggleMainMonitorStyle = useCallback(() => {
+		if (isCompartmentActive) return
 		setMainMonitorMode(mode => MAIN_MONITOR_MODES[(MAIN_MONITOR_MODES.indexOf(mode) + 1) % MAIN_MONITOR_MODES.length])
-	}, [])
+	}, [isCompartmentActive])
 	const toggleCustomRoutePage = useCallback(() => setIsCustomRouteOpen(open => !open), [])
 	const closeCustomRoutePage = useCallback(() => setIsCustomRouteOpen(false), [])
 	const toggleRouteMap = useCallback(() => setIsRouteMapOpen(open => !open), [])
 	const closeRouteMap = useCallback(() => setIsRouteMapOpen(false), [])
+	const handleCompartmentVariantChange = useCallback((nextVariant) => {
+		setCompartmentVariant(nextVariant)
+		saveCompartmentVariant(nextVariant)
+	}, [])
 	const handleSelectKmbStopIndex = useCallback(idx => { dispatch(setCurrentStopIndex(idx)) }, [dispatch])
 	const handleRetryLoadRoutes = useCallback(() => { dispatch(getRoutesThunk({ force: true })) }, [dispatch])
 	const handlePrevKmbStop = useCallback(() => { dispatch(toPrevStop()) }, [dispatch])
@@ -328,10 +407,39 @@ const App = () => {
 				saveToLocalStorage={saveToLocalStorage}
 				saveToLocalStorageNow={saveToLocalStorageNow}
 			/>
-			<Background uiMode={uiMode} company={company} />
+			{isCompartmentActive ? (
+				<FeatureErrorBoundary feature="3D bus compartment">
+					<Suspense fallback={<Background uiMode={uiMode} company={company} />}>
+						<ConnectedBusCompartment
+							variant={compartmentVariant}
+							uiMode={uiMode}
+							company={company}
+							mainContent={isCompartmentMonitorIntegrated && !isUpperDeckCompartment ? (
+								<MainDisplayPanel
+									monitorStyle={styles.monitorStyle}
+									screenTarget={mainScreenTarget}
+									isWide={false} />
+							) : null}
+							auxContent={isCompartmentMonitorIntegrated && isUpperDeckCompartment ? (
+								<AuxiliaryDisplayPanel
+									monitorStyle={styles.monitorStyle}
+									screenTarget={secScreenTarget} />
+							) : null}
+						/>
+					</Suspense>
+				</FeatureErrorBoundary>
+			) : (
+				<Background uiMode={uiMode} company={company} />
+			)}
 
 			{/* rootContainer to footer to stick at bottom */}
-			<div className={styles.rootContainer} data-company={company} data-theme={uiMode}>
+			<div
+				className={styles.rootContainer}
+				data-company={company}
+				data-theme={uiMode}
+				data-compartment-active={isCompartmentActive}
+				data-compartment-integrated={isCompartmentMonitorIntegrated}
+			>
 				<div className={styles.contentContainer} tabIndex={1}>
 					<AppToolbar
 						company={company}
@@ -406,6 +514,7 @@ const App = () => {
 							</>
 						) : routeLoadError || loadingError ?
 							(<ErrorMessage error={routeLoadError || loadingError} onRetry={routeLoadError ? handleRetryLoadRoutes : undefined} />) :
+							isCompartmentMonitorIntegrated ? null :
 							(<>
 								<ResizableMonitorShell
 									className={isMainMonitorWideFlat ? styles.monitorShellWideFlat : isMainMonitorWideTrapezoid ? styles.monitorShellWide : styles.monitorShell}
@@ -437,11 +546,13 @@ const App = () => {
 							uiMode={uiMode}
 							mainScreenTarget={mainScreenTarget}
 							secScreenTarget={secScreenTarget}
-							mainMonitorMode={isKmb ? mainMonitorMode : 'normal'}
-							isMainMonitorWide={isKmb && isMainMonitorWide}
+							mainMonitorMode={isCompartmentMonitorIntegrated ? 'normal' : (isKmb ? mainMonitorMode : 'normal')}
+							isMainMonitorWide={isKmb && !isCompartmentMonitorIntegrated && isMainMonitorWide}
 							onToggleMainMonitorStyle={toggleMainMonitorStyle}
 							isRouteMapOpen={isRouteMapOpen}
-							onToggleRouteMap={toggleRouteMap} />
+							onToggleRouteMap={toggleRouteMap}
+							compartmentVariant={compartmentVariant}
+							onCompartmentVariantChange={handleCompartmentVariantChange} />
 					</section>
 					</div>
 					)}

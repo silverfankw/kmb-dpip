@@ -37,6 +37,9 @@ export default defineConfig({
           if (pkg === 'maplibre-gl') {
             return 'maplibre-gl';
           }
+          if (pkg === 'three') {
+            return 'three-vendor';
+          }
           return 'vendor';
         }
       }

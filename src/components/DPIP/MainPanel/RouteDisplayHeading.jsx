@@ -3,6 +3,7 @@ import { useSelector } from "react-redux"
 import { TripleArrow } from "@components"
 import { usePageVisibility } from "@hooks"
 import { buildRouteSelectionKey } from '@store/storeConfig'
+import { flattenStopName } from '@utils'
 import "@styles/mainPanel/routeDisplayHeading.css"
 import {
     HEADING_STAGE_INTERVAL,
@@ -75,8 +76,8 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
         return () => clearTimeout(t)
     }, [stage, stageSequence, isPageVisible])
 
-    const zh = routeDetail?.stops?.[lastStopIndex]?.zh
-    const en = routeDetail?.stops?.[lastStopIndex]?.en
+    const zh = flattenStopName(routeDetail?.stops?.[lastStopIndex]?.zh, 'zh')
+    const en = flattenStopName(routeDetail?.stops?.[lastStopIndex]?.en, 'en')
     const route = routeDetail.route
     const routeLength = String(route ?? "").length
     const isShortRouteNumber = routeLength > 0 && routeLength <= 3
@@ -123,7 +124,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                     const columnGap = parseFloat(boardStyle.columnGap) || 0
                     const fixedColumnsWidth = Array.from(element.children)
                         .filter(child => child !== destination)
-                        .reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
+                        .reduce((sum, child) => sum + child.offsetWidth, 0)
                     const maxWidth = Math.max(0, boardContentWidth - fixedColumnsWidth - columnGap * 3)
                     const { paddingLeft, paddingRight } = window.getComputedStyle(destination)
                     const padding = parseFloat(paddingLeft) + parseFloat(paddingRight)

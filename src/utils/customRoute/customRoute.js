@@ -1,4 +1,5 @@
-import { getWelcomeStopId } from '../routeData/routeDataAdapters.js'
+import { resolveWelcomeStop } from '../routeData/routeDataAdapters.js'
+import { flattenStopName } from '../routeData/stopNameFormatters.js'
 import { routeStoreConfig } from '../../store/storeConfig.js'
 
 export const CUSTOM_ROUTE_NUMBER_PATTERN = /^(?:NA|NB|[A-Z])?[1-9]\d{0,2}[A-Z]?$/
@@ -27,8 +28,8 @@ const getStopSearchEntries = (stops) => {
     if (!entries) {
         entries = stops.map(stop => ({
             stop,
-            zhLower: stop.zh.toLowerCase(),
-            enLower: stop.en.toLowerCase(),
+            zhLower: flattenStopName(stop.zh, 'zh').toLowerCase(),
+            enLower: flattenStopName(stop.en, 'en').toLowerCase(),
         }))
         stopSearchEntriesCache.set(stops, entries)
     }
@@ -57,17 +58,8 @@ export const filterStops = (stops = [], query = '') => {
     return [...exactOrPrefix, ...substring]
 }
 
-export const resolveCustomRouteWelcomeStop = (routeNumber, welcomeStops = {}) => {
-    const welcomeId = getWelcomeStopId(routeNumber)
-    return (
-        welcomeStops[welcomeId] ??
-        welcomeStops.NOTESTARTKMB01 ?? {
-            id: welcomeId,
-            zh: '歡迎乘搭九巴',
-            en: 'WELCOME ABOARD KMB',
-        }
-    )
-}
+export const resolveCustomRouteWelcomeStop = (routeNumber, welcomeStops = {}) =>
+    resolveWelcomeStop(routeNumber, welcomeStops)
 
 export const createCustomRoute = ({
     operator = routeStoreConfig.defaultOperator,
@@ -94,10 +86,10 @@ export const createCustomRoute = ({
         route: normalized,
         bound: 'O',
         service_type: operator === 'kmb' ? '1' : '',
-        orig_tc: firstStop.zh,
-        orig_en: firstStop.en,
-        dest_tc: lastStop.zh,
-        dest_en: lastStop.en,
+        orig_tc: flattenStopName(firstStop.zh, 'zh'),
+        orig_en: flattenStopName(firstStop.en, 'en'),
+        dest_tc: flattenStopName(lastStop.zh, 'zh'),
+        dest_en: flattenStopName(lastStop.en, 'en'),
         specialRemark: '',
         route_cancelled: false,
         isCustom: true,

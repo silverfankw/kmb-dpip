@@ -1,18 +1,22 @@
 import { memo, useCallback, useLayoutEffect, useRef } from "react"
 import { useObservedFit } from '@hooks'
+import { flattenStopName } from '@utils'
 import "@styles/shared/animation.css"
 import "@styles/mainPanel/compactStopProgress.css"
 import { getEnglishLines } from './mainPanelConfig'
 
 const StopNames = memo(function StopNames({ stop, isCurrent = false, isWide = false }) {
     const namesRef = useRef(null)
-    const englishLines = getEnglishLines(stop.en)
+    const stopZh = flattenStopName(stop?.zh, 'zh')
+    const stopEn = flattenStopName(stop?.en, 'en')
+    const englishLines = getEnglishLines(stopEn)
     const isMultilineEnglish = englishLines.length === 2
 
     const fit = useCallback(() => {
         const names = namesRef.current
         if (!names) return
-        const availableWidth = names.getBoundingClientRect().width
+        const isIn3dScene = Boolean(names.closest('.bus-tv-projector'))
+        const availableWidth = isIn3dScene ? names.clientWidth : names.getBoundingClientRect().width
         if (!availableWidth) return
 
         const measurements = Array.from(names.children, line => {
@@ -30,7 +34,7 @@ const StopNames = memo(function StopNames({ stop, isCurrent = false, isWide = fa
 
     useLayoutEffect(() => {
         fit()
-    }, [fit, stop.zh, stop.en, isCurrent, isWide])
+    }, [fit, stopZh, stopEn, isCurrent, isWide])
 
     useObservedFit(() => {
         const names = namesRef.current
@@ -43,7 +47,7 @@ const StopNames = memo(function StopNames({ stop, isCurrent = false, isWide = fa
             className={`compact-stop-progress__names${isMultilineEnglish ? " compact-stop-progress__names--multiline" : ""}`}
             ref={namesRef}
         >
-            <div className="compact-stop-progress__zh" lang="zh-Hant"><span>{stop.zh}</span></div>
+            <div className="compact-stop-progress__zh" lang="zh-Hant"><span>{stopZh}</span></div>
             <div className="compact-stop-progress__en" lang="en">
                 <span>
                     {englishLines[0]}

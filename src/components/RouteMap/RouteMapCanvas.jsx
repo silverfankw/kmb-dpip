@@ -2,6 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import '@styles/routeMap/routeMap.css'
 import maplibregl from 'maplibre-gl'
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
+import { flattenStopName } from '@utils'
 import { calculateGeoJsonBounds } from '@utils/routeMap/routeMapPath'
 import {
     ROUTE_ARROW_IMAGE_ID,
@@ -57,8 +58,8 @@ const buildPopupHtml = ({ stop, stopNumber, role, language = 'zh', text }) => {
                 <span>${escapeHtml(text.stopRowLabel(stopNumber - 1))}</span>
                 ${roleBadge}
             </div>
-            <div class="custom-route-map__popup-zh">${escapeHtml(stop.zh)}</div>
-            <div class="custom-route-map__popup-en">${escapeHtml(stop.en)}</div>
+            <div class="custom-route-map__popup-zh">${escapeHtml(flattenStopName(stop.zh, 'zh'))}</div>
+            <div class="custom-route-map__popup-en">${escapeHtml(flattenStopName(stop.en, 'en'))}</div>
             ${metaHtml}
             ${coordsHtml}
         </div>
@@ -391,7 +392,9 @@ export const RouteMapCanvas = memo(function RouteMapCanvas({
             const displayLat = entry.coords.lat + Math.sin(angle) * offsetRadius
             const displayLng = entry.coords.lng + Math.cos(angle) * offsetRadius
 
-            const stopTitle = language === 'en' ? entry.stop.en : entry.stop.zh
+            const stopTitle = language === 'en'
+                ? flattenStopName(entry.stop.en, 'en')
+                : flattenStopName(entry.stop.zh, 'zh')
             const { wrapper, pin } = buildMarkerElement({
                 stopNumber: entry.stopNumber,
                 role,

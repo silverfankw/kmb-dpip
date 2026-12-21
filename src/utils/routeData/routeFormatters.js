@@ -1,4 +1,4 @@
-import { routeUtilityConfig, parseRouteNumber } from './routeUtilityConfig'
+import { routeUtilityConfig, parseRouteNumber } from './routeUtilityConfig.js'
 import { buildRouteKey, getRouteOperator } from '../../store/storeConfig.js'
 
 export const itemSeparator = routeUtilityConfig.label.itemSeparator
@@ -10,7 +10,18 @@ export const specialTripKey = routeUtilityConfig.label.specialTripKey
 const MAX_SEARCH_RESULTS = 50
 const EMPTY_SEARCH_RESULT = { matches: [], letters: [], nextCharacters: new Set() }
 
-export const buildRouteSearchIndex = routeOptions => {
+export const filterRouteOptionsByType = (routeOptions = [], selectedTypes = []) => {
+    const activeTypes = Array.isArray(selectedTypes)
+        ? selectedTypes.filter(Boolean)
+        : (selectedTypes ? [selectedTypes] : [])
+    if (activeTypes.length === 0) return routeOptions
+    return routeOptions.filter(option =>
+        Array.isArray(option.routeTypes) &&
+        activeTypes.every(typeCode => option.routeTypes.includes(typeCode))
+    )
+}
+
+export const buildRouteSearchIndex = (routeOptions, maxResults = MAX_SEARCH_RESULTS) => {
     const index = new Map([['', { matches: [], letters: [], nextCharacters: new Set() }]])
 
     routeOptions.forEach(option => {
@@ -22,7 +33,7 @@ export const buildRouteSearchIndex = routeOptions => {
                 result = { matches: [], letters: [], nextCharacters: new Set() }
                 index.set(prefix, result)
             }
-            if (result.matches.length < MAX_SEARCH_RESULTS) result.matches.push(option)
+            if (result.matches.length < maxResults) result.matches.push(option)
             if (number[length]) result.nextCharacters.add(number[length])
         }
     })
@@ -68,6 +79,7 @@ export const createRouteOption = (route, language = 'zh') => {
         isSpecial,
         isCancelled,
         isCustom,
+        routeTypes: Array.isArray(route.type) ? route.type : [],
         specialRemarkLabel: remark || '',
     }
 }

@@ -1,7 +1,11 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { shallowEqual, useSelector, useDispatch } from 'react-redux'
-import { Text } from '@radix-ui/themes'
-import { Expand, IdCard, Map as MapIcon, Maximize, Ratio, Shrink } from 'lucide-react'
+import { Button, DropdownMenu, Text, Tooltip } from '@radix-ui/themes'
+import { Box, Expand, IdCard, Map as MapIcon, Maximize, Ratio, Shrink } from 'lucide-react'
+import {
+    COMPARTMENT_VARIANTS,
+    DEFAULT_COMPARTMENT_VARIANT,
+} from '@components/BusCompartment/busCompartmentProjection'
 import { getAppTextConfig } from '@components/sharedComponentConfig'
 import { setCustomizeDriverInfoToggle } from '@store/userPreferenceSlice'
 import { ControlButton } from './ControlButton'
@@ -13,6 +17,7 @@ export const MonitorModeButton = memo(function MonitorModeButton({
     mainMonitorMode = 'normal',
     isMainMonitorWide,
     onToggleMainMonitorStyle,
+    disabled = false,
     compact = false,
 }) {
     const { isDesktop } = useWindowSize()
@@ -21,18 +26,20 @@ export const MonitorModeButton = memo(function MonitorModeButton({
     const text = getControlPanelText(language)
     const iconSize = compact ? 16 : 18
     const actionIconSize = compact ? 12 : 14
-    const effectiveMode = isMainMonitorWide
+    const effectiveMode = !disabled && isMainMonitorWide
         ? (mainMonitorMode === 'wide-flat' ? 'wide-flat' : 'wide-trapezoid')
         : 'normal'
     const isTrapezoid = effectiveMode === 'wide-trapezoid'
     const isFlatWide = effectiveMode === 'wide-flat'
     const desktopLabel = isTrapezoid ? text.normal : isFlatWide ? text.wideBulkhead : text.wide
     const mobileLabel = isTrapezoid ? text.returnToNormal : isFlatWide ? text.tryWideBulkhead : text.tryWide
-    const supportingText = isTrapezoid
-        ? text.wideBulkheadDescription
-        : isFlatWide
-            ? text.wideDescription
-            : text.normalDescription
+    const supportingText = disabled
+        ? text.wideDisabledIn3d
+        : isTrapezoid
+            ? text.wideBulkheadDescription
+            : isFlatWide
+                ? text.wideDescription
+                : text.normalDescription
     const currentModeLabel = isTrapezoid
         ? appText.wideBulkheadDisplayMode
         : isFlatWide
@@ -50,10 +57,11 @@ export const MonitorModeButton = memo(function MonitorModeButton({
             }
             label={compact ? undefined : (isDesktop ? desktopLabel : mobileLabel)}
             supportingText={compact || isDesktop ? undefined : supportingText}
-            accessibleLabel={appText.mainDisplayStyle}
-            tooltip={`${currentModeLabel} · ${appText.mainDisplayStyleTooltip}`}
-            pressed={isMainMonitorWide}
-            onClick={onToggleMainMonitorStyle}
+            accessibleLabel={disabled ? `${appText.mainDisplayStyle} · ${text.wideDisabledIn3d}` : appText.mainDisplayStyle}
+            tooltip={disabled ? text.wideDisabledIn3d : `${currentModeLabel} · ${appText.mainDisplayStyleTooltip}`}
+            pressed={disabled ? false : isMainMonitorWide}
+            disabled={disabled}
+            onClick={disabled ? undefined : onToggleMainMonitorStyle}
         />
     )
 })
@@ -76,12 +84,89 @@ export const RouteMapButton = memo(function RouteMapButton({ isRouteMapOpen = fa
     )
 })
 
+export const CompartmentSceneButton = memo(function CompartmentSceneButton({
+    compartmentVariant = DEFAULT_COMPARTMENT_VARIANT,
+    onCompartmentVariantChange,
+    tile = false,
+}) {
+    const { isMobile } = useWindowSize()
+    const language = useSelector(state => state.userPreference.language)
+    const appText = getAppTextConfig(language)
+    const isActive = compartmentVariant !== 'off'
+    const buttonLabel = isActive
+        ? appText.compartmentVariantsShort[compartmentVariant]
+        : appText.compartmentAction
+    const tooltipText = `${appText.compartmentActionTooltip} · ${appText.compartmentVariants[compartmentVariant]}`
+
+    const triggerButton = (
+        <Button
+            type="button"
+            color={isActive ? 'red' : 'gray'}
+            variant="soft"
+            size="2"
+            className={[
+                'control-button',
+                isActive ? 'control-button--danger' : 'control-button--neutral',
+                tile && 'control-button--tile',
+                isActive && 'control-button--active',
+            ].filter(Boolean).join(' ')}
+            aria-label={tooltipText}
+        >
+            <span className="control-button__icon" aria-hidden="true">
+                <Box size={18} />
+            </span>
+            <span className="control-button__label">{buttonLabel}</span>
+            <span className="control-button__indicator" aria-hidden="true" />
+        </Button>
+    )
+
+    return (
+        <DropdownMenu.Root>
+            <span className="control-button-wrap">
+                {isMobile ? (
+                    <DropdownMenu.Trigger>{triggerButton}</DropdownMenu.Trigger>
+                ) : (
+                    <Tooltip content={tooltipText}>
+                        <DropdownMenu.Trigger>{triggerButton}</DropdownMenu.Trigger>
+                    </Tooltip>
+                )}
+            </span>
+            <DropdownMenu.Content
+                side="top"
+                align="end"
+                sideOffset={8}
+                variant="soft"
+                size="2"
+                onKeyDown={event => {
+                    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                        event.stopPropagation()
+                    }
+                }}
+            >
+                <DropdownMenu.RadioGroup
+                    value={compartmentVariant}
+                    onValueChange={onCompartmentVariantChange}
+                >
+                    {COMPARTMENT_VARIANTS.map(variantKey => (
+                        <DropdownMenu.RadioItem key={variantKey} value={variantKey}>
+                            {appText.compartmentVariants[variantKey]}
+                        </DropdownMenu.RadioItem>
+                    ))}
+                </DropdownMenu.RadioGroup>
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
+    )
+})
+
 export const FuncButtonGroup = memo(function FuncButtonGroup({
     mainScreenTarget, secScreenTarget, mainMonitorMode = 'normal', isMainMonitorWide, onToggleMainMonitorStyle,
     includeMode = true,
     includeRouteMap = false,
     isRouteMapOpen = false,
     onToggleRouteMap,
+    includeCompartment = false,
+    compartmentVariant = DEFAULT_COMPARTMENT_VARIANT,
+    onCompartmentVariantChange,
     includeAuxiliary = true, routeSelected,
 }) {
     const { isDesktop, isLandscape } = useWindowSize()
@@ -159,6 +244,7 @@ export const FuncButtonGroup = memo(function FuncButtonGroup({
                         mainMonitorMode={mainMonitorMode}
                         isMainMonitorWide={isMainMonitorWide}
                         onToggleMainMonitorStyle={onToggleMainMonitorStyle}
+                        disabled={compartmentVariant !== 'off'}
                     />
                 )}
                 <ControlButton
@@ -197,6 +283,13 @@ export const FuncButtonGroup = memo(function FuncButtonGroup({
                         tile
                         isRouteMapOpen={isRouteMapOpen}
                         onToggleRouteMap={onToggleRouteMap}
+                    />
+                )}
+                {includeCompartment && onCompartmentVariantChange && (
+                    <CompartmentSceneButton
+                        tile
+                        compartmentVariant={compartmentVariant}
+                        onCompartmentVariantChange={onCompartmentVariantChange}
                     />
                 )}
             </div>

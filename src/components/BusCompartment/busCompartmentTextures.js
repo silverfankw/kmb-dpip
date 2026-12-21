@@ -1,0 +1,1678 @@
+import * as THREE from 'three'
+import { getSharedStopCycleOrigin } from '../../utils/routeData/stopNameFormatters.js'
+import {
+    LED_CANVAS_HEIGHT,
+    LED_CANVAS_WIDTH,
+    buildChinesePhaseStrips,
+    buildDotMatrixStrip,
+    buildEnglishPhaseStrips,
+    projectStripToMatrix,
+    renderDotMatrixFrameToCanvas,
+    resolveDisplayMessages,
+    resolveLedTimelineState,
+} from './ledDotMatrix'
+
+const makeCanvas = (width, height) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    return canvas
+}
+
+const finalizeTexture = (canvas, { repeatX = 1, repeatY = 1, srgb = true } = {}) => {
+    const texture = new THREE.CanvasTexture(canvas)
+    if (srgb) {
+        texture.colorSpace = THREE.SRGBColorSpace
+    }
+    if (repeatX > 1 || repeatY > 1) {
+        texture.wrapS = THREE.RepeatWrapping
+        texture.wrapT = THREE.RepeatWrapping
+        texture.repeat.set(repeatX, repeatY)
+    }
+    texture.anisotropy = 4
+    texture.needsUpdate = true
+    return texture
+}
+
+export const createWoodGrainTexture = () => {
+    const canvas = makeCanvas(512, 512)
+    const ctx = canvas.getContext('2d')
+
+    const baseGrad = ctx.createLinearGradient(0, 0, 512, 512)
+    baseGrad.addColorStop(0, '#6e4d34')
+    baseGrad.addColorStop(0.5, '#7e593d')
+    baseGrad.addColorStop(1, '#5e412b')
+    ctx.fillStyle = baseGrad
+    ctx.fillRect(0, 0, 512, 512)
+
+    for (let i = 0; i < 240; i++) {
+        const y = (i / 240) * 512
+        const alpha = 0.045 + (i % 7) * 0.015
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(38, 22, 12, ${alpha})` : `rgba(168, 126, 86, ${alpha * 0.72})`
+        ctx.lineWidth = 1 + (i % 3) * 0.8
+        ctx.beginPath()
+        for (let x = 0; x <= 512; x += 24) {
+            const wave = Math.sin(x * 0.018 + i * 0.37) * 4.5 + Math.cos(x * 0.045 - i * 0.2) * 2
+            if (x === 0) ctx.moveTo(x, y + wave)
+            else ctx.lineTo(x, y + wave)
+        }
+        ctx.stroke()
+    }
+
+    return finalizeTexture(canvas, { repeatX: 2, repeatY: 2 })
+}
+
+export const createTransitFloorTexture = () => {
+    const canvas = makeCanvas(512, 512)
+    const ctx = canvas.getContext('2d')
+
+    const grad = ctx.createLinearGradient(0, 0, 512, 0)
+    grad.addColorStop(0, '#36393e')
+    grad.addColorStop(0.5, '#484c52')
+    grad.addColorStop(1, '#35383d')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 512, 512)
+
+    // Mineral safety-vinyl speckles (characteristic of KMB E500 MMC non-slip floor)
+    let seed = 1356
+    const rand = () => {
+        seed = (seed * 16807) % 2147483647
+        return (seed - 1) / 2147483646
+    }
+
+    const palette = ['#c9c5bc', '#91949a', '#232427', '#dfd8c8', '#6f7278']
+    for (let i = 0; i < 3400; i++) {
+        const x = rand() * 512
+        const y = rand() * 512
+        const size = 0.8 + rand() * 1.9
+        ctx.fillStyle = palette[i % palette.length]
+        ctx.globalAlpha = 0.2 + rand() * 0.38
+        ctx.fillRect(x, y, size, size)
+    }
+    ctx.globalAlpha = 1
+
+    return finalizeTexture(canvas, { repeatX: 3, repeatY: 14 })
+}
+
+export const createLedDotMatrixDisplay = (initialZh = '', initialEn = '') => {
+    const canvas = makeCanvas(LED_CANVAS_WIDTH, LED_CANVAS_HEIGHT)
+    const { zhText: initZh, enText: initEn } = resolveDisplayMessages(initialZh, initialEn)
+    const initialStrips = buildChinesePhaseStrips(initZh)
+    const initialStrip = initialStrips[0] ?? buildEnglishPhaseStrips(initEn)[0] ?? buildDotMatrixStrip('')
+    renderDotMatrixFrameToCanvas(canvas, projectStripToMatrix(initialStrip, 0, 0))
+
+    const texture = finalizeTexture(canvas)
+    texture.anisotropy = 8
+
+    const state = {
+        sourceKey: '',
+        zhStrips: [],
+        enStrips: [],
+        renderedFrameKey: '',
+    }
+
+    const update = ({
+        stopZh = '',
+        stopEn = '',
+        syncKey = '',
+        nowMs = 0,
+        reducedMotion = false,
+    } = {}) => {
+        const { zhText, enText } = resolveDisplayMessages(stopZh, stopEn)
+        const effectiveSyncKey = syncKey || `${zhText}\n${enText}`
+        const nextSourceKey = `${effectiveSyncKey}\n${zhText}\n${enText}`
+
+        if (state.sourceKey !== nextSourceKey) {
+            state.sourceKey = nextSourceKey
+            state.zhStrips = buildChinesePhaseStrips(zhText)
+            state.enStrips = buildEnglishPhaseStrips(enText)
+            state.renderedFrameKey = ''
+        }
+
+        const originMs = getSharedStopCycleOrigin(effectiveSyncKey, nowMs)
+        const elapsedMs = Math.max(0, nowMs - originMs)
+        const timeline = resolveLedTimelineState({
+            zhStrips: state.zhStrips,
+            enStrips: state.enStrips,
+            preferEnglishFirst: false,
+            elapsedMs,
+            reducedMotion,
+        })
+
+        const compositeKey = `${nextSourceKey}|${timeline.frameKey}`
+        if (state.renderedFrameKey !== compositeKey) {
+            state.renderedFrameKey = compositeKey
+            const frame = projectStripToMatrix(timeline.strip, timeline.scrollCol, timeline.yOffset)
+            renderDotMatrixFrameToCanvas(canvas, frame)
+            texture.needsUpdate = true
+        }
+    }
+
+    return { canvas, texture, update }
+}
+
+export const createWelcomeLedTexture = () => createLedDotMatrixDisplay().texture
+
+export const createAirVentGrilleTexture = () => {
+    const canvas = makeCanvas(128, 256)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#0c0e12'
+    ctx.fillRect(0, 0, 128, 256)
+
+    // Horizontal recessed black louvered AC vent slats
+    for (let y = 10; y < 246; y += 9) {
+        ctx.fillStyle = '#1f232a'
+        ctx.fillRect(10, y, 108, 4)
+        ctx.fillStyle = '#06080b'
+        ctx.fillRect(10, y + 4, 108, 5)
+    }
+
+    // Subtle center louver divider rib
+    ctx.fillStyle = '#14171d'
+    ctx.fillRect(61, 8, 6, 240)
+
+    return finalizeTexture(canvas)
+}
+
+export const createCeilingHatchTexture = () => {
+    const canvas = makeCanvas(256, 256)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#e5e0d4'
+    ctx.fillRect(0, 0, 256, 256)
+
+    // Subtle flush-mounted rounded-rectangle inspection hatch seam
+    const r = 18
+    const pad = 12
+    const w = 256 - pad * 2
+    const h = 256 - pad * 2
+    ctx.strokeStyle = 'rgba(72, 68, 60, 0.45)'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(pad + r, pad)
+    ctx.lineTo(pad + w - r, pad)
+    ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r)
+    ctx.lineTo(pad + w, pad + h - r)
+    ctx.quadraticCurveTo(pad + w, pad + h, pad + w - r, pad + h)
+    ctx.lineTo(pad + r, pad + h)
+    ctx.quadraticCurveTo(pad, pad + h, pad, pad + h - r)
+    ctx.lineTo(pad, pad + r)
+    ctx.quadraticCurveTo(pad, pad, pad + r, pad)
+    ctx.closePath()
+    ctx.stroke()
+
+    // Small flush quarter-turn fasteners along the perimeter
+    ctx.fillStyle = 'rgba(84, 80, 72, 0.55)'
+    for (const [fx, fy] of [[42, 30], [214, 30], [42, 226], [214, 226], [128, 30], [128, 226]]) {
+        ctx.beginPath()
+        ctx.arc(fx, fy, 3.2, 0, Math.PI * 2)
+        ctx.fill()
+    }
+
+    return finalizeTexture(canvas)
+}
+
+export const createRearviewMirrorTexture = (isLight = false) => {
+    const canvas = makeCanvas(192, 256)
+    const ctx = canvas.getContext('2d')
+
+    // Reflected cabin interior: arched ceiling, window light, dark seat backs & orange pole
+    const bg = ctx.createLinearGradient(0, 0, 192, 256)
+    if (isLight) {
+        bg.addColorStop(0, '#c8c3b8')
+        bg.addColorStop(0.35, '#8c8a82')
+        bg.addColorStop(0.68, '#2d3138')
+        bg.addColorStop(1, '#181b20')
+    } else {
+        bg.addColorStop(0, '#3a4252')
+        bg.addColorStop(0.38, '#202632')
+        bg.addColorStop(0.72, '#11151d')
+        bg.addColorStop(1, '#090c12')
+    }
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, 192, 256)
+
+    // Bright reflected window/aisle highlight patch on lower right
+    ctx.fillStyle = isLight ? 'rgba(240, 248, 255, 0.72)' : 'rgba(147, 197, 253, 0.28)'
+    ctx.beginPath()
+    ctx.ellipse(142, 178, 38, 52, -0.18, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Reflected orange vertical stanchion pole running down the left-center of the mirror
+    const poleGrad = ctx.createLinearGradient(58, 0, 82, 0)
+    poleGrad.addColorStop(0, '#9a5814')
+    poleGrad.addColorStop(0.45, '#ea9c32')
+    poleGrad.addColorStop(1, '#7c440e')
+    ctx.fillStyle = poleGrad
+    ctx.fillRect(60, 12, 20, 232)
+
+    // Reflected dark passenger head/seat silhouettes on right
+    ctx.fillStyle = 'rgba(15, 18, 24, 0.78)'
+    ctx.beginPath()
+    ctx.ellipse(126, 118, 34, 46, 0.12, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Crisp diagonal glass sheen reflection
+    const sheen = ctx.createLinearGradient(0, 0, 192, 192)
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
+    sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)')
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = sheen
+    ctx.fillRect(0, 0, 192, 256)
+
+    return finalizeTexture(canvas)
+}
+
+export const createLeftGreenSignTexture = () => {
+    const canvas = makeCanvas(160, 128)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#15803d'
+    ctx.fillRect(0, 0, 160, 128)
+    ctx.strokeStyle = '#dcfce7'
+    ctx.lineWidth = 4
+    ctx.strokeRect(6, 6, 148, 116)
+
+    ctx.fillStyle = '#fde68a'
+    ctx.fillRect(18, 22, 124, 46)
+    ctx.fillStyle = '#14532d'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 22px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('太平門', 80, 46)
+
+    ctx.fillStyle = '#f0fdf4'
+    ctx.font = '700 18px Arial, sans-serif'
+    ctx.fillText('EXIT', 80, 94)
+
+    return finalizeTexture(canvas)
+}
+
+export const createLeftRedWarningTexture = () => {
+    const canvas = makeCanvas(192, 64)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#b91c1c'
+    ctx.fillRect(0, 0, 192, 64)
+    ctx.strokeStyle = '#fee2e2'
+    ctx.lineWidth = 3
+    ctx.strokeRect(4, 4, 184, 56)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 18px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('嚴禁站立', 96, 24)
+    ctx.font = '700 12px Arial, sans-serif'
+    ctx.fillText('NO STANDING', 96, 46)
+
+    return finalizeTexture(canvas)
+}
+
+export const createCabNoticeStripTexture = () => {
+    const canvas = makeCanvas(512, 48)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#f1f5f9'
+    ctx.fillRect(0, 0, 512, 48)
+    ctx.fillStyle = '#b91c1c'
+    ctx.fillRect(0, 0, 512, 6)
+    ctx.fillRect(0, 42, 512, 6)
+
+    ctx.fillStyle = '#1e293b'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 20px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('行車時請勿與車長談話  DO NOT TALK TO BUS CAPTAIN', 256, 25)
+
+    return finalizeTexture(canvas)
+}
+
+export const createVogelSeatCushionTexture = (isPriority = false) => {
+    const canvas = makeCanvas(512, 640)
+    const ctx = canvas.getContext('2d')
+
+    const centerColor = isPriority ? '#a52630' : '#4d3528'
+    const centerDark = isPriority ? '#7d1b23' : '#3a261c'
+    const bolsterColor = isPriority ? '#e2d7c3' : '#d7c8af'
+    const bolsterShade = isPriority ? '#c9bba3' : '#bda98c'
+
+    const centerGrad = ctx.createLinearGradient(0, 0, 0, 640)
+    centerGrad.addColorStop(0, centerColor)
+    centerGrad.addColorStop(0.65, centerColor)
+    centerGrad.addColorStop(1, centerDark)
+    ctx.fillStyle = centerGrad
+    ctx.fillRect(0, 0, 512, 640)
+
+    const leftGrad = ctx.createLinearGradient(0, 0, 145, 0)
+    leftGrad.addColorStop(0, bolsterShade)
+    leftGrad.addColorStop(1, bolsterColor)
+    ctx.fillStyle = leftGrad
+    ctx.beginPath()
+    ctx.moveTo(0, 130)
+    ctx.quadraticCurveTo(105, 165, 118, 320)
+    ctx.quadraticCurveTo(130, 490, 138, 640)
+    ctx.lineTo(0, 640)
+    ctx.closePath()
+    ctx.fill()
+
+    const rightGrad = ctx.createLinearGradient(367, 0, 512, 0)
+    rightGrad.addColorStop(0, bolsterColor)
+    rightGrad.addColorStop(1, bolsterShade)
+    ctx.fillStyle = rightGrad
+    ctx.beginPath()
+    ctx.moveTo(512, 130)
+    ctx.quadraticCurveTo(407, 165, 394, 320)
+    ctx.quadraticCurveTo(382, 490, 374, 640)
+    ctx.lineTo(512, 640)
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.strokeStyle = 'rgba(28, 18, 12, 0.48)'
+    ctx.lineWidth = 3
+    ctx.setLineDash([7, 5])
+    ctx.beginPath()
+    ctx.moveTo(4, 134)
+    ctx.quadraticCurveTo(107, 168, 120, 320)
+    ctx.quadraticCurveTo(132, 490, 140, 640)
+    ctx.moveTo(508, 134)
+    ctx.quadraticCurveTo(405, 168, 392, 320)
+    ctx.quadraticCurveTo(380, 490, 372, 640)
+    ctx.stroke()
+
+    return finalizeTexture(canvas)
+}
+
+export const createSeatbackStickerTexture = () => {
+    const canvas = makeCanvas(320, 180)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#f4f6f8'
+    ctx.fillRect(0, 0, 320, 180)
+    ctx.fillStyle = '#145a38'
+    ctx.fillRect(0, 42, 320, 138)
+
+    ctx.fillStyle = '#1e293b'
+    ctx.font = '700 18px "Microsoft JhengHei", Arial, sans-serif'
+    ctx.fillText('乘客資訊 · KMB', 16, 28)
+
+    ctx.fillStyle = '#e2f5ea'
+    ctx.font = '700 20px Arial, sans-serif'
+    ctx.fillText('HEARTBEAT OF CITY', 16, 78)
+    ctx.fillStyle = '#a7f3d0'
+    ctx.font = '600 15px "Microsoft JhengHei", Arial, sans-serif'
+    ctx.fillText('緊握扶手 · 安全乘車', 16, 108)
+
+    return finalizeTexture(canvas)
+}
+
+export const createExitSignTexture = () => {
+    const canvas = makeCanvas(512, 112)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#0f172a'
+    ctx.fillRect(0, 0, 512, 112)
+    ctx.fillStyle = '#15803d'
+    ctx.fillRect(10, 10, 492, 92)
+    ctx.strokeStyle = '#86efac'
+    ctx.lineWidth = 4
+    ctx.strokeRect(14, 14, 484, 84)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 44px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('出 口  EXIT', 256, 58)
+
+    return finalizeTexture(canvas)
+}
+
+export const createStaircaseNoticeTexture = () => {
+    const canvas = makeCanvas(320, 160)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#f8fafc'
+    ctx.fillRect(0, 0, 320, 160)
+    ctx.fillStyle = '#b91c1c'
+    ctx.fillRect(0, 0, 320, 46)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 22px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('通往上層 · UPPER DECK', 160, 31)
+
+    ctx.fillStyle = '#1e293b'
+    ctx.font = '700 26px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('請緊握扶手', 160, 96)
+    ctx.fillStyle = '#475569'
+    ctx.font = '700 18px Arial, sans-serif'
+    ctx.fillText('HOLD THE HANDRAIL', 160, 130)
+
+    return finalizeTexture(canvas)
+}
+
+const drawRoundedRectPath = (ctx, x, y, w, h, r) => {
+    const radius = Math.min(r, w * 0.5, h * 0.5)
+    ctx.beginPath()
+    ctx.moveTo(x + radius, y)
+    ctx.lineTo(x + w - radius, y)
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius)
+    ctx.lineTo(x + w, y + h - radius)
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h)
+    ctx.lineTo(x + radius, y + h)
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius)
+    ctx.lineTo(x, y + radius)
+    ctx.quadraticCurveTo(x, y, x + radius, y)
+    ctx.closePath()
+}
+
+/**
+ * Generates the curved-top orange "E-payment Available / 接受電子支付" header sign
+ * mounted atop the KMB lower-deck e-payment reader, complete with phone-tap graphic & downward arrow.
+ */
+export const createEpaymentTopSignTexture = () => {
+    const canvas = makeCanvas(320, 176)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 320, 176)
+
+    // Asymmetric curved-top orange acrylic sign silhouette (rounded hump left, sloped straight top right)
+    ctx.beginPath()
+    ctx.moveTo(10, 166)
+    ctx.lineTo(24, 58)
+    ctx.quadraticCurveTo(36, 10, 96, 10)
+    ctx.quadraticCurveTo(132, 10, 152, 26)
+    ctx.lineTo(298, 42)
+    ctx.quadraticCurveTo(312, 44, 310, 60)
+    ctx.lineTo(298, 166)
+    ctx.closePath()
+
+    const bg = ctx.createLinearGradient(0, 10, 0, 168)
+    bg.addColorStop(0, '#f39c12')
+    bg.addColorStop(0.55, '#e6860b')
+    bg.addColorStop(1, '#cf7106')
+    ctx.fillStyle = bg
+    ctx.fill()
+
+    ctx.strokeStyle = 'rgba(255, 232, 180, 0.55)'
+    ctx.lineWidth = 3
+    ctx.stroke()
+
+    // Left white line-art graphic: hand holding smartphone scanning/tapping
+    ctx.save()
+    ctx.strokeStyle = '#fff9ed'
+    ctx.lineWidth = 3.2
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.translate(64, 86)
+    ctx.rotate(0.14)
+    drawRoundedRectPath(ctx, -20, -34, 38, 62, 6)
+    ctx.stroke()
+    ctx.strokeRect(-14, -24, 26, 36)
+    // Contactless wave arcs above phone
+    for (const r of [9, 16]) {
+        ctx.beginPath()
+        ctx.arc(0, -10, r, -Math.PI * 0.78, -Math.PI * 0.22)
+        ctx.stroke()
+    }
+    // Stylized fingers gripping phone side
+    ctx.beginPath()
+    ctx.moveTo(-22, 2)
+    ctx.quadraticCurveTo(-34, 16, -24, 36)
+    ctx.lineTo(14, 38)
+    ctx.moveTo(18, 8)
+    ctx.lineTo(26, 16)
+    ctx.lineTo(18, 28)
+    ctx.stroke()
+    ctx.restore()
+
+    // Bilingual header text ("E-payment Available" / "接受電子支付")
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 20px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText('E-payment Available', 112, 56)
+    ctx.font = '700 26px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('接受電子支付', 114, 90)
+
+    // Bold white downward arrow pointing toward the QR scanner window
+    ctx.fillStyle = '#fff9ed'
+    ctx.beginPath()
+    ctx.moveTo(156, 108)
+    ctx.lineTo(182, 108)
+    ctx.lineTo(182, 134)
+    ctx.lineTo(198, 134)
+    ctx.lineTo(169, 162)
+    ctx.lineTo(140, 134)
+    ctx.lineTo(156, 134)
+    ctx.closePath()
+    ctx.fill()
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the light-grey KMB e-payment reader faceplate texture:
+ * rounded dark outer bezel, top recessed QR scanner window, concession button pod,
+ * red "KMB" center logo, dark fare LCD showing `$10.8`, payment logos, and lower tap pad.
+ */
+export const createEpaymentReaderTexture = (fullFare = '10.8') => {
+    const canvas = makeCanvas(320, 512)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 320, 512)
+
+    // Rounded stadium-cornered matte-black outer bezel
+    drawRoundedRectPath(ctx, 4, 4, 312, 504, 86)
+    ctx.fillStyle = '#111419'
+    ctx.fill()
+
+    // Light warm-grey molded faceplate inside the dark bezel
+    drawRoundedRectPath(ctx, 20, 20, 280, 472, 72)
+    const faceGrad = ctx.createLinearGradient(20, 20, 300, 492)
+    faceGrad.addColorStop(0, '#cfcdc6')
+    faceGrad.addColorStop(0.55, '#c2c0b8')
+    faceGrad.addColorStop(1, '#b4b2aa')
+    ctx.fillStyle = faceGrad
+    ctx.fill()
+
+    // Subtle top-left scanner status markings
+    ctx.fillStyle = '#dc2626'
+    ctx.fillRect(68, 34, 16, 8)
+    ctx.fillStyle = '#334155'
+    ctx.font = '700 11px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('QR / NFC', 44, 58)
+
+    // Recessed beveled QR scanner window & central glossy black optical lens
+    drawRoundedRectPath(ctx, 94, 62, 118, 92, 10)
+    const qrWell = ctx.createLinearGradient(94, 62, 212, 154)
+    qrWell.addColorStop(0, '#8d9196')
+    qrWell.addColorStop(0.45, '#b6b9bd')
+    qrWell.addColorStop(1, '#585c62')
+    ctx.fillStyle = qrWell
+    ctx.fill()
+    ctx.strokeStyle = '#3f444c'
+    ctx.lineWidth = 3
+    ctx.stroke()
+
+    // Inner angled funnel shading toward optical scanner lens
+    ctx.fillStyle = '#30343b'
+    ctx.beginPath()
+    ctx.moveTo(94, 62)
+    ctx.lineTo(132, 92)
+    ctx.lineTo(132, 132)
+    ctx.lineTo(94, 154)
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.fillStyle = '#090c11'
+    ctx.beginPath()
+    ctx.arc(162, 112, 16, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.35)'
+    ctx.beginPath()
+    ctx.arc(157, 107, 4.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Top-right dark oval half-fare / concession button pod with silver metallic ring
+    drawRoundedRectPath(ctx, 224, 58, 56, 108, 28)
+    ctx.fillStyle = '#15181f'
+    ctx.fill()
+    ctx.strokeStyle = '#9ca3af'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.arc(252, 84, 17, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = '#2d323b'
+    ctx.beginPath()
+    ctx.arc(252, 84, 11, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#cbd5e1'
+    ctx.textAlign = 'center'
+    ctx.font = '700 10px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('長者/小童', 252, 122)
+    ctx.font = '700 9px Arial, sans-serif'
+    ctx.fillText('HALF', 252, 138)
+
+    // Center red "KMB" logo badge (mounted cleanly between QR window & fare screen)
+    drawRoundedRectPath(ctx, 88, 168, 144, 38, 8)
+    ctx.fillStyle = '#e2e0d8'
+    ctx.fill()
+    drawRoundedRectPath(ctx, 106, 173, 108, 28, 6)
+    ctx.fillStyle = '#c81e26'
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '900 22px "Bahnschrift", "Arial Black", Arial, sans-serif'
+    ctx.fillText('KMB', 160, 188)
+
+    // Small dark rectangular fare LCD screen displaying `$10.8`
+    drawRoundedRectPath(ctx, 56, 214, 208, 92, 6)
+    const screenGrad = ctx.createLinearGradient(56, 214, 56, 306)
+    screenGrad.addColorStop(0, '#090e17')
+    screenGrad.addColorStop(0.84, '#0c1320')
+    screenGrad.addColorStop(1, '#1d3557')
+    ctx.fillStyle = screenGrad
+    ctx.fill()
+    ctx.strokeStyle = '#1e293b'
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+
+    ctx.fillStyle = '#93c5fd'
+    ctx.textAlign = 'left'
+    ctx.font = '700 14px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('車費', 68, 246)
+    ctx.font = '700 11px Arial, sans-serif'
+    ctx.fillText('Fare', 69, 263)
+
+    ctx.fillStyle = '#eef6ff'
+    ctx.textAlign = 'right'
+    ctx.font = '700 46px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText(`$${fullFare}`, 254, 260)
+
+    // Compact row of accepted e-payment scheme logos (Visa, Mastercard, UnionPay, Alipay, WeChat Pay)
+    const logoY = 324
+    ctx.fillStyle = '#1d4ed8'
+    ctx.fillRect(66, logoY, 26, 16)
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 9px Arial, sans-serif'
+    ctx.fillText('VISA', 79, logoY + 9)
+
+    ctx.fillStyle = '#dc2626'
+    ctx.beginPath()
+    ctx.arc(114, logoY + 8, 8, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#f59e0b'
+    ctx.beginPath()
+    ctx.arc(124, logoY + 8, 8, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = '#0f766e'
+    ctx.fillRect(144, logoY, 24, 16)
+    ctx.fillStyle = '#dc2626'
+    ctx.fillRect(144, logoY, 8, 16)
+    ctx.fillStyle = '#1d4ed8'
+    ctx.fillRect(152, logoY, 8, 16)
+
+    ctx.fillStyle = '#0284c7'
+    ctx.fillRect(176, logoY, 18, 16)
+    ctx.fillStyle = '#16a34a'
+    ctx.fillRect(200, logoY, 18, 16)
+
+    // Right-side recessed circular indicator button beside logos
+    ctx.fillStyle = '#9ca3af'
+    ctx.beginPath()
+    ctx.arc(246, logoY + 12, 16, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Lower rounded-square contactless card tap pad with warm-gold outline & NFC hand-card icon
+    drawRoundedRectPath(ctx, 76, 358, 168, 114, 26)
+    ctx.fillStyle = '#d8d4c6'
+    ctx.fill()
+    ctx.strokeStyle = '#b9ab86'
+    ctx.lineWidth = 4
+    ctx.stroke()
+
+    // Contactless wave arcs + stylized card & hand tap emblem
+    ctx.save()
+    ctx.strokeStyle = '#33373f'
+    ctx.lineWidth = 3.6
+    ctx.lineCap = 'round'
+    for (const r of [9, 16, 23]) {
+        ctx.beginPath()
+        ctx.arc(136, 408, r, -0.78, 0.78)
+        ctx.stroke()
+    }
+    drawRoundedRectPath(ctx, 160, 392, 42, 28, 4)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(160, 401)
+    ctx.lineTo(202, 401)
+    ctx.stroke()
+    ctx.restore()
+
+    ctx.fillStyle = '#64686f'
+    ctx.textAlign = 'center'
+    ctx.font = '700 13px Arial, sans-serif'
+    ctx.fillText('TAP CARD / QR', 160, 448)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the dark-bezeled stepped Hong Kong Octopus card reader faceplate texture:
+ * black upper screen displaying `$10.8` (full) and `$5.4` (half/concession) above
+ * the bright orange Octopus Möbius ribbon logo sticker.
+ */
+export const createOctopusReaderTexture = (fullFare = '10.8', halfFare = '5.4') => {
+    const canvas = makeCanvas(384, 448)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 384, 448)
+
+    // Helper: stepped L-notch Octopus housing path (wider upper-right status wing, stepped lower-right corner)
+    const traceSteppedPath = (pad) => {
+        const l = pad
+        const t = pad
+        const rTop = 384 - pad
+        const rBot = 324 - pad
+        const stepY = 294 - pad * 0.2
+        const b = 448 - pad
+        const cr = Math.max(10, 26 - pad * 0.5)
+        ctx.beginPath()
+        ctx.moveTo(l + cr, t)
+        ctx.lineTo(rTop - cr - 10, t)
+        ctx.quadraticCurveTo(rTop - 10, t, rTop - 8, t + cr)
+        ctx.lineTo(rTop, t + cr + 14)
+        ctx.lineTo(rTop, stepY - cr)
+        ctx.quadraticCurveTo(rTop, stepY, rTop - cr, stepY)
+        ctx.lineTo(rBot + cr, stepY)
+        ctx.quadraticCurveTo(rBot, stepY, rBot, stepY + cr)
+        ctx.lineTo(rBot, b - cr)
+        ctx.quadraticCurveTo(rBot, b, rBot - cr, b)
+        ctx.lineTo(l + cr, b)
+        ctx.quadraticCurveTo(l, b, l, b - cr)
+        ctx.lineTo(l, t + cr)
+        ctx.quadraticCurveTo(l, t, l + cr, t)
+        ctx.closePath()
+    }
+
+    // Matte-black stepped outer bezel
+    traceSteppedPath(4)
+    ctx.fillStyle = '#0f1217'
+    ctx.fill()
+
+    // Light warm-grey faceplate inside the dark bezel
+    traceSteppedPath(18)
+    const faceGrad = ctx.createLinearGradient(18, 18, 340, 430)
+    faceGrad.addColorStop(0, '#c8c6c0')
+    faceGrad.addColorStop(0.6, '#bdbbb4')
+    faceGrad.addColorStop(1, '#aeaca5')
+    ctx.fillStyle = faceGrad
+    ctx.fill()
+
+    // Translucent right-wing status light bar strips
+    drawRoundedRectPath(ctx, 326, 66, 32, 198, 8)
+    ctx.fillStyle = '#d4d1c8'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.25)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    // Upper black LCD screen displaying `$10.8` full price and `$5.4` half price
+    drawRoundedRectPath(ctx, 34, 44, 280, 214, 8)
+    const screenGrad = ctx.createLinearGradient(34, 44, 34, 258)
+    screenGrad.addColorStop(0, '#05080f')
+    screenGrad.addColorStop(0.75, '#070b14')
+    screenGrad.addColorStop(1, '#0d1729')
+    ctx.fillStyle = screenGrad
+    ctx.fill()
+    ctx.strokeStyle = '#1e293b'
+    ctx.lineWidth = 3
+    ctx.stroke()
+
+    // Subtle diagonal glass highlight across the black Octopus screen
+    const sheen = ctx.createLinearGradient(34, 44, 240, 180)
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)')
+    sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.015)')
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = sheen
+    ctx.fillRect(36, 46, 276, 210)
+
+    // Full fare `$10.8` in bold bright lavender-white
+    ctx.fillStyle = '#f0eaff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 84px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText(`$${fullFare}`, 176, 114)
+
+    // Half / concession fare label + `$5.4` in soft luminous purple-pink / lavender-white
+    ctx.fillStyle = '#cbd5e1'
+    ctx.textAlign = 'left'
+    ctx.font = '700 18px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('特惠', 50, 174)
+    ctx.font = '700 11px Arial, sans-serif'
+    ctx.fillText('Concession', 48, 192)
+
+    ctx.fillStyle = '#e5d4ff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 46px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText(`$${halfFare}`, 184, 182)
+
+    // Small bilingual prompt footer inside the black screen
+    ctx.fillStyle = '#7c8ea8'
+    ctx.textAlign = 'left'
+    ctx.font = '600 12px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('請拍八達通卡  Tap Octopus Card', 50, 224)
+    ctx.font = '500 10px Arial, sans-serif'
+    ctx.fillText('Enjoy your journey · 祝君旅途愉快', 50, 242)
+
+    // Lower bright vermilion-orange Octopus logo sticker
+    drawRoundedRectPath(ctx, 56, 286, 212, 122, 12)
+    const stickerGrad = ctx.createLinearGradient(56, 286, 268, 408)
+    stickerGrad.addColorStop(0, '#ee6028')
+    stickerGrad.addColorStop(1, '#dc491b')
+    ctx.fillStyle = stickerGrad
+    ctx.fill()
+
+    // Iconic Octopus Möbius infinity ribbon (warm golden-orange left loop + royal-blue & teal right loop)
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+
+    // Right blue/teal figure-8 tail
+    ctx.strokeStyle = '#1e3a8a'
+    ctx.lineWidth = 14
+    ctx.beginPath()
+    ctx.moveTo(100, 368)
+    ctx.bezierCurveTo(132, 376, 152, 352, 174, 330)
+    ctx.bezierCurveTo(194, 310, 224, 304, 232, 326)
+    ctx.stroke()
+
+    ctx.strokeStyle = '#10b981'
+    ctx.lineWidth = 9
+    ctx.beginPath()
+    ctx.moveTo(188, 316)
+    ctx.bezierCurveTo(212, 304, 232, 314, 230, 332)
+    ctx.stroke()
+
+    // Left warm golden-orange sweeping infinity loop
+    ctx.strokeStyle = '#f59e0b'
+    ctx.lineWidth = 14
+    ctx.beginPath()
+    ctx.moveTo(198, 344)
+    ctx.bezierCurveTo(174, 322, 134, 298, 102, 316)
+    ctx.bezierCurveTo(74, 332, 78, 370, 114, 372)
+    ctx.stroke()
+    ctx.restore()
+
+    // Crisp white "八達通" & "Octopus" label inside lower-right of orange sticker
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 20px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('八達通', 252, 376)
+    ctx.font = '700 13px Arial, sans-serif'
+    ctx.fillText('Octopus', 252, 396)
+
+    return finalizeTexture(canvas)
+}
+
+export const createStopBellFaceTexture = () => {
+    const canvas = makeCanvas(128, 256)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#1e2229'
+    ctx.fillRect(0, 0, 128, 256)
+    ctx.fillStyle = '#d9262e'
+    ctx.fillRect(14, 72, 100, 112)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 30px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('鐘', 64, 52)
+    ctx.font = '700 26px Arial, sans-serif'
+    ctx.fillText('STOP', 64, 138)
+    ctx.font = '700 18px Arial, sans-serif'
+    ctx.fillText('BELL', 64, 222)
+
+    return finalizeTexture(canvas)
+}
+
+export const createWifiBadgeTexture = () => {
+    const canvas = makeCanvas(128, 128)
+    const ctx = canvas.getContext('2d')
+
+    ctx.clearRect(0, 0, 128, 128)
+    ctx.fillStyle = '#d81e28'
+    ctx.beginPath()
+    ctx.arc(64, 64, 60, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(64, 64, 54, Math.PI * 1.1, Math.PI * 1.9)
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.strokeStyle = '#d81e28'
+    ctx.lineWidth = 5
+    for (const r of [14, 24, 34]) {
+        ctx.beginPath()
+        ctx.arc(64, 54, r, Math.PI * 1.2, Math.PI * 1.8)
+        ctx.stroke()
+    }
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 17px "Microsoft JhengHei", Arial, sans-serif'
+    ctx.fillText('免費 Wi-Fi', 64, 92)
+
+    return finalizeTexture(canvas)
+}
+
+const createSeededRandom = (initialSeed) => {
+    let seed = initialSeed
+    return () => {
+        seed = (seed * 16807) % 2147483647
+        return (seed - 1) / 2147483646
+    }
+}
+
+/**
+ * Paints realistic multi-layered, desaturated Hong Kong roadside foliage clusters
+ * (deep shadow boughs, organic dappled leaf stippling, and warm sunlit canopy highlights)
+ * instead of flat geometric shapes.
+ */
+const paintRealisticFoliageBand = (ctx, { xStart, xEnd, yTop, yBottom, clusterCount, rand }) => {
+    const deepShadows = ['#243120', '#2d3b26', '#33422b']
+    const midLeaves = ['#3e5034', '#4b5e3e', '#596d49', '#647753']
+    const sunlitTips = ['#7a8c66', '#8f9f79', '#a5b28e', '#bcc5a4']
+
+    // 1. Soft recessed dark canopy shadow mass for organic depth
+    ctx.save()
+    if ('filter' in ctx) ctx.filter = 'blur(5px)'
+    for (let i = 0; i < Math.floor(clusterCount * 0.45); i++) {
+        const cx = xStart + rand() * (xEnd - xStart)
+        const cy = yTop + (0.25 + rand() * 0.72) * (yBottom - yTop)
+        const rx = 24 + rand() * 48
+        const ry = 14 + rand() * 26
+        ctx.fillStyle = deepShadows[i % deepShadows.length]
+        ctx.globalAlpha = 0.52 + rand() * 0.25
+        ctx.beginPath()
+        ctx.ellipse(cx, cy, rx, ry, (rand() - 0.5) * 0.35, 0, Math.PI * 2)
+        ctx.fill()
+    }
+    ctx.restore()
+
+    // 2. Irregular woody trunk & branch hints peeking through lower canopy
+    ctx.save()
+    if ('filter' in ctx) ctx.filter = 'blur(1.5px)'
+    ctx.strokeStyle = 'rgba(54, 48, 40, 0.48)'
+    for (let i = 0; i < Math.max(4, Math.floor((xEnd - xStart) / 140)); i++) {
+        const bx = xStart + 40 + rand() * Math.max(20, xEnd - xStart - 80)
+        ctx.lineWidth = 4 + rand() * 6
+        ctx.beginPath()
+        ctx.moveTo(bx, yBottom + 10)
+        ctx.quadraticCurveTo(bx + (rand() - 0.5) * 28, (yTop + yBottom) * 0.58, bx + (rand() - 0.5) * 44, yTop + 26)
+        ctx.stroke()
+    }
+    ctx.restore()
+
+    // 3. Fine organic stippled foliage clusters (mid-tone + sunlit crown dapple)
+    ctx.save()
+    if ('filter' in ctx) ctx.filter = 'blur(1.6px)'
+    for (let i = 0; i < clusterCount; i++) {
+        const cx = xStart + rand() * (xEnd - xStart)
+        const vNorm = rand()
+        const cy = yTop + vNorm * (yBottom - yTop)
+        const subLeaves = 5 + Math.floor(rand() * 6)
+        const palette = vNorm < 0.38
+            ? sunlitTips
+            : vNorm < 0.76
+                ? midLeaves
+                : deepShadows
+        for (let j = 0; j < subLeaves; j++) {
+            const lx = cx + (rand() - 0.5) * 34
+            const ly = cy + (rand() - 0.5) * 20
+            const r = 3.5 + rand() * 9.5
+            ctx.fillStyle = palette[Math.floor(rand() * palette.length)]
+            ctx.globalAlpha = 0.28 + rand() * 0.38
+            ctx.beginPath()
+            ctx.ellipse(lx, ly, r * (1.2 + rand() * 0.7), r * (0.65 + rand() * 0.45), (rand() - 0.5) * 0.9, 0, Math.PI * 2)
+            ctx.fill()
+        }
+    }
+    ctx.restore()
+    ctx.globalAlpha = 1
+}
+
+/**
+ * Adds subtle photographic micro-grain so procedural daylight skies & concrete never look plasticky.
+ */
+const applySubtlePhotoGrain = (ctx, width, height, rand, intensity = 0.04) => {
+    const count = Math.floor((width * height) / 140)
+    for (let i = 0; i < count; i++) {
+        const x = rand() * width
+        const y = rand() * height
+        const bright = rand() > 0.5
+        ctx.fillStyle = bright ? `rgba(255, 255, 255, ${intensity * rand()})` : `rgba(20, 24, 28, ${intensity * rand()})`
+        ctx.fillRect(x, y, 1.5, 1.5)
+    }
+}
+
+/**
+ * Generates photographic Hong Kong daytime street & roadside scenery (left/right side windows
+ * and front windscreen) with atmospheric perspective, realistic foliage, concrete retaining walls,
+ * pedestrian railings, and high-key natural daylight exposure.
+ */
+export const createExteriorStreetTexture = (isLight = false, { variant = 'front' } = {}) => {
+    const isSideLight = isLight && variant === 'side-foliage'
+    const width = isSideLight ? 1536 : 1024
+    const height = 512
+    const canvas = makeCanvas(width, height)
+    const ctx = canvas.getContext('2d')
+    const rand = createSeededRandom(variant === 'side-foliage' ? 42819 : 79313)
+
+    if (isLight) {
+        if (variant === 'side-foliage') {
+            // 1. Natural overcast-sunlit Hong Kong daytime sky with humid atmospheric horizon haze
+            const sky = ctx.createLinearGradient(0, 0, 0, height)
+            sky.addColorStop(0, '#cfdbe4')
+            sky.addColorStop(0.24, '#e3ebef')
+            sky.addColorStop(0.46, '#edf1ee')
+            sky.addColorStop(0.68, '#b6bbb5')
+            sky.addColorStop(1, '#7a7e7b')
+            ctx.fillStyle = sky
+            ctx.fillRect(0, 0, width, height)
+
+            // 2. Soft out-of-focus distant Hong Kong residential towers & hillside silhouettes
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(4.5px)'
+            const towerTones = ['#bcc6ce', '#c7cfd5', '#aeb9c2', '#cfd5d9', '#b5bec6']
+            for (let bx = -20; bx < width + 40;) {
+                const bw = 54 + Math.floor(rand() * 88)
+                const topY = 48 + Math.floor(rand() * 96)
+                ctx.fillStyle = towerTones[Math.floor(rand() * towerTones.length)]
+                ctx.fillRect(bx, topY, bw, 230 - topY)
+
+                // Subtle sunlit vertical facade edge & recessed muted window rows
+                ctx.fillStyle = 'rgba(248, 252, 255, 0.34)'
+                ctx.fillRect(bx, topY, 6, 230 - topY)
+                ctx.fillStyle = 'rgba(72, 86, 98, 0.22)'
+                for (let wy = topY + 12; wy < 224; wy += 14) {
+                    for (let wx = bx + 10; wx < bx + bw - 10; wx += 14) {
+                        ctx.fillRect(wx, wy, 7, 6)
+                    }
+                }
+                bx += bw + 14 + Math.floor(rand() * 44)
+            }
+
+            // Soft hazy green hillside behind roadside trees
+            ctx.fillStyle = 'rgba(130, 148, 122, 0.45)'
+            ctx.beginPath()
+            ctx.moveTo(0, 238)
+            for (let x = 0; x <= width; x += 96) {
+                ctx.lineTo(x, 162 + Math.sin(x * 0.008) * 26 + (rand() - 0.5) * 18)
+            }
+            ctx.lineTo(width, 260)
+            ctx.lineTo(0, 260)
+            ctx.closePath()
+            ctx.fill()
+            ctx.restore()
+
+            // 3. Multi-layered organic Hong Kong roadside trees & slope vegetation
+            paintRealisticFoliageBand(ctx, {
+                xStart: -30,
+                xEnd: width + 30,
+                yTop: 94,
+                yBottom: 256,
+                clusterCount: 340,
+                rand,
+            })
+
+            // 4. Weathered Hong Kong concrete/shotcrete retaining wall & street curb (y = 246..340)
+            const wallTop = 248
+            const wallH = 88
+            const wallGrad = ctx.createLinearGradient(0, wallTop, 0, wallTop + wallH)
+            wallGrad.addColorStop(0, '#9fa49e')
+            wallGrad.addColorStop(0.18, '#959a94')
+            wallGrad.addColorStop(0.75, '#838782')
+            wallGrad.addColorStop(1, '#6f736f')
+            ctx.fillStyle = wallGrad
+            ctx.fillRect(0, wallTop, width, wallH)
+
+            // Top concrete coping ledge catching bright daylight
+            ctx.fillStyle = 'rgba(232, 236, 232, 0.62)'
+            ctx.fillRect(0, wallTop, width, 5)
+            ctx.fillStyle = 'rgba(42, 46, 42, 0.28)'
+            ctx.fillRect(0, wallTop + 5, width, 3)
+
+            // Natural mottled weathering patches, subtle rain-streak runoff & sparse expansion joints
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(2.5px)'
+            for (let i = 0; i < 95; i++) {
+                const wx = rand() * width
+                const wy = wallTop + rand() * wallH
+                ctx.fillStyle = rand() > 0.45
+                    ? `rgba(58, 63, 56, ${0.06 + rand() * 0.12})`
+                    : `rgba(218, 222, 214, ${0.06 + rand() * 0.1})`
+                ctx.beginPath()
+                ctx.ellipse(wx, wy, 14 + rand() * 44, 6 + rand() * 18, 0, 0, Math.PI * 2)
+                ctx.fill()
+            }
+            for (let sx = 60; sx < width; sx += 110 + Math.floor(rand() * 90)) {
+                ctx.fillStyle = 'rgba(48, 52, 47, 0.16)'
+                ctx.fillRect(sx, wallTop + 6, 3 + rand() * 5, wallH - 10)
+            }
+            ctx.restore()
+
+            // Subtle expansion joint seams every ~190px
+            ctx.strokeStyle = 'rgba(54, 58, 54, 0.24)'
+            ctx.lineWidth = 1.5
+            for (let jx = 96; jx < width; jx += 192) {
+                ctx.beginPath()
+                ctx.moveTo(jx, wallTop + 4)
+                ctx.lineTo(jx, wallTop + wallH)
+                ctx.stroke()
+            }
+
+            // 5. Iconic Hong Kong silver-grey tubular pedestrian roadside railings & sunlit sidewalk
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(1px)'
+            const railTopY = 278
+            const railBotY = 326
+            ctx.fillStyle = 'rgba(214, 220, 224, 0.65)'
+            ctx.fillRect(0, railTopY, width, 4)
+            ctx.fillStyle = 'rgba(130, 138, 144, 0.55)'
+            ctx.fillRect(0, railTopY + 4, width, 2.5)
+            ctx.fillStyle = 'rgba(202, 208, 212, 0.5)'
+            ctx.fillRect(0, railBotY, width, 3.5)
+            for (let px = 28; px < width; px += 76) {
+                ctx.fillStyle = 'rgba(176, 182, 188, 0.58)'
+                ctx.fillRect(px, railTopY, 4.5, 62)
+                ctx.fillStyle = 'rgba(66, 72, 78, 0.32)'
+                ctx.fillRect(px + 4.5, railTopY, 2, 62)
+            }
+            ctx.restore()
+
+            // Sidewalk concrete curb & weathered asphalt roadway along lower window edge
+            const roadGrad = ctx.createLinearGradient(0, 336, 0, height)
+            roadGrad.addColorStop(0, '#b9bcb8')
+            roadGrad.addColorStop(0.14, '#a6a9a5')
+            roadGrad.addColorStop(0.24, '#7d8183')
+            roadGrad.addColorStop(0.55, '#686c6f')
+            roadGrad.addColorStop(1, '#4c5053')
+            ctx.fillStyle = roadGrad
+            ctx.fillRect(0, 336, width, height - 336)
+
+            // Curb shadow line & soft dappled foliage shadows across pavement & asphalt
+            ctx.fillStyle = 'rgba(38, 42, 44, 0.34)'
+            ctx.fillRect(0, 356, width, 5)
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(6px)'
+            for (let i = 0; i < 38; i++) {
+                ctx.fillStyle = 'rgba(40, 48, 42, 0.18)'
+                ctx.beginPath()
+                ctx.ellipse(rand() * width, 344 + rand() * 90, 40 + rand() * 90, 10 + rand() * 18, -0.05, 0, Math.PI * 2)
+                ctx.fill()
+            }
+            ctx.restore()
+
+            // Soft high-key outdoor daylight exposure haze & micro-grain
+            const daylightWash = ctx.createLinearGradient(0, 0, 0, 320)
+            daylightWash.addColorStop(0, 'rgba(248, 252, 255, 0.32)')
+            daylightWash.addColorStop(0.45, 'rgba(242, 248, 246, 0.14)')
+            daylightWash.addColorStop(1, 'rgba(255, 255, 255, 0)')
+            ctx.fillStyle = daylightWash
+            ctx.fillRect(0, 0, width, 320)
+
+            applySubtlePhotoGrain(ctx, width, height, rand, 0.045)
+        } else {
+            // FRONT WINDSCREEN: Photographic Hong Kong daylight street receding into natural atmospheric haze
+            const vpX = 512
+            const vpY = 266
+
+            // 1. Bright photographic daytime sky with gentle overcast-blue top fading to luminous white-blue horizon
+            const sky = ctx.createLinearGradient(0, 0, 0, vpY + 24)
+            sky.addColorStop(0, '#c8d9e6')
+            sky.addColorStop(0.35, '#e2edf4')
+            sky.addColorStop(0.72, '#f2f6f8')
+            sky.addColorStop(1, '#fbfcfa')
+            ctx.fillStyle = sky
+            ctx.fillRect(0, 0, width, vpY + 24)
+
+            // Soft wispy daytime clouds
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(14px)'
+            for (let i = 0; i < 16; i++) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + rand() * 0.35})`
+                ctx.beginPath()
+                ctx.ellipse(rand() * width, 42 + rand() * 120, 90 + rand() * 150, 18 + rand() * 34, 0, 0, Math.PI * 2)
+                ctx.fill()
+            }
+            ctx.restore()
+
+            // 2. Distant hazy Hong Kong urban high-rise towers receding behind the horizon
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(3.5px)'
+            const distantBuildings = [
+                [42, 134, 68], [122, 118, 82], [224, 146, 62], [304, 128, 76], [398, 162, 58],
+                [568, 152, 64], [646, 122, 84], [744, 140, 72], [834, 114, 90], [938, 138, 74],
+            ]
+            for (const [bx, by, bw] of distantBuildings) {
+                const bh = vpY - by + 16
+                ctx.fillStyle = rand() > 0.5 ? '#c4cfd8' : '#b7c4cf'
+                ctx.fillRect(bx, by, bw, bh)
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.32)'
+                ctx.fillRect(bx, by, 7, bh)
+                ctx.fillStyle = 'rgba(84, 98, 112, 0.16)'
+                for (let wy = by + 10; wy < vpY + 2; wy += 12) {
+                    ctx.fillRect(bx + 10, wy, bw - 18, 4)
+                }
+            }
+            ctx.restore()
+
+            // 3. Realistic roadside tree canopies flanking left & right of the Hong Kong avenue
+            paintRealisticFoliageBand(ctx, { xStart: -20, xEnd: 410, yTop: 158, yBottom: 282, clusterCount: 140, rand })
+            paintRealisticFoliageBand(ctx, { xStart: 614, xEnd: 1044, yTop: 158, yBottom: 282, clusterCount: 140, rand })
+
+            // Distant muted foliage & flyover bridge silhouette across center-horizon
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(4px)'
+            ctx.fillStyle = 'rgba(132, 148, 126, 0.48)'
+            ctx.fillRect(360, 232, 304, 42)
+            ctx.fillStyle = 'rgba(176, 182, 186, 0.65)'
+            ctx.fillRect(340, 248, 344, 12)
+            ctx.restore()
+
+            // 4. Perspective Hong Kong sunlit grey asphalt roadway receding to (vpX, vpY)
+            const groundGrad = ctx.createLinearGradient(0, vpY, 0, height)
+            groundGrad.addColorStop(0, '#c2c7c9')
+            groundGrad.addColorStop(0.28, '#959a9e')
+            groundGrad.addColorStop(0.68, '#73787c')
+            groundGrad.addColorStop(1, '#585c60')
+            ctx.fillStyle = groundGrad
+            ctx.fillRect(0, vpY, width, height - vpY)
+
+            // Sidewalks & concrete curbs flanking the receding roadway
+            ctx.fillStyle = '#adb0ac'
+            ctx.beginPath()
+            ctx.moveTo(0, vpY + 6)
+            ctx.lineTo(vpX - 96, vpY + 4)
+            ctx.lineTo(0, 440)
+            ctx.closePath()
+            ctx.fill()
+
+            ctx.beginPath()
+            ctx.moveTo(width, vpY + 6)
+            ctx.lineTo(vpX + 96, vpY + 4)
+            ctx.lineTo(width, 440)
+            ctx.closePath()
+            ctx.fill()
+
+            // Soft out-of-focus lane markings & perspective road sheen
+            ctx.save()
+            if ('filter' in ctx) ctx.filter = 'blur(1.8px)'
+            ctx.strokeStyle = 'rgba(236, 240, 242, 0.56)'
+            for (let step = 0; step < 6; step++) {
+                const t0 = 0.08 + step * 0.15
+                const t1 = t0 + 0.08
+                const y0 = vpY + (height - vpY) * (t0 * t0)
+                const y1 = vpY + (height - vpY) * (t1 * t1)
+                ctx.lineWidth = 1.5 + t0 * 7
+                ctx.beginPath()
+                ctx.moveTo(vpX - 18 * t0, y0)
+                ctx.lineTo(vpX - 18 * t1, y1)
+                ctx.stroke()
+            }
+
+            // Subtle out-of-focus streetlamp poles along the avenue
+            ctx.strokeStyle = 'rgba(116, 124, 130, 0.45)'
+            for (const [lx, topY, botY, lw] of [[190, 118, 336, 4], [320, 174, 294, 2.5], [704, 174, 294, 2.5], [834, 118, 336, 4]]) {
+                ctx.lineWidth = lw
+                ctx.beginPath()
+                ctx.moveTo(lx, botY)
+                ctx.lineTo(lx, topY)
+                ctx.stroke()
+            }
+
+            // Soft distant out-of-focus vehicle silhouette ahead on the road
+            ctx.fillStyle = 'rgba(92, 98, 108, 0.55)'
+            drawRoundedRectPath(ctx, vpX - 28, vpY - 8, 56, 30, 6)
+            ctx.fill()
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.45)'
+            ctx.fillRect(vpX - 24, vpY + 6, 9, 4)
+            ctx.fillRect(vpX + 15, vpY + 6, 9, 4)
+            ctx.restore()
+
+            // 5. Realistic high-key windshield daylight exposure bloom from the sunlit upper sky
+            const bloom = ctx.createRadialGradient(vpX, 172, 24, vpX, 200, 440)
+            bloom.addColorStop(0, 'rgba(255, 255, 255, 0.62)')
+            bloom.addColorStop(0.45, 'rgba(248, 252, 255, 0.28)')
+            bloom.addColorStop(1, 'rgba(255, 255, 255, 0)')
+            ctx.fillStyle = bloom
+            ctx.fillRect(0, 0, width, height)
+
+            applySubtlePhotoGrain(ctx, width, height, rand, 0.04)
+        }
+    } else {
+        // Hong Kong nighttime urban skyline & neon/amber bokeh
+        const night = ctx.createLinearGradient(0, 0, 0, height)
+        night.addColorStop(0, '#060a14')
+        night.addColorStop(0.5, '#0e172a')
+        night.addColorStop(0.68, '#162033')
+        night.addColorStop(1, '#090d16')
+        ctx.fillStyle = night
+        ctx.fillRect(0, 0, width, height)
+
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.3)'
+        for (let bx = 30; bx < 980; bx += 135) {
+            for (let wy = 70; wy < 280; wy += 20) {
+                for (let wx = bx; wx < bx + 95; wx += 18) {
+                    if ((wx * 7 + wy * 13) % 5 !== 0) {
+                        ctx.fillRect(wx, wy, 7, 9)
+                    }
+                }
+            }
+        }
+
+        const bokeh = [
+            [150, 255, 46, 'rgba(251, 191, 36, 0.42)'],
+            [290, 235, 38, 'rgba(244, 63, 94, 0.36)'],
+            [430, 268, 54, 'rgba(56, 189, 248, 0.34)'],
+            [560, 250, 48, 'rgba(239, 68, 68, 0.40)'],
+            [700, 265, 44, 'rgba(251, 191, 36, 0.42)'],
+            [840, 242, 50, 'rgba(16, 185, 129, 0.30)'],
+        ]
+        for (const [cx, cy, r, color] of bokeh) {
+            const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r)
+            g.addColorStop(0, color)
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+            ctx.fillStyle = g
+            ctx.beginPath()
+            ctx.arc(cx, cy, r, 0, Math.PI * 2)
+            ctx.fill()
+        }
+    }
+
+    const texture = finalizeTexture(canvas)
+    if (isSideLight) {
+        texture.anisotropy = 8
+    }
+    return texture
+}
+
+
+export const createFleetPlateTexture = (plateText = 'VK 7596') => {
+    const canvas = makeCanvas(256, 64)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#f8fafc'
+    ctx.fillRect(0, 0, 256, 64)
+    ctx.strokeStyle = '#94a3b8'
+    ctx.lineWidth = 4
+    ctx.strokeRect(2, 2, 252, 60)
+
+    ctx.fillStyle = '#64748b'
+    ctx.beginPath()
+    ctx.arc(16, 32, 4.5, 0, Math.PI * 2)
+    ctx.arc(240, 32, 4.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = '#991b1b'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 36px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText(plateText, 128, 34)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates a clean white rectangular fleet registration sticker with red lettering (e.g. "VR 6284")
+ * placed at the top-right of the curved glossy-black upper-deck LED display housing.
+ */
+export const createFleetStickerTexture = (plateText = 'VR 6284') => {
+    const canvas = makeCanvas(256, 68)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 256, 68)
+
+    drawRoundedRectPath(ctx, 4, 4, 248, 60, 5)
+    ctx.fillStyle = '#f4f6f8'
+    ctx.fill()
+
+    ctx.fillStyle = '#8b1626'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 44px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText(plateText, 128, 36)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the glowing red rectangular indicator lamp lens mounted to the right
+ * of the upper-deck LED dot-matrix screen, with bright radial incandescent center core.
+ */
+export const createRedIndicatorLampTexture = () => {
+    const canvas = makeCanvas(192, 96)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 192, 96)
+
+    // Rounded crimson housing outer lens
+    drawRoundedRectPath(ctx, 4, 4, 184, 88, 22)
+    const outerGrad = ctx.createRadialGradient(96, 48, 8, 96, 48, 96)
+    outerGrad.addColorStop(0, '#ff4d4d')
+    outerGrad.addColorStop(0.42, '#ef1f26')
+    outerGrad.addColorStop(0.78, '#b9121a')
+    outerGrad.addColorStop(1, '#7f0c12')
+    ctx.fillStyle = outerGrad
+    ctx.fill()
+
+    ctx.strokeStyle = 'rgba(255, 196, 196, 0.55)'
+    ctx.lineWidth = 3
+    ctx.stroke()
+
+    // Glowing diamond-radial incandescent hot-spot core in center
+    const coreGrad = ctx.createRadialGradient(96, 48, 2, 96, 48, 34)
+    coreGrad.addColorStop(0, '#fffce8')
+    coreGrad.addColorStop(0.32, '#ffd199')
+    coreGrad.addColorStop(0.68, 'rgba(255, 68, 56, 0.72)')
+    coreGrad.addColorStop(1, 'rgba(220, 38, 38, 0)')
+    ctx.fillStyle = coreGrad
+    ctx.beginPath()
+    ctx.ellipse(96, 48, 36, 26, 0, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Crisp glossy upper acrylic lip highlight
+    drawRoundedRectPath(ctx, 22, 11, 148, 12, 6)
+    ctx.fillStyle = 'rgba(255, 232, 232, 0.28)'
+    ctx.fill()
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates subtle curved overhead ceiling light reflections for the glossy
+ * black upper-deck stop display bezel & glossy ceiling brow above it.
+ */
+export const createUpperPodGlossSheenTexture = () => {
+    const canvas = makeCanvas(512, 160)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 512, 160)
+
+    const topSheen = ctx.createLinearGradient(0, 0, 0, 110)
+    topSheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
+    topSheen.addColorStop(0.28, 'rgba(235, 243, 252, 0.11)')
+    topSheen.addColorStop(0.65, 'rgba(255, 255, 255, 0.02)')
+    topSheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = topSheen
+    ctx.fillRect(0, 0, 512, 110)
+
+    // Subtle soft side-lamp specular arcs mirroring the twin white LED ceiling diffusers
+    for (const cx of [74, 438]) {
+        const g = ctx.createRadialGradient(cx, 18, 4, cx, 24, 96)
+        g.addColorStop(0, 'rgba(255, 255, 255, 0.22)')
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)')
+        ctx.fillStyle = g
+        ctx.fillRect(cx - 100, 0, 200, 120)
+    }
+
+    return finalizeTexture(canvas)
+}
+
+export const createVandalismPlaqueTexture = () => {
+    const canvas = makeCanvas(512, 96)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#e5e7eb'
+    ctx.fillRect(0, 0, 512, 96)
+    ctx.strokeStyle = '#b91c1c'
+    ctx.lineWidth = 8
+    ctx.strokeRect(6, 6, 500, 84)
+
+    ctx.fillStyle = '#dc2626'
+    ctx.beginPath()
+    ctx.moveTo(48, 22)
+    ctx.lineTo(74, 72)
+    ctx.lineTo(22, 72)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 28px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('!', 48, 66)
+
+    ctx.fillStyle = '#991b1b'
+    ctx.font = '700 30px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('毀壞巴士乃刑事罪行', 278, 46)
+    ctx.fillStyle = '#1f2937'
+    ctx.font = '700 17px Arial, sans-serif'
+    ctx.fillText('Bus vandalism is a criminal offence', 278, 74)
+
+    return finalizeTexture(canvas)
+}
+
+export const createUpperDeckSeatStickerTexture = () => {
+    const canvas = makeCanvas(360, 170)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#e5e8ec'
+    ctx.fillRect(0, 0, 360, 170)
+
+    // Subtle top sponsor/info header bar (matching the upper-deck seatback notice stickers)
+    ctx.fillStyle = '#f8fafc'
+    ctx.fillRect(10, 10, 340, 150)
+    ctx.strokeStyle = '#cbd5e1'
+    ctx.lineWidth = 3
+    ctx.strokeRect(10, 10, 340, 150)
+
+    // Small circular icon accents on top-left
+    ctx.fillStyle = '#b91c1c'
+    ctx.beginPath()
+    ctx.arc(36, 34, 12, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#1e293b'
+    ctx.beginPath()
+    ctx.arc(68, 34, 11, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Chinese & English community info copy
+    ctx.fillStyle = '#1e293b'
+    ctx.font = '700 22px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('九巴乘客安全資訊', 100, 72)
+    ctx.fillStyle = '#475569'
+    ctx.font = '600 14px Arial, sans-serif'
+    ctx.fillText('KMB Passenger Safety · Heartbeat of the City', 28, 102)
+    ctx.fillStyle = '#15803d'
+    ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText('請緊握扶手 · 扣上安全帶', 28, 134)
+
+    // Compact QR code block on bottom-right
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(284, 88, 52, 52)
+    ctx.fillStyle = '#0f172a'
+    for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+            if ((r + c) % 2 === 0 || (r === 0 && c < 3)) {
+                ctx.fillRect(290 + c * 8, 94 + r * 8, 6, 6)
+            }
+        }
+    }
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the Hong Kong bus terminus & passing red KMB double-decker exterior panorama
+ * seen through the upper-deck front windscreen in the VK 7596 reference photo.
+ */
+export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
+    const canvas = makeCanvas(1024, 512)
+    const ctx = canvas.getContext('2d')
+
+    if (isLight) {
+        // Sunlit Hong Kong bus terminus concrete facade & greenery on left, red KMB bus ahead-right
+        const sky = ctx.createLinearGradient(0, 0, 0, 512)
+        sky.addColorStop(0, '#dce7f2')
+        sky.addColorStop(0.5, '#edeae2')
+        sky.addColorStop(1, '#a8adb3')
+        ctx.fillStyle = sky
+        ctx.fillRect(0, 0, 1024, 512)
+
+        // Concrete terminus columns & warm beige wall on left
+        ctx.fillStyle = '#dfd9ce'
+        ctx.fillRect(0, 0, 440, 390)
+        ctx.fillStyle = '#c8c1b5'
+        ctx.fillRect(18, 0, 74, 390)
+        ctx.fillRect(245, 0, 62, 390)
+
+        // Lush green hillside trees peeking through center-left gap
+        const greens = ['#4e7a3b', '#629448', '#3e662e', '#76a858']
+        for (let i = 0; i < 16; i++) {
+            ctx.fillStyle = greens[i % greens.length]
+            ctx.beginPath()
+            ctx.arc(360 + (i % 5) * 32, 110 + Math.floor(i / 5) * 44, 38, 0, Math.PI * 2)
+            ctx.fill()
+        }
+
+        // Iconic KMB City-Red double-decker bus parked directly ahead on the right (matching photo!)
+        const bx = 528
+        const by = 112
+        const bw = 228
+        const bh = 286
+        ctx.fillStyle = '#b91c26'
+        ctx.fillRect(bx, by, bw, bh)
+
+        // Upper deck windscreen of the KMB bus ahead
+        ctx.fillStyle = '#182028'
+        ctx.fillRect(bx + 14, by + 16, bw - 28, 92)
+
+        // Glowing amber LED route sign ("58X  屯門公路轉車站")
+        ctx.fillStyle = '#090d12'
+        ctx.fillRect(bx + 18, by + 114, bw - 36, 40)
+        ctx.fillStyle = '#fbbf24'
+        ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
+        ctx.fillText('58X', bx + 28, by + 142)
+        ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+        ctx.fillText('屯門公路轉車站', bx + 84, by + 140)
+
+        // Silver heartbeat ribbon & lower windscreen
+        ctx.fillStyle = '#e2e8f0'
+        ctx.fillRect(bx, by + 164, bw, 12)
+        ctx.fillStyle = '#1e2530'
+        ctx.fillRect(bx + 16, by + 186, bw - 32, 74)
+    } else {
+        // Hong Kong nighttime urban terminus & illuminated bus ahead
+        const night = ctx.createLinearGradient(0, 0, 0, 512)
+        night.addColorStop(0, '#050914')
+        night.addColorStop(0.55, '#0c1528')
+        night.addColorStop(1, '#090d16')
+        ctx.fillStyle = night
+        ctx.fillRect(0, 0, 1024, 512)
+
+        // Distant apartment window lights
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.28)'
+        for (let x = 40; x < 960; x += 120) {
+            for (let y = 50; y < 250; y += 22) {
+                if ((x + y) % 3 !== 0) ctx.fillRect(x, y, 8, 10)
+            }
+        }
+
+        // Illuminated red bus ahead at night
+        ctx.fillStyle = '#69121a'
+        ctx.fillRect(528, 118, 228, 278)
+        ctx.fillStyle = '#070a0f'
+        ctx.fillRect(546, 226, 192, 38)
+        ctx.fillStyle = '#f59e0b'
+        ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
+        ctx.fillText('58X', 558, 253)
+        ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+        ctx.fillText('屯門公路轉車站', 612, 251)
+    }
+
+    return finalizeTexture(canvas)
+}

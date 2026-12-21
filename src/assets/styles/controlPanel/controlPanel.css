@@ -524,8 +524,9 @@
 }
 
 @media (width >= 1280px) {
-    .app-layout:is([data-company="kmb"], [data-company="ctb"]) {
-        padding-bottom: calc(var(--desktop-controls-height, 240px) + 24px);
+    .app-layout:is([data-company="kmb"], [data-company="ctb"]):not([data-compartment-integrated="true"]) .app-content,
+    .app-layout[data-compartment-integrated="true"]:has(.order-3) .app-content {
+        padding-bottom: calc(var(--desktop-controls-height, 0px) + 16px);
     }
 
     .control-panel[data-company="ctb"] .control-panel__settings {
@@ -542,7 +543,7 @@
 
     .control-panel {
         position: fixed;
-        bottom: 12px;
+        bottom: calc(var(--desktop-footer-height, 36px) + 16px);
         left: 50%;
         transform: translateX(-50%);
         z-index: 1000;
@@ -550,7 +551,7 @@
         flex-direction: column;
         gap: 12px;
         width: min(980px, calc(100vw - 48px));
-        max-height: calc(100dvh - 32px);
+        max-height: calc(100dvh - var(--desktop-footer-height, 36px) - 28px);
         padding: 10px 14px;
         box-shadow: 0 18px 46px rgba(2, 6, 23, 0.62), inset 0 1px 0 rgba(226, 232, 240, 0.09);
     }

@@ -1,6 +1,7 @@
 import '@styles/auxiliaryPanel/auxiliaryDisplayPanel.css'
 import { memo, useMemo } from 'react'
 import { shallowEqual, useSelector } from 'react-redux'
+import { flattenStopName } from '@utils'
 
 import {
     HoldHandrailNotice,
@@ -23,14 +24,14 @@ export const AuxiliaryDisplayPanel = memo(function AuxiliaryDisplayPanel({ monit
     const stops = routeDetail?.stops
 
     const currentStop = useMemo(() => ({
-        stopZh: stops?.[currentStopIndex]?.zh ?? '',
-        stopEn: stops?.[currentStopIndex]?.en ?? '',
+        stopZh: flattenStopName(stops?.[currentStopIndex]?.zh ?? '', 'zh'),
+        stopEn: flattenStopName(stops?.[currentStopIndex]?.en ?? '', 'en'),
     }), [currentStopIndex, stops])
 
     const upcomingStops = useMemo(() => [1, 2].map(offset => ({
         key: offset,
-        stopZh: stops?.[currentStopIndex + offset]?.zh ?? '',
-        stopEn: stops?.[currentStopIndex + offset]?.en ?? '',
+        stopZh: flattenStopName(stops?.[currentStopIndex + offset]?.zh ?? '', 'zh'),
+        stopEn: flattenStopName(stops?.[currentStopIndex + offset]?.en ?? '', 'en'),
     })), [currentStopIndex, stops])
 
     const currentStopContent = (

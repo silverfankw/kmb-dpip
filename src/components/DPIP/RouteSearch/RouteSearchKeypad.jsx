@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, ScrollArea, Text, TextField } from '@radix-ui/themes'
-import { Delete } from 'lucide-react'
+import { Delete, Filter } from 'lucide-react'
 import { RouteNumber, RouteDetails } from './RouteOption'
+import { RouteTypeFilterBar } from './RouteTypeFilterBar.jsx'
 import { getAppTextConfig } from '../../sharedComponentConfig'
 import { getRouteSearchResult } from '@utils'
 import '@styles/routeSearch/routeSearchKeypad.css'
@@ -19,13 +20,34 @@ const keypadText = {
     },
 }
 
-export const RouteSearchKeypad = ({ searchIndex, language, uiMode, onSelect, onClose }) => {
+export const RouteSearchKeypad = ({
+    searchIndex,
+    availableTypes = [],
+    selectedTypes = [],
+    onToggleType,
+    language,
+    uiMode,
+    onSelect,
+    onClose,
+}) => {
     const queryRef = useRef(null)
     const hasSelectedRouteRef = useRef(false)
+    const selectionKey = selectedTypes.join(',')
+    const prevSelectionKeyRef = useRef(selectionKey)
     const [query, setQuery] = useState('')
+    const [isFilterOpen, setIsFilterOpen] = useState(false)
     const text = keypadText[language === 'en' ? 'en' : 'zh']
     const appText = getAppTextConfig(language)
     const { matches, letters, nextCharacters } = getRouteSearchResult(searchIndex, query)
+
+    useEffect(() => {
+        if (prevSelectionKeyRef.current !== selectionKey) {
+            prevSelectionKeyRef.current = selectionKey
+            if (query && getRouteSearchResult(searchIndex, query).matches.length === 0) {
+                setQuery('')
+            }
+        }
+    }, [selectionKey, searchIndex, query])
 
     const updateQuery = value => {
         setQuery(value)
@@ -83,7 +105,34 @@ export const RouteSearchKeypad = ({ searchIndex, language, uiMode, onSelect, onC
                         inputMode="none"
                         className="route-search-keypad__input"
                     />
+                    {availableTypes.length > 0 && onToggleType && (
+                        <button
+                            type="button"
+                            className={`route-query__filter-btn route-search-keypad__filter-btn${isFilterOpen ? ' route-query__filter-btn--open' : ''}${selectedTypes.length > 0 ? ' route-query__filter-btn--active' : ''}`}
+                            aria-label={appText.routeTypeFilterLabel}
+                            aria-expanded={isFilterOpen}
+                            aria-pressed={isFilterOpen}
+                            title={appText.routeTypeFilterLabel}
+                            onClick={() => setIsFilterOpen(open => !open)}
+                        >
+                            <Filter size={16} aria-hidden="true" />
+                            {selectedTypes.length > 0 && (
+                                <span className="route-query__filter-count">{selectedTypes.length}</span>
+                            )}
+                        </button>
+                    )}
                 </div>
+                {isFilterOpen && availableTypes.length > 0 && onToggleType && (
+                    <RouteTypeFilterBar
+                        className="route-type-filter--keypad"
+                        types={availableTypes}
+                        selectedTypes={selectedTypes}
+                        onToggleType={onToggleType}
+                        language={language}
+                        uiMode={uiMode}
+                        scrollable
+                    />
+                )}
                 <ScrollArea type="auto" scrollbars="vertical" className="route-search-keypad__results" aria-label={text.title}>
                     <div className="route-search-keypad__results-inner">
                         {matches.map(option => (
@@ -99,7 +148,7 @@ export const RouteSearchKeypad = ({ searchIndex, language, uiMode, onSelect, onC
                                     onSelect(option)
                                 }}
                             >
-                                <RouteNumber route={option.routeLabel} operator={option.detail.operator} isSpecial={option.isSpecial} isCancelled={option.isCancelled} componentType="Option" isMobile />
+                                <RouteNumber route={option.routeLabel} operator={option.detail.operator} isSpecial={option.isSpecial} isCancelled={option.isCancelled} isCustom={option.isCustom} componentType="Option" isMobile />
                                 <RouteDetails origin={option.originLabel} destination={option.destinationLabel} remark={option.specialRemarkLabel} />
                             </Button>
                         ))}
