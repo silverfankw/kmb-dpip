@@ -213,53 +213,90 @@ export const createCeilingHatchTexture = () => {
     return finalizeTexture(canvas)
 }
 
-export const createRearviewMirrorTexture = (isLight = false) => {
-    const canvas = makeCanvas(192, 256)
-    const ctx = canvas.getContext('2d')
+const cachedThemeCanvases = new Map()
+let blurScratchCanvas = null
+let blurScratchCtx = null
+let cachedPhotoGrainCanvas = null
 
-    // Reflected cabin interior: arched ceiling, window light, dark seat backs & orange pole
-    const bg = ctx.createLinearGradient(0, 0, 192, 256)
-    if (isLight) {
-        bg.addColorStop(0, '#c8c3b8')
-        bg.addColorStop(0.35, '#8c8a82')
-        bg.addColorStop(0.68, '#2d3138')
-        bg.addColorStop(1, '#181b20')
+const drawBlurredLayer = (targetCtx, width, height, blurPx, drawFn) => {
+    if (!blurScratchCanvas) {
+        blurScratchCanvas = makeCanvas(width, height)
+        blurScratchCtx = blurScratchCanvas.getContext('2d')
+    } else if (blurScratchCanvas.width !== width || blurScratchCanvas.height !== height) {
+        blurScratchCanvas.width = width
+        blurScratchCanvas.height = height
     } else {
-        bg.addColorStop(0, '#3a4252')
-        bg.addColorStop(0.38, '#202632')
-        bg.addColorStop(0.72, '#11151d')
-        bg.addColorStop(1, '#090c12')
+        blurScratchCtx.clearRect(0, 0, width, height)
     }
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, 192, 256)
 
-    // Bright reflected window/aisle highlight patch on lower right
-    ctx.fillStyle = isLight ? 'rgba(240, 248, 255, 0.72)' : 'rgba(147, 197, 253, 0.28)'
-    ctx.beginPath()
-    ctx.ellipse(142, 178, 38, 52, -0.18, 0, Math.PI * 2)
-    ctx.fill()
+    blurScratchCtx.save()
+    blurScratchCtx.globalAlpha = 1
+    drawFn(blurScratchCtx)
+    blurScratchCtx.restore()
 
-    // Reflected orange vertical stanchion pole running down the left-center of the mirror
-    const poleGrad = ctx.createLinearGradient(58, 0, 82, 0)
-    poleGrad.addColorStop(0, '#9a5814')
-    poleGrad.addColorStop(0.45, '#ea9c32')
-    poleGrad.addColorStop(1, '#7c440e')
-    ctx.fillStyle = poleGrad
-    ctx.fillRect(60, 12, 20, 232)
+    targetCtx.save()
+    if ('filter' in targetCtx && blurPx > 0) {
+        targetCtx.filter = `blur(${blurPx}px)`
+    }
+    targetCtx.drawImage(blurScratchCanvas, 0, 0)
+    targetCtx.restore()
+}
 
-    // Reflected dark passenger head/seat silhouettes on right
-    ctx.fillStyle = 'rgba(15, 18, 24, 0.78)'
-    ctx.beginPath()
-    ctx.ellipse(126, 118, 34, 46, 0.12, 0, Math.PI * 2)
-    ctx.fill()
+const getOrCreateThemeCanvas = (cacheKey, width, height, paintFn) => {
+    const existing = cachedThemeCanvases.get(cacheKey)
+    if (existing) return existing
+    const canvas = makeCanvas(width, height)
+    paintFn(canvas.getContext('2d'), width, height)
+    cachedThemeCanvases.set(cacheKey, canvas)
+    return canvas
+}
 
-    // Crisp diagonal glass sheen reflection
-    const sheen = ctx.createLinearGradient(0, 0, 192, 192)
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
-    sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)')
-    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
-    ctx.fillStyle = sheen
-    ctx.fillRect(0, 0, 192, 256)
+export const createRearviewMirrorTexture = (isLight = false) => {
+    const canvas = getOrCreateThemeCanvas(`mirror:${isLight ? 'light' : 'dark'}`, 192, 256, (ctx) => {
+        // Reflected cabin interior: arched ceiling, window light, dark seat backs & orange pole
+        const bg = ctx.createLinearGradient(0, 0, 192, 256)
+        if (isLight) {
+            bg.addColorStop(0, '#c8c3b8')
+            bg.addColorStop(0.35, '#8c8a82')
+            bg.addColorStop(0.68, '#2d3138')
+            bg.addColorStop(1, '#181b20')
+        } else {
+            bg.addColorStop(0, '#3a4252')
+            bg.addColorStop(0.38, '#202632')
+            bg.addColorStop(0.72, '#11151d')
+            bg.addColorStop(1, '#090c12')
+        }
+        ctx.fillStyle = bg
+        ctx.fillRect(0, 0, 192, 256)
+
+        // Bright reflected window/aisle highlight patch on lower right
+        ctx.fillStyle = isLight ? 'rgba(240, 248, 255, 0.72)' : 'rgba(147, 197, 253, 0.28)'
+        ctx.beginPath()
+        ctx.ellipse(142, 178, 38, 52, -0.18, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Reflected orange vertical stanchion pole running down the left-center of the mirror
+        const poleGrad = ctx.createLinearGradient(58, 0, 82, 0)
+        poleGrad.addColorStop(0, '#9a5814')
+        poleGrad.addColorStop(0.45, '#ea9c32')
+        poleGrad.addColorStop(1, '#7c440e')
+        ctx.fillStyle = poleGrad
+        ctx.fillRect(60, 12, 20, 232)
+
+        // Reflected dark passenger head/seat silhouettes on right
+        ctx.fillStyle = 'rgba(15, 18, 24, 0.78)'
+        ctx.beginPath()
+        ctx.ellipse(126, 118, 34, 46, 0.12, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Crisp diagonal glass sheen reflection
+        const sheen = ctx.createLinearGradient(0, 0, 192, 192)
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
+        sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)')
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
+        ctx.fillStyle = sheen
+        ctx.fillRect(0, 0, 192, 256)
+    })
 
     return finalizeTexture(canvas)
 }
@@ -964,425 +1001,411 @@ const createSeededRandom = (initialSeed) => {
 /**
  * Paints realistic multi-layered, desaturated Hong Kong roadside foliage clusters
  * (deep shadow boughs, organic dappled leaf stippling, and warm sunlit canopy highlights)
- * instead of flat geometric shapes.
+ * using single-pass offscreen layer blurs instead of per-shape blur calls.
  */
-const paintRealisticFoliageBand = (ctx, { xStart, xEnd, yTop, yBottom, clusterCount, rand }) => {
+const paintRealisticFoliageBand = (ctx, { width, height, xStart, xEnd, yTop, yBottom, clusterCount, rand }) => {
     const deepShadows = ['#243120', '#2d3b26', '#33422b']
     const midLeaves = ['#3e5034', '#4b5e3e', '#596d49', '#647753']
     const sunlitTips = ['#7a8c66', '#8f9f79', '#a5b28e', '#bcc5a4']
 
-    // 1. Soft recessed dark canopy shadow mass for organic depth
-    ctx.save()
-    if ('filter' in ctx) ctx.filter = 'blur(5px)'
-    for (let i = 0; i < Math.floor(clusterCount * 0.45); i++) {
-        const cx = xStart + rand() * (xEnd - xStart)
-        const cy = yTop + (0.25 + rand() * 0.72) * (yBottom - yTop)
-        const rx = 24 + rand() * 48
-        const ry = 14 + rand() * 26
-        ctx.fillStyle = deepShadows[i % deepShadows.length]
-        ctx.globalAlpha = 0.52 + rand() * 0.25
-        ctx.beginPath()
-        ctx.ellipse(cx, cy, rx, ry, (rand() - 0.5) * 0.35, 0, Math.PI * 2)
-        ctx.fill()
-    }
-    ctx.restore()
-
-    // 2. Irregular woody trunk & branch hints peeking through lower canopy
-    ctx.save()
-    if ('filter' in ctx) ctx.filter = 'blur(1.5px)'
-    ctx.strokeStyle = 'rgba(54, 48, 40, 0.48)'
-    for (let i = 0; i < Math.max(4, Math.floor((xEnd - xStart) / 140)); i++) {
-        const bx = xStart + 40 + rand() * Math.max(20, xEnd - xStart - 80)
-        ctx.lineWidth = 4 + rand() * 6
-        ctx.beginPath()
-        ctx.moveTo(bx, yBottom + 10)
-        ctx.quadraticCurveTo(bx + (rand() - 0.5) * 28, (yTop + yBottom) * 0.58, bx + (rand() - 0.5) * 44, yTop + 26)
-        ctx.stroke()
-    }
-    ctx.restore()
-
-    // 3. Fine organic stippled foliage clusters (mid-tone + sunlit crown dapple)
-    ctx.save()
-    if ('filter' in ctx) ctx.filter = 'blur(1.6px)'
-    for (let i = 0; i < clusterCount; i++) {
-        const cx = xStart + rand() * (xEnd - xStart)
-        const vNorm = rand()
-        const cy = yTop + vNorm * (yBottom - yTop)
-        const subLeaves = 5 + Math.floor(rand() * 6)
-        const palette = vNorm < 0.38
-            ? sunlitTips
-            : vNorm < 0.76
-                ? midLeaves
-                : deepShadows
-        for (let j = 0; j < subLeaves; j++) {
-            const lx = cx + (rand() - 0.5) * 34
-            const ly = cy + (rand() - 0.5) * 20
-            const r = 3.5 + rand() * 9.5
-            ctx.fillStyle = palette[Math.floor(rand() * palette.length)]
-            ctx.globalAlpha = 0.28 + rand() * 0.38
-            ctx.beginPath()
-            ctx.ellipse(lx, ly, r * (1.2 + rand() * 0.7), r * (0.65 + rand() * 0.45), (rand() - 0.5) * 0.9, 0, Math.PI * 2)
-            ctx.fill()
+    // 1. Soft recessed dark canopy shadow mass (single composite blur pass)
+    drawBlurredLayer(ctx, width, height, 4.5, (layerCtx) => {
+        const shadowCount = Math.floor(clusterCount * 0.45)
+        for (let i = 0; i < shadowCount; i++) {
+            const cx = xStart + rand() * (xEnd - xStart)
+            const cy = yTop + (0.25 + rand() * 0.72) * (yBottom - yTop)
+            const rx = 24 + rand() * 48
+            const ry = 14 + rand() * 26
+            layerCtx.fillStyle = deepShadows[i % deepShadows.length]
+            layerCtx.globalAlpha = 0.52 + rand() * 0.25
+            layerCtx.beginPath()
+            layerCtx.ellipse(cx, cy, rx, ry, (rand() - 0.5) * 0.35, 0, Math.PI * 2)
+            layerCtx.fill()
         }
-    }
-    ctx.restore()
-    ctx.globalAlpha = 1
+    })
+
+    // 2. Irregular woody trunk & branch hints + fine organic stippled foliage clusters (single composite blur pass)
+    drawBlurredLayer(ctx, width, height, 1.5, (layerCtx) => {
+        layerCtx.strokeStyle = 'rgba(54, 48, 40, 0.48)'
+        const trunkCount = Math.max(4, Math.floor((xEnd - xStart) / 140))
+        for (let i = 0; i < trunkCount; i++) {
+            const bx = xStart + 40 + rand() * Math.max(20, xEnd - xStart - 80)
+            layerCtx.lineWidth = 4 + rand() * 6
+            layerCtx.beginPath()
+            layerCtx.moveTo(bx, yBottom + 10)
+            layerCtx.quadraticCurveTo(bx + (rand() - 0.5) * 28, (yTop + yBottom) * 0.58, bx + (rand() - 0.5) * 44, yTop + 26)
+            layerCtx.stroke()
+        }
+
+        for (let i = 0; i < clusterCount; i++) {
+            const cx = xStart + rand() * (xEnd - xStart)
+            const vNorm = rand()
+            const cy = yTop + vNorm * (yBottom - yTop)
+            const subLeaves = 5 + Math.floor(rand() * 5)
+            const palette = vNorm < 0.38
+                ? sunlitTips
+                : vNorm < 0.76
+                    ? midLeaves
+                    : deepShadows
+            for (let j = 0; j < subLeaves; j++) {
+                const lx = cx + (rand() - 0.5) * 34
+                const ly = cy + (rand() - 0.5) * 20
+                const r = 3.5 + rand() * 9.5
+                layerCtx.fillStyle = palette[Math.floor(rand() * palette.length)]
+                layerCtx.globalAlpha = 0.28 + rand() * 0.38
+                layerCtx.beginPath()
+                layerCtx.ellipse(lx, ly, r * (1.2 + rand() * 0.7), r * (0.65 + rand() * 0.45), (rand() - 0.5) * 0.9, 0, Math.PI * 2)
+                layerCtx.fill()
+            }
+        }
+    })
 }
 
 /**
- * Adds subtle photographic micro-grain so procedural daylight skies & concrete never look plasticky.
+ * Adds subtle photographic micro-grain using a single cached 128×128 noise tile pattern
+ * so daylight skies & concrete stay organic with virtually zero CPU cost.
  */
-const applySubtlePhotoGrain = (ctx, width, height, rand, intensity = 0.04) => {
-    const count = Math.floor((width * height) / 140)
-    for (let i = 0; i < count; i++) {
-        const x = rand() * width
-        const y = rand() * height
-        const bright = rand() > 0.5
-        ctx.fillStyle = bright ? `rgba(255, 255, 255, ${intensity * rand()})` : `rgba(20, 24, 28, ${intensity * rand()})`
-        ctx.fillRect(x, y, 1.5, 1.5)
+const applySubtlePhotoGrain = (ctx, width, height, intensity = 0.04) => {
+    if (!cachedPhotoGrainCanvas) {
+        const size = 128
+        const tile = makeCanvas(size, size)
+        const tileCtx = tile.getContext('2d')
+        const img = tileCtx.createImageData(size, size)
+        const data = img.data
+        const grainRand = createSeededRandom(91371)
+        for (let i = 0; i < data.length; i += 4) {
+            const v = grainRand() > 0.5 ? 255 : 20
+            data[i] = v
+            data[i + 1] = v
+            data[i + 2] = v
+            data[i + 3] = Math.floor(grainRand() * 190)
+        }
+        tileCtx.putImageData(img, 0, 0)
+        cachedPhotoGrainCanvas = tile
     }
+
+    ctx.save()
+    ctx.globalAlpha = intensity
+    ctx.fillStyle = ctx.createPattern(cachedPhotoGrainCanvas, 'repeat')
+    ctx.fillRect(0, 0, width, height)
+    ctx.restore()
 }
 
 /**
  * Generates photographic Hong Kong daytime street & roadside scenery (left/right side windows
- * and front windscreen) with atmospheric perspective, realistic foliage, concrete retaining walls,
- * pedestrian railings, and high-key natural daylight exposure.
+ * and front windscreen) with cached offscreen canvases and single-pass layer blurs.
  */
 export const createExteriorStreetTexture = (isLight = false, { variant = 'front' } = {}) => {
-    const isSideLight = isLight && variant === 'side-foliage'
-    const width = isSideLight ? 1536 : 1024
+    const cacheKey = `street:${isLight ? 'light' : 'dark'}:${variant}`
+    const width = 1024
     const height = 512
-    const canvas = makeCanvas(width, height)
-    const ctx = canvas.getContext('2d')
-    const rand = createSeededRandom(variant === 'side-foliage' ? 42819 : 79313)
 
-    if (isLight) {
-        if (variant === 'side-foliage') {
-            // 1. Natural overcast-sunlit Hong Kong daytime sky with humid atmospheric horizon haze
-            const sky = ctx.createLinearGradient(0, 0, 0, height)
-            sky.addColorStop(0, '#cfdbe4')
-            sky.addColorStop(0.24, '#e3ebef')
-            sky.addColorStop(0.46, '#edf1ee')
-            sky.addColorStop(0.68, '#b6bbb5')
-            sky.addColorStop(1, '#7a7e7b')
-            ctx.fillStyle = sky
-            ctx.fillRect(0, 0, width, height)
+    const canvas = getOrCreateThemeCanvas(cacheKey, width, height, (ctx) => {
+        const rand = createSeededRandom(variant === 'side-foliage' ? 42819 : 79313)
 
-            // 2. Soft out-of-focus distant Hong Kong residential towers & hillside silhouettes
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(4.5px)'
-            const towerTones = ['#bcc6ce', '#c7cfd5', '#aeb9c2', '#cfd5d9', '#b5bec6']
-            for (let bx = -20; bx < width + 40;) {
-                const bw = 54 + Math.floor(rand() * 88)
-                const topY = 48 + Math.floor(rand() * 96)
-                ctx.fillStyle = towerTones[Math.floor(rand() * towerTones.length)]
-                ctx.fillRect(bx, topY, bw, 230 - topY)
+        if (isLight) {
+            if (variant === 'side-foliage') {
+                // 1. Natural overcast-sunlit Hong Kong daytime sky with humid atmospheric horizon haze
+                const sky = ctx.createLinearGradient(0, 0, 0, height)
+                sky.addColorStop(0, '#cfdbe4')
+                sky.addColorStop(0.24, '#e3ebef')
+                sky.addColorStop(0.46, '#edf1ee')
+                sky.addColorStop(0.68, '#b6bbb5')
+                sky.addColorStop(1, '#7a7e7b')
+                ctx.fillStyle = sky
+                ctx.fillRect(0, 0, width, height)
 
-                // Subtle sunlit vertical facade edge & recessed muted window rows
-                ctx.fillStyle = 'rgba(248, 252, 255, 0.34)'
-                ctx.fillRect(bx, topY, 6, 230 - topY)
-                ctx.fillStyle = 'rgba(72, 86, 98, 0.22)'
-                for (let wy = topY + 12; wy < 224; wy += 14) {
-                    for (let wx = bx + 10; wx < bx + bw - 10; wx += 14) {
-                        ctx.fillRect(wx, wy, 7, 6)
+                // 2. Soft out-of-focus distant Hong Kong residential towers & hillside silhouettes (single blur pass)
+                drawBlurredLayer(ctx, width, height, 4, (layerCtx) => {
+                    const towerTones = ['#bcc6ce', '#c7cfd5', '#aeb9c2', '#cfd5d9', '#b5bec6']
+                    for (let bx = -20; bx < width + 40;) {
+                        const bw = 48 + Math.floor(rand() * 76)
+                        const topY = 48 + Math.floor(rand() * 96)
+                        layerCtx.fillStyle = towerTones[Math.floor(rand() * towerTones.length)]
+                        layerCtx.fillRect(bx, topY, bw, 230 - topY)
+
+                        layerCtx.fillStyle = 'rgba(248, 252, 255, 0.34)'
+                        layerCtx.fillRect(bx, topY, 6, 230 - topY)
+                        layerCtx.fillStyle = 'rgba(72, 86, 98, 0.22)'
+                        for (let wy = topY + 12; wy < 224; wy += 14) {
+                            for (let wx = bx + 10; wx < bx + bw - 10; wx += 14) {
+                                layerCtx.fillRect(wx, wy, 7, 6)
+                            }
+                        }
+                        bx += bw + 14 + Math.floor(rand() * 38)
                     }
+
+                    layerCtx.fillStyle = 'rgba(130, 148, 122, 0.45)'
+                    layerCtx.beginPath()
+                    layerCtx.moveTo(0, 238)
+                    for (let x = 0; x <= width; x += 96) {
+                        layerCtx.lineTo(x, 162 + Math.sin(x * 0.01) * 26 + (rand() - 0.5) * 18)
+                    }
+                    layerCtx.lineTo(width, 260)
+                    layerCtx.lineTo(0, 260)
+                    layerCtx.closePath()
+                    layerCtx.fill()
+                })
+
+                // 3. Multi-layered organic Hong Kong roadside trees & slope vegetation
+                paintRealisticFoliageBand(ctx, {
+                    width,
+                    height,
+                    xStart: -30,
+                    xEnd: width + 30,
+                    yTop: 94,
+                    yBottom: 256,
+                    clusterCount: 230,
+                    rand,
+                })
+
+                // 4. Weathered Hong Kong concrete/shotcrete retaining wall & street curb (y = 248..336)
+                const wallTop = 248
+                const wallH = 88
+                const wallGrad = ctx.createLinearGradient(0, wallTop, 0, wallTop + wallH)
+                wallGrad.addColorStop(0, '#9fa49e')
+                wallGrad.addColorStop(0.18, '#959a94')
+                wallGrad.addColorStop(0.75, '#838782')
+                wallGrad.addColorStop(1, '#6f736f')
+                ctx.fillStyle = wallGrad
+                ctx.fillRect(0, wallTop, width, wallH)
+
+                ctx.fillStyle = 'rgba(232, 236, 232, 0.62)'
+                ctx.fillRect(0, wallTop, width, 5)
+                ctx.fillStyle = 'rgba(42, 46, 42, 0.28)'
+                ctx.fillRect(0, wallTop + 5, width, 3)
+
+                // Mottled weathering patches & rain-streak runoff (single blur pass)
+                drawBlurredLayer(ctx, width, height, 2.5, (layerCtx) => {
+                    for (let i = 0; i < 70; i++) {
+                        const wx = rand() * width
+                        const wy = wallTop + rand() * wallH
+                        layerCtx.fillStyle = rand() > 0.45
+                            ? `rgba(58, 63, 56, ${0.06 + rand() * 0.12})`
+                            : `rgba(218, 222, 214, ${0.06 + rand() * 0.1})`
+                        layerCtx.beginPath()
+                        layerCtx.ellipse(wx, wy, 14 + rand() * 40, 6 + rand() * 16, 0, 0, Math.PI * 2)
+                        layerCtx.fill()
+                    }
+                    for (let sx = 60; sx < width; sx += 110 + Math.floor(rand() * 90)) {
+                        layerCtx.fillStyle = 'rgba(48, 52, 47, 0.16)'
+                        layerCtx.fillRect(sx, wallTop + 6, 3 + rand() * 5, wallH - 10)
+                    }
+                })
+
+                ctx.strokeStyle = 'rgba(54, 58, 54, 0.24)'
+                ctx.lineWidth = 1.5
+                for (let jx = 96; jx < width; jx += 192) {
+                    ctx.beginPath()
+                    ctx.moveTo(jx, wallTop + 4)
+                    ctx.lineTo(jx, wallTop + wallH)
+                    ctx.stroke()
                 }
-                bx += bw + 14 + Math.floor(rand() * 44)
-            }
 
-            // Soft hazy green hillside behind roadside trees
-            ctx.fillStyle = 'rgba(130, 148, 122, 0.45)'
-            ctx.beginPath()
-            ctx.moveTo(0, 238)
-            for (let x = 0; x <= width; x += 96) {
-                ctx.lineTo(x, 162 + Math.sin(x * 0.008) * 26 + (rand() - 0.5) * 18)
-            }
-            ctx.lineTo(width, 260)
-            ctx.lineTo(0, 260)
-            ctx.closePath()
-            ctx.fill()
-            ctx.restore()
+                // 5. Iconic Hong Kong silver-grey tubular pedestrian roadside railings (single blur pass)
+                drawBlurredLayer(ctx, width, height, 1, (layerCtx) => {
+                    const railTopY = 278
+                    const railBotY = 326
+                    layerCtx.fillStyle = 'rgba(214, 220, 224, 0.65)'
+                    layerCtx.fillRect(0, railTopY, width, 4)
+                    layerCtx.fillStyle = 'rgba(130, 138, 144, 0.55)'
+                    layerCtx.fillRect(0, railTopY + 4, width, 2.5)
+                    layerCtx.fillStyle = 'rgba(202, 208, 212, 0.5)'
+                    layerCtx.fillRect(0, railBotY, width, 3.5)
+                    for (let px = 28; px < width; px += 76) {
+                        layerCtx.fillStyle = 'rgba(176, 182, 188, 0.58)'
+                        layerCtx.fillRect(px, railTopY, 4.5, 62)
+                        layerCtx.fillStyle = 'rgba(66, 72, 78, 0.32)'
+                        layerCtx.fillRect(px + 4.5, railTopY, 2, 62)
+                    }
+                })
 
-            // 3. Multi-layered organic Hong Kong roadside trees & slope vegetation
-            paintRealisticFoliageBand(ctx, {
-                xStart: -30,
-                xEnd: width + 30,
-                yTop: 94,
-                yBottom: 256,
-                clusterCount: 340,
-                rand,
-            })
+                // Sidewalk concrete curb & weathered asphalt roadway along lower window edge
+                const roadGrad = ctx.createLinearGradient(0, 336, 0, height)
+                roadGrad.addColorStop(0, '#b9bcb8')
+                roadGrad.addColorStop(0.14, '#a6a9a5')
+                roadGrad.addColorStop(0.24, '#7d8183')
+                roadGrad.addColorStop(0.55, '#686c6f')
+                roadGrad.addColorStop(1, '#4c5053')
+                ctx.fillStyle = roadGrad
+                ctx.fillRect(0, 336, width, height - 336)
 
-            // 4. Weathered Hong Kong concrete/shotcrete retaining wall & street curb (y = 246..340)
-            const wallTop = 248
-            const wallH = 88
-            const wallGrad = ctx.createLinearGradient(0, wallTop, 0, wallTop + wallH)
-            wallGrad.addColorStop(0, '#9fa49e')
-            wallGrad.addColorStop(0.18, '#959a94')
-            wallGrad.addColorStop(0.75, '#838782')
-            wallGrad.addColorStop(1, '#6f736f')
-            ctx.fillStyle = wallGrad
-            ctx.fillRect(0, wallTop, width, wallH)
+                ctx.fillStyle = 'rgba(38, 42, 44, 0.34)'
+                ctx.fillRect(0, 356, width, 5)
+                drawBlurredLayer(ctx, width, height, 5.5, (layerCtx) => {
+                    layerCtx.fillStyle = 'rgba(40, 48, 42, 0.18)'
+                    for (let i = 0; i < 28; i++) {
+                        layerCtx.beginPath()
+                        layerCtx.ellipse(rand() * width, 344 + rand() * 90, 40 + rand() * 85, 10 + rand() * 18, -0.05, 0, Math.PI * 2)
+                        layerCtx.fill()
+                    }
+                })
 
-            // Top concrete coping ledge catching bright daylight
-            ctx.fillStyle = 'rgba(232, 236, 232, 0.62)'
-            ctx.fillRect(0, wallTop, width, 5)
-            ctx.fillStyle = 'rgba(42, 46, 42, 0.28)'
-            ctx.fillRect(0, wallTop + 5, width, 3)
+                const daylightWash = ctx.createLinearGradient(0, 0, 0, 320)
+                daylightWash.addColorStop(0, 'rgba(248, 252, 255, 0.32)')
+                daylightWash.addColorStop(0.45, 'rgba(242, 248, 246, 0.14)')
+                daylightWash.addColorStop(1, 'rgba(255, 255, 255, 0)')
+                ctx.fillStyle = daylightWash
+                ctx.fillRect(0, 0, width, 320)
 
-            // Natural mottled weathering patches, subtle rain-streak runoff & sparse expansion joints
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(2.5px)'
-            for (let i = 0; i < 95; i++) {
-                const wx = rand() * width
-                const wy = wallTop + rand() * wallH
-                ctx.fillStyle = rand() > 0.45
-                    ? `rgba(58, 63, 56, ${0.06 + rand() * 0.12})`
-                    : `rgba(218, 222, 214, ${0.06 + rand() * 0.1})`
+                applySubtlePhotoGrain(ctx, width, height, 0.045)
+            } else {
+                // FRONT WINDSCREEN: Photographic Hong Kong daylight street receding into natural atmospheric haze
+                const vpX = 512
+                const vpY = 266
+
+                const sky = ctx.createLinearGradient(0, 0, 0, vpY + 24)
+                sky.addColorStop(0, '#c8d9e6')
+                sky.addColorStop(0.35, '#e2edf4')
+                sky.addColorStop(0.72, '#f2f6f8')
+                sky.addColorStop(1, '#fbfcfa')
+                ctx.fillStyle = sky
+                ctx.fillRect(0, 0, width, vpY + 24)
+
+                // Soft wispy daytime clouds (single blur pass)
+                drawBlurredLayer(ctx, width, height, 12, (layerCtx) => {
+                    for (let i = 0; i < 14; i++) {
+                        layerCtx.fillStyle = `rgba(255, 255, 255, ${0.3 + rand() * 0.35})`
+                        layerCtx.beginPath()
+                        layerCtx.ellipse(rand() * width, 42 + rand() * 120, 90 + rand() * 150, 18 + rand() * 34, 0, 0, Math.PI * 2)
+                        layerCtx.fill()
+                    }
+                })
+
+                // Distant hazy Hong Kong urban high-rise towers (single blur pass)
+                drawBlurredLayer(ctx, width, height, 3.5, (layerCtx) => {
+                    const distantBuildings = [
+                        [42, 134, 68], [122, 118, 82], [224, 146, 62], [304, 128, 76], [398, 162, 58],
+                        [568, 152, 64], [646, 122, 84], [744, 140, 72], [834, 114, 90], [938, 138, 74],
+                    ]
+                    for (const [bx, by, bw] of distantBuildings) {
+                        const bh = vpY - by + 16
+                        layerCtx.fillStyle = rand() > 0.5 ? '#c4cfd8' : '#b7c4cf'
+                        layerCtx.fillRect(bx, by, bw, bh)
+                        layerCtx.fillStyle = 'rgba(255, 255, 255, 0.32)'
+                        layerCtx.fillRect(bx, by, 7, bh)
+                        layerCtx.fillStyle = 'rgba(84, 98, 112, 0.16)'
+                        for (let wy = by + 10; wy < vpY + 2; wy += 12) {
+                            layerCtx.fillRect(bx + 10, wy, bw - 18, 4)
+                        }
+                    }
+                    layerCtx.fillStyle = 'rgba(132, 148, 126, 0.48)'
+                    layerCtx.fillRect(360, 232, 304, 42)
+                    layerCtx.fillStyle = 'rgba(176, 182, 186, 0.65)'
+                    layerCtx.fillRect(340, 248, 344, 12)
+                })
+
+                // Realistic roadside tree canopies flanking left & right of the Hong Kong avenue
+                paintRealisticFoliageBand(ctx, { width, height, xStart: -20, xEnd: 410, yTop: 158, yBottom: 282, clusterCount: 120, rand })
+                paintRealisticFoliageBand(ctx, { width, height, xStart: 614, xEnd: 1044, yTop: 158, yBottom: 282, clusterCount: 120, rand })
+
+                // Perspective Hong Kong sunlit grey asphalt roadway receding to (vpX, vpY)
+                const groundGrad = ctx.createLinearGradient(0, vpY, 0, height)
+                groundGrad.addColorStop(0, '#c2c7c9')
+                groundGrad.addColorStop(0.28, '#959a9e')
+                groundGrad.addColorStop(0.68, '#73787c')
+                groundGrad.addColorStop(1, '#585c60')
+                ctx.fillStyle = groundGrad
+                ctx.fillRect(0, vpY, width, height - vpY)
+
+                ctx.fillStyle = '#adb0ac'
                 ctx.beginPath()
-                ctx.ellipse(wx, wy, 14 + rand() * 44, 6 + rand() * 18, 0, 0, Math.PI * 2)
+                ctx.moveTo(0, vpY + 6)
+                ctx.lineTo(vpX - 96, vpY + 4)
+                ctx.lineTo(0, 440)
+                ctx.closePath()
                 ctx.fill()
-            }
-            for (let sx = 60; sx < width; sx += 110 + Math.floor(rand() * 90)) {
-                ctx.fillStyle = 'rgba(48, 52, 47, 0.16)'
-                ctx.fillRect(sx, wallTop + 6, 3 + rand() * 5, wallH - 10)
-            }
-            ctx.restore()
 
-            // Subtle expansion joint seams every ~190px
-            ctx.strokeStyle = 'rgba(54, 58, 54, 0.24)'
-            ctx.lineWidth = 1.5
-            for (let jx = 96; jx < width; jx += 192) {
                 ctx.beginPath()
-                ctx.moveTo(jx, wallTop + 4)
-                ctx.lineTo(jx, wallTop + wallH)
-                ctx.stroke()
-            }
-
-            // 5. Iconic Hong Kong silver-grey tubular pedestrian roadside railings & sunlit sidewalk
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(1px)'
-            const railTopY = 278
-            const railBotY = 326
-            ctx.fillStyle = 'rgba(214, 220, 224, 0.65)'
-            ctx.fillRect(0, railTopY, width, 4)
-            ctx.fillStyle = 'rgba(130, 138, 144, 0.55)'
-            ctx.fillRect(0, railTopY + 4, width, 2.5)
-            ctx.fillStyle = 'rgba(202, 208, 212, 0.5)'
-            ctx.fillRect(0, railBotY, width, 3.5)
-            for (let px = 28; px < width; px += 76) {
-                ctx.fillStyle = 'rgba(176, 182, 188, 0.58)'
-                ctx.fillRect(px, railTopY, 4.5, 62)
-                ctx.fillStyle = 'rgba(66, 72, 78, 0.32)'
-                ctx.fillRect(px + 4.5, railTopY, 2, 62)
-            }
-            ctx.restore()
-
-            // Sidewalk concrete curb & weathered asphalt roadway along lower window edge
-            const roadGrad = ctx.createLinearGradient(0, 336, 0, height)
-            roadGrad.addColorStop(0, '#b9bcb8')
-            roadGrad.addColorStop(0.14, '#a6a9a5')
-            roadGrad.addColorStop(0.24, '#7d8183')
-            roadGrad.addColorStop(0.55, '#686c6f')
-            roadGrad.addColorStop(1, '#4c5053')
-            ctx.fillStyle = roadGrad
-            ctx.fillRect(0, 336, width, height - 336)
-
-            // Curb shadow line & soft dappled foliage shadows across pavement & asphalt
-            ctx.fillStyle = 'rgba(38, 42, 44, 0.34)'
-            ctx.fillRect(0, 356, width, 5)
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(6px)'
-            for (let i = 0; i < 38; i++) {
-                ctx.fillStyle = 'rgba(40, 48, 42, 0.18)'
-                ctx.beginPath()
-                ctx.ellipse(rand() * width, 344 + rand() * 90, 40 + rand() * 90, 10 + rand() * 18, -0.05, 0, Math.PI * 2)
+                ctx.moveTo(width, vpY + 6)
+                ctx.lineTo(vpX + 96, vpY + 4)
+                ctx.lineTo(width, 440)
+                ctx.closePath()
                 ctx.fill()
+
+                // Lane markings, streetlamp poles & distant vehicle silhouette (single blur pass)
+                drawBlurredLayer(ctx, width, height, 1.8, (layerCtx) => {
+                    layerCtx.strokeStyle = 'rgba(236, 240, 242, 0.56)'
+                    for (let step = 0; step < 6; step++) {
+                        const t0 = 0.08 + step * 0.15
+                        const t1 = t0 + 0.08
+                        const y0 = vpY + (height - vpY) * (t0 * t0)
+                        const y1 = vpY + (height - vpY) * (t1 * t1)
+                        layerCtx.lineWidth = 1.5 + t0 * 7
+                        layerCtx.beginPath()
+                        layerCtx.moveTo(vpX - 18 * t0, y0)
+                        layerCtx.lineTo(vpX - 18 * t1, y1)
+                        layerCtx.stroke()
+                    }
+
+                    layerCtx.strokeStyle = 'rgba(116, 124, 130, 0.45)'
+                    for (const [lx, topY, botY, lw] of [[190, 118, 336, 4], [320, 174, 294, 2.5], [704, 174, 294, 2.5], [834, 118, 336, 4]]) {
+                        layerCtx.lineWidth = lw
+                        layerCtx.beginPath()
+                        layerCtx.moveTo(lx, botY)
+                        layerCtx.lineTo(lx, topY)
+                        layerCtx.stroke()
+                    }
+
+                    layerCtx.fillStyle = 'rgba(92, 98, 108, 0.55)'
+                    drawRoundedRectPath(layerCtx, vpX - 28, vpY - 8, 56, 30, 6)
+                    layerCtx.fill()
+                    layerCtx.fillStyle = 'rgba(239, 68, 68, 0.45)'
+                    layerCtx.fillRect(vpX - 24, vpY + 6, 9, 4)
+                    layerCtx.fillRect(vpX + 15, vpY + 6, 9, 4)
+                })
+
+                const bloom = ctx.createRadialGradient(vpX, 172, 24, vpX, 200, 440)
+                bloom.addColorStop(0, 'rgba(255, 255, 255, 0.62)')
+                bloom.addColorStop(0.45, 'rgba(248, 252, 255, 0.28)')
+                bloom.addColorStop(1, 'rgba(255, 255, 255, 0)')
+                ctx.fillStyle = bloom
+                ctx.fillRect(0, 0, width, height)
+
+                applySubtlePhotoGrain(ctx, width, height, 0.04)
             }
-            ctx.restore()
-
-            // Soft high-key outdoor daylight exposure haze & micro-grain
-            const daylightWash = ctx.createLinearGradient(0, 0, 0, 320)
-            daylightWash.addColorStop(0, 'rgba(248, 252, 255, 0.32)')
-            daylightWash.addColorStop(0.45, 'rgba(242, 248, 246, 0.14)')
-            daylightWash.addColorStop(1, 'rgba(255, 255, 255, 0)')
-            ctx.fillStyle = daylightWash
-            ctx.fillRect(0, 0, width, 320)
-
-            applySubtlePhotoGrain(ctx, width, height, rand, 0.045)
         } else {
-            // FRONT WINDSCREEN: Photographic Hong Kong daylight street receding into natural atmospheric haze
-            const vpX = 512
-            const vpY = 266
-
-            // 1. Bright photographic daytime sky with gentle overcast-blue top fading to luminous white-blue horizon
-            const sky = ctx.createLinearGradient(0, 0, 0, vpY + 24)
-            sky.addColorStop(0, '#c8d9e6')
-            sky.addColorStop(0.35, '#e2edf4')
-            sky.addColorStop(0.72, '#f2f6f8')
-            sky.addColorStop(1, '#fbfcfa')
-            ctx.fillStyle = sky
-            ctx.fillRect(0, 0, width, vpY + 24)
-
-            // Soft wispy daytime clouds
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(14px)'
-            for (let i = 0; i < 16; i++) {
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + rand() * 0.35})`
-                ctx.beginPath()
-                ctx.ellipse(rand() * width, 42 + rand() * 120, 90 + rand() * 150, 18 + rand() * 34, 0, 0, Math.PI * 2)
-                ctx.fill()
-            }
-            ctx.restore()
-
-            // 2. Distant hazy Hong Kong urban high-rise towers receding behind the horizon
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(3.5px)'
-            const distantBuildings = [
-                [42, 134, 68], [122, 118, 82], [224, 146, 62], [304, 128, 76], [398, 162, 58],
-                [568, 152, 64], [646, 122, 84], [744, 140, 72], [834, 114, 90], [938, 138, 74],
-            ]
-            for (const [bx, by, bw] of distantBuildings) {
-                const bh = vpY - by + 16
-                ctx.fillStyle = rand() > 0.5 ? '#c4cfd8' : '#b7c4cf'
-                ctx.fillRect(bx, by, bw, bh)
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.32)'
-                ctx.fillRect(bx, by, 7, bh)
-                ctx.fillStyle = 'rgba(84, 98, 112, 0.16)'
-                for (let wy = by + 10; wy < vpY + 2; wy += 12) {
-                    ctx.fillRect(bx + 10, wy, bw - 18, 4)
-                }
-            }
-            ctx.restore()
-
-            // 3. Realistic roadside tree canopies flanking left & right of the Hong Kong avenue
-            paintRealisticFoliageBand(ctx, { xStart: -20, xEnd: 410, yTop: 158, yBottom: 282, clusterCount: 140, rand })
-            paintRealisticFoliageBand(ctx, { xStart: 614, xEnd: 1044, yTop: 158, yBottom: 282, clusterCount: 140, rand })
-
-            // Distant muted foliage & flyover bridge silhouette across center-horizon
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(4px)'
-            ctx.fillStyle = 'rgba(132, 148, 126, 0.48)'
-            ctx.fillRect(360, 232, 304, 42)
-            ctx.fillStyle = 'rgba(176, 182, 186, 0.65)'
-            ctx.fillRect(340, 248, 344, 12)
-            ctx.restore()
-
-            // 4. Perspective Hong Kong sunlit grey asphalt roadway receding to (vpX, vpY)
-            const groundGrad = ctx.createLinearGradient(0, vpY, 0, height)
-            groundGrad.addColorStop(0, '#c2c7c9')
-            groundGrad.addColorStop(0.28, '#959a9e')
-            groundGrad.addColorStop(0.68, '#73787c')
-            groundGrad.addColorStop(1, '#585c60')
-            ctx.fillStyle = groundGrad
-            ctx.fillRect(0, vpY, width, height - vpY)
-
-            // Sidewalks & concrete curbs flanking the receding roadway
-            ctx.fillStyle = '#adb0ac'
-            ctx.beginPath()
-            ctx.moveTo(0, vpY + 6)
-            ctx.lineTo(vpX - 96, vpY + 4)
-            ctx.lineTo(0, 440)
-            ctx.closePath()
-            ctx.fill()
-
-            ctx.beginPath()
-            ctx.moveTo(width, vpY + 6)
-            ctx.lineTo(vpX + 96, vpY + 4)
-            ctx.lineTo(width, 440)
-            ctx.closePath()
-            ctx.fill()
-
-            // Soft out-of-focus lane markings & perspective road sheen
-            ctx.save()
-            if ('filter' in ctx) ctx.filter = 'blur(1.8px)'
-            ctx.strokeStyle = 'rgba(236, 240, 242, 0.56)'
-            for (let step = 0; step < 6; step++) {
-                const t0 = 0.08 + step * 0.15
-                const t1 = t0 + 0.08
-                const y0 = vpY + (height - vpY) * (t0 * t0)
-                const y1 = vpY + (height - vpY) * (t1 * t1)
-                ctx.lineWidth = 1.5 + t0 * 7
-                ctx.beginPath()
-                ctx.moveTo(vpX - 18 * t0, y0)
-                ctx.lineTo(vpX - 18 * t1, y1)
-                ctx.stroke()
-            }
-
-            // Subtle out-of-focus streetlamp poles along the avenue
-            ctx.strokeStyle = 'rgba(116, 124, 130, 0.45)'
-            for (const [lx, topY, botY, lw] of [[190, 118, 336, 4], [320, 174, 294, 2.5], [704, 174, 294, 2.5], [834, 118, 336, 4]]) {
-                ctx.lineWidth = lw
-                ctx.beginPath()
-                ctx.moveTo(lx, botY)
-                ctx.lineTo(lx, topY)
-                ctx.stroke()
-            }
-
-            // Soft distant out-of-focus vehicle silhouette ahead on the road
-            ctx.fillStyle = 'rgba(92, 98, 108, 0.55)'
-            drawRoundedRectPath(ctx, vpX - 28, vpY - 8, 56, 30, 6)
-            ctx.fill()
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.45)'
-            ctx.fillRect(vpX - 24, vpY + 6, 9, 4)
-            ctx.fillRect(vpX + 15, vpY + 6, 9, 4)
-            ctx.restore()
-
-            // 5. Realistic high-key windshield daylight exposure bloom from the sunlit upper sky
-            const bloom = ctx.createRadialGradient(vpX, 172, 24, vpX, 200, 440)
-            bloom.addColorStop(0, 'rgba(255, 255, 255, 0.62)')
-            bloom.addColorStop(0.45, 'rgba(248, 252, 255, 0.28)')
-            bloom.addColorStop(1, 'rgba(255, 255, 255, 0)')
-            ctx.fillStyle = bloom
+            // Hong Kong nighttime urban skyline & neon/amber bokeh
+            const night = ctx.createLinearGradient(0, 0, 0, height)
+            night.addColorStop(0, '#060a14')
+            night.addColorStop(0.5, '#0e172a')
+            night.addColorStop(0.68, '#162033')
+            night.addColorStop(1, '#090d16')
+            ctx.fillStyle = night
             ctx.fillRect(0, 0, width, height)
 
-            applySubtlePhotoGrain(ctx, width, height, rand, 0.04)
-        }
-    } else {
-        // Hong Kong nighttime urban skyline & neon/amber bokeh
-        const night = ctx.createLinearGradient(0, 0, 0, height)
-        night.addColorStop(0, '#060a14')
-        night.addColorStop(0.5, '#0e172a')
-        night.addColorStop(0.68, '#162033')
-        night.addColorStop(1, '#090d16')
-        ctx.fillStyle = night
-        ctx.fillRect(0, 0, width, height)
-
-        ctx.fillStyle = 'rgba(253, 230, 138, 0.3)'
-        for (let bx = 30; bx < 980; bx += 135) {
-            for (let wy = 70; wy < 280; wy += 20) {
-                for (let wx = bx; wx < bx + 95; wx += 18) {
-                    if ((wx * 7 + wy * 13) % 5 !== 0) {
-                        ctx.fillRect(wx, wy, 7, 9)
+            ctx.fillStyle = 'rgba(253, 230, 138, 0.3)'
+            for (let bx = 30; bx < 980; bx += 135) {
+                for (let wy = 70; wy < 280; wy += 20) {
+                    for (let wx = bx; wx < bx + 95; wx += 18) {
+                        if ((wx * 7 + wy * 13) % 5 !== 0) {
+                            ctx.fillRect(wx, wy, 7, 9)
+                        }
                     }
                 }
             }
-        }
 
-        const bokeh = [
-            [150, 255, 46, 'rgba(251, 191, 36, 0.42)'],
-            [290, 235, 38, 'rgba(244, 63, 94, 0.36)'],
-            [430, 268, 54, 'rgba(56, 189, 248, 0.34)'],
-            [560, 250, 48, 'rgba(239, 68, 68, 0.40)'],
-            [700, 265, 44, 'rgba(251, 191, 36, 0.42)'],
-            [840, 242, 50, 'rgba(16, 185, 129, 0.30)'],
-        ]
-        for (const [cx, cy, r, color] of bokeh) {
-            const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r)
-            g.addColorStop(0, color)
-            g.addColorStop(1, 'rgba(0, 0, 0, 0)')
-            ctx.fillStyle = g
-            ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.fill()
+            const bokeh = [
+                [150, 255, 46, 'rgba(251, 191, 36, 0.42)'],
+                [290, 235, 38, 'rgba(244, 63, 94, 0.36)'],
+                [430, 268, 54, 'rgba(56, 189, 248, 0.34)'],
+                [560, 250, 48, 'rgba(239, 68, 68, 0.40)'],
+                [700, 265, 44, 'rgba(251, 191, 36, 0.42)'],
+                [840, 242, 50, 'rgba(16, 185, 129, 0.30)'],
+            ]
+            for (const [cx, cy, r, color] of bokeh) {
+                const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r)
+                g.addColorStop(0, color)
+                g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+                ctx.fillStyle = g
+                ctx.beginPath()
+                ctx.arc(cx, cy, r, 0, Math.PI * 2)
+                ctx.fill()
+            }
         }
-    }
+    })
 
-    const texture = finalizeTexture(canvas)
-    if (isSideLight) {
-        texture.anisotropy = 8
-    }
-    return texture
+    return finalizeTexture(canvas)
 }
 
 
@@ -1591,88 +1614,87 @@ export const createUpperDeckSeatStickerTexture = () => {
  * seen through the upper-deck front windscreen in the VK 7596 reference photo.
  */
 export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
-    const canvas = makeCanvas(1024, 512)
-    const ctx = canvas.getContext('2d')
+    const canvas = getOrCreateThemeCanvas(`upper-front:${isLight ? 'light' : 'dark'}`, 1024, 512, (ctx) => {
+        if (isLight) {
+            // Sunlit Hong Kong bus terminus concrete facade & greenery on left, red KMB bus ahead-right
+            const sky = ctx.createLinearGradient(0, 0, 0, 512)
+            sky.addColorStop(0, '#dce7f2')
+            sky.addColorStop(0.5, '#edeae2')
+            sky.addColorStop(1, '#a8adb3')
+            ctx.fillStyle = sky
+            ctx.fillRect(0, 0, 1024, 512)
 
-    if (isLight) {
-        // Sunlit Hong Kong bus terminus concrete facade & greenery on left, red KMB bus ahead-right
-        const sky = ctx.createLinearGradient(0, 0, 0, 512)
-        sky.addColorStop(0, '#dce7f2')
-        sky.addColorStop(0.5, '#edeae2')
-        sky.addColorStop(1, '#a8adb3')
-        ctx.fillStyle = sky
-        ctx.fillRect(0, 0, 1024, 512)
+            // Concrete terminus columns & warm beige wall on left
+            ctx.fillStyle = '#dfd9ce'
+            ctx.fillRect(0, 0, 440, 390)
+            ctx.fillStyle = '#c8c1b5'
+            ctx.fillRect(18, 0, 74, 390)
+            ctx.fillRect(245, 0, 62, 390)
 
-        // Concrete terminus columns & warm beige wall on left
-        ctx.fillStyle = '#dfd9ce'
-        ctx.fillRect(0, 0, 440, 390)
-        ctx.fillStyle = '#c8c1b5'
-        ctx.fillRect(18, 0, 74, 390)
-        ctx.fillRect(245, 0, 62, 390)
-
-        // Lush green hillside trees peeking through center-left gap
-        const greens = ['#4e7a3b', '#629448', '#3e662e', '#76a858']
-        for (let i = 0; i < 16; i++) {
-            ctx.fillStyle = greens[i % greens.length]
-            ctx.beginPath()
-            ctx.arc(360 + (i % 5) * 32, 110 + Math.floor(i / 5) * 44, 38, 0, Math.PI * 2)
-            ctx.fill()
-        }
-
-        // Iconic KMB City-Red double-decker bus parked directly ahead on the right (matching photo!)
-        const bx = 528
-        const by = 112
-        const bw = 228
-        const bh = 286
-        ctx.fillStyle = '#b91c26'
-        ctx.fillRect(bx, by, bw, bh)
-
-        // Upper deck windscreen of the KMB bus ahead
-        ctx.fillStyle = '#182028'
-        ctx.fillRect(bx + 14, by + 16, bw - 28, 92)
-
-        // Glowing amber LED route sign ("58X  屯門公路轉車站")
-        ctx.fillStyle = '#090d12'
-        ctx.fillRect(bx + 18, by + 114, bw - 36, 40)
-        ctx.fillStyle = '#fbbf24'
-        ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
-        ctx.fillText('58X', bx + 28, by + 142)
-        ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
-        ctx.fillText('屯門公路轉車站', bx + 84, by + 140)
-
-        // Silver heartbeat ribbon & lower windscreen
-        ctx.fillStyle = '#e2e8f0'
-        ctx.fillRect(bx, by + 164, bw, 12)
-        ctx.fillStyle = '#1e2530'
-        ctx.fillRect(bx + 16, by + 186, bw - 32, 74)
-    } else {
-        // Hong Kong nighttime urban terminus & illuminated bus ahead
-        const night = ctx.createLinearGradient(0, 0, 0, 512)
-        night.addColorStop(0, '#050914')
-        night.addColorStop(0.55, '#0c1528')
-        night.addColorStop(1, '#090d16')
-        ctx.fillStyle = night
-        ctx.fillRect(0, 0, 1024, 512)
-
-        // Distant apartment window lights
-        ctx.fillStyle = 'rgba(253, 230, 138, 0.28)'
-        for (let x = 40; x < 960; x += 120) {
-            for (let y = 50; y < 250; y += 22) {
-                if ((x + y) % 3 !== 0) ctx.fillRect(x, y, 8, 10)
+            // Lush green hillside trees peeking through center-left gap
+            const greens = ['#4e7a3b', '#629448', '#3e662e', '#76a858']
+            for (let i = 0; i < 16; i++) {
+                ctx.fillStyle = greens[i % greens.length]
+                ctx.beginPath()
+                ctx.arc(360 + (i % 5) * 32, 110 + Math.floor(i / 5) * 44, 38, 0, Math.PI * 2)
+                ctx.fill()
             }
-        }
 
-        // Illuminated red bus ahead at night
-        ctx.fillStyle = '#69121a'
-        ctx.fillRect(528, 118, 228, 278)
-        ctx.fillStyle = '#070a0f'
-        ctx.fillRect(546, 226, 192, 38)
-        ctx.fillStyle = '#f59e0b'
-        ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
-        ctx.fillText('58X', 558, 253)
-        ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
-        ctx.fillText('屯門公路轉車站', 612, 251)
-    }
+            // Iconic KMB City-Red double-decker bus parked directly ahead on the right (matching photo!)
+            const bx = 528
+            const by = 112
+            const bw = 228
+            const bh = 286
+            ctx.fillStyle = '#b91c26'
+            ctx.fillRect(bx, by, bw, bh)
+
+            // Upper deck windscreen of the KMB bus ahead
+            ctx.fillStyle = '#182028'
+            ctx.fillRect(bx + 14, by + 16, bw - 28, 92)
+
+            // Glowing amber LED route sign ("58X  屯門公路轉車站")
+            ctx.fillStyle = '#090d12'
+            ctx.fillRect(bx + 18, by + 114, bw - 36, 40)
+            ctx.fillStyle = '#fbbf24'
+            ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
+            ctx.fillText('58X', bx + 28, by + 142)
+            ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+            ctx.fillText('屯門公路轉車站', bx + 84, by + 140)
+
+            // Silver heartbeat ribbon & lower windscreen
+            ctx.fillStyle = '#e2e8f0'
+            ctx.fillRect(bx, by + 164, bw, 12)
+            ctx.fillStyle = '#1e2530'
+            ctx.fillRect(bx + 16, by + 186, bw - 32, 74)
+        } else {
+            // Hong Kong nighttime urban terminus & illuminated bus ahead
+            const night = ctx.createLinearGradient(0, 0, 0, 512)
+            night.addColorStop(0, '#050914')
+            night.addColorStop(0.55, '#0c1528')
+            night.addColorStop(1, '#090d16')
+            ctx.fillStyle = night
+            ctx.fillRect(0, 0, 1024, 512)
+
+            // Distant apartment window lights
+            ctx.fillStyle = 'rgba(253, 230, 138, 0.28)'
+            for (let x = 40; x < 960; x += 120) {
+                for (let y = 50; y < 250; y += 22) {
+                    if ((x + y) % 3 !== 0) ctx.fillRect(x, y, 8, 10)
+                }
+            }
+
+            // Illuminated red bus ahead at night
+            ctx.fillStyle = '#69121a'
+            ctx.fillRect(528, 118, 228, 278)
+            ctx.fillStyle = '#070a0f'
+            ctx.fillRect(546, 226, 192, 38)
+            ctx.fillStyle = '#f59e0b'
+            ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
+            ctx.fillText('58X', 558, 253)
+            ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+            ctx.fillText('屯門公路轉車站', 612, 251)
+        }
+    })
 
     return finalizeTexture(canvas)
 }

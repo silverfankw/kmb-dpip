@@ -179,8 +179,21 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     track(welcomeLedTex)
     const plaqueTex = track(createVandalismPlaqueTexture())
     const bellFaceTex = track(createStopBellFaceTexture())
-    let frontExteriorTex = track(createUpperDeckFrontExteriorTexture(isLight))
-    let sideExteriorTex = track(createExteriorStreetTexture(isLight, { variant: 'side-foliage' }))
+    const themeTextureCache = { light: null, dark: null }
+    const getThemeTextures = (lightMode) => {
+        const key = lightMode ? 'light' : 'dark'
+        if (!themeTextureCache[key]) {
+            themeTextureCache[key] = {
+                frontExt: track(createUpperDeckFrontExteriorTexture(lightMode)),
+                sideExt: track(createExteriorStreetTexture(lightMode, { variant: 'side-foliage' })),
+            }
+        }
+        return themeTextureCache[key]
+    }
+    let currentIsLight = isLight
+    const initialThemeTextures = getThemeTextures(isLight)
+    const frontExteriorTex = initialThemeTextures.frontExt
+    const sideExteriorTex = initialThemeTextures.sideExt
 
     const materials = {
         ceiling: track(new THREE.MeshStandardMaterial({
@@ -1051,16 +1064,13 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     })
 
     const setTheme = (nextIsLight) => {
-        const nextFrontExt = createUpperDeckFrontExteriorTexture(nextIsLight)
-        const nextSideExt = createExteriorStreetTexture(nextIsLight, { variant: 'side-foliage' })
-        materials.frontBackdrop.map = nextFrontExt
+        if (nextIsLight === currentIsLight) return
+        currentIsLight = nextIsLight
+        const nextTextures = getThemeTextures(nextIsLight)
+        materials.frontBackdrop.map = nextTextures.frontExt
         materials.frontBackdrop.needsUpdate = true
-        materials.sideBackdrop.map = nextSideExt
+        materials.sideBackdrop.map = nextTextures.sideExt
         materials.sideBackdrop.needsUpdate = true
-        frontExteriorTex.dispose()
-        sideExteriorTex.dispose()
-        frontExteriorTex = nextFrontExt
-        sideExteriorTex = nextSideExt
 
         materials.ledTube.emissiveIntensity = nextIsLight ? 0.92 : 1.48
         materials.podGlossSheen.opacity = nextIsLight ? 0.85 : 0.45
@@ -1085,8 +1095,6 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     }
 
     const dispose = () => {
-        frontExteriorTex?.dispose()
-        sideExteriorTex?.dispose()
         for (const item of disposables) {
             item?.dispose?.()
         }

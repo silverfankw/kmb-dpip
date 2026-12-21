@@ -204,7 +204,21 @@ export const buildCabinScene = ({ isLight = false }) => {
     const ceilingHatchTex = track(createCeilingHatchTexture())
     const leftGreenSignTex = track(createLeftGreenSignTexture())
     const leftRedWarningTex = track(createLeftRedWarningTexture())
-    let mirrorReflectTex = track(createRearviewMirrorTexture(isLight))
+    const themeTextureCache = { light: null, dark: null }
+    const getThemeTextures = (lightMode) => {
+        const key = lightMode ? 'light' : 'dark'
+        if (!themeTextureCache[key]) {
+            themeTextureCache[key] = {
+                frontExt: track(createExteriorStreetTexture(lightMode, { variant: 'front' })),
+                sideExt: track(createExteriorStreetTexture(lightMode, { variant: 'side-foliage' })),
+                mirror: track(createRearviewMirrorTexture(lightMode)),
+            }
+        }
+        return themeTextureCache[key]
+    }
+    let currentIsLight = isLight
+    const initialThemeTextures = getThemeTextures(isLight)
+    const mirrorReflectTex = initialThemeTextures.mirror
     const cabNoticeTex = track(createCabNoticeStripTexture())
     const regularCushionTex = track(createVogelSeatCushionTexture(false))
     const priorityCushionTex = track(createVogelSeatCushionTexture(true))
@@ -214,9 +228,8 @@ export const buildCabinScene = ({ isLight = false }) => {
     const epaymentTopSignTex = track(createEpaymentTopSignTexture())
     const epaymentTex = track(createEpaymentReaderTexture('10.8'))
     const octopusTex = track(createOctopusReaderTexture('10.8', '5.4'))
-    let frontExteriorTex = track(createExteriorStreetTexture(isLight, { variant: 'front' }))
-    let leftExteriorTex = track(createExteriorStreetTexture(isLight, { variant: 'side-foliage' }))
-    let rightExteriorTex = track(createExteriorStreetTexture(isLight, { variant: 'side-foliage' }))
+    const frontExteriorTex = initialThemeTextures.frontExt
+    const sideExteriorTex = initialThemeTextures.sideExt
 
     // Shared PBR materials tuned to match the ATENU lower-deck photo palette & material sheen
     const materials = {
@@ -495,11 +508,11 @@ export const buildCabinScene = ({ isLight = false }) => {
             side: THREE.DoubleSide,
         })),
         leftBackdrop: track(new THREE.MeshBasicMaterial({
-            map: leftExteriorTex,
+            map: sideExteriorTex,
             side: THREE.DoubleSide,
         })),
         rightBackdrop: track(new THREE.MeshBasicMaterial({
-            map: rightExteriorTex,
+            map: sideExteriorTex,
             side: THREE.DoubleSide,
         })),
     }
@@ -1729,26 +1742,17 @@ export const buildCabinScene = ({ isLight = false }) => {
     })
 
     const setTheme = (nextIsLight) => {
-        const nextFrontExt = createExteriorStreetTexture(nextIsLight, { variant: 'front' })
-        const nextLeftExt = createExteriorStreetTexture(nextIsLight, { variant: 'side-foliage' })
-        const nextRightExt = createExteriorStreetTexture(nextIsLight, { variant: 'side-foliage' })
-        const nextMirrorTex = createRearviewMirrorTexture(nextIsLight)
-        materials.frontBackdrop.map = nextFrontExt
+        if (nextIsLight === currentIsLight) return
+        currentIsLight = nextIsLight
+        const nextTextures = getThemeTextures(nextIsLight)
+        materials.frontBackdrop.map = nextTextures.frontExt
         materials.frontBackdrop.needsUpdate = true
-        materials.leftBackdrop.map = nextLeftExt
+        materials.leftBackdrop.map = nextTextures.sideExt
         materials.leftBackdrop.needsUpdate = true
-        materials.rightBackdrop.map = nextRightExt
+        materials.rightBackdrop.map = nextTextures.sideExt
         materials.rightBackdrop.needsUpdate = true
-        materials.mirrorReflection.map = nextMirrorTex
+        materials.mirrorReflection.map = nextTextures.mirror
         materials.mirrorReflection.needsUpdate = true
-        frontExteriorTex.dispose()
-        leftExteriorTex.dispose()
-        rightExteriorTex.dispose()
-        mirrorReflectTex.dispose()
-        frontExteriorTex = nextFrontExt
-        leftExteriorTex = nextLeftExt
-        rightExteriorTex = nextRightExt
-        mirrorReflectTex = nextMirrorTex
 
         materials.exitSign.emissiveIntensity = nextIsLight ? 0.34 : 0.72
         materials.epaymentTopSign.emissiveIntensity = nextIsLight ? 0.14 : 0.24
@@ -1783,10 +1787,6 @@ export const buildCabinScene = ({ isLight = false }) => {
     }
 
     const dispose = () => {
-        frontExteriorTex?.dispose()
-        leftExteriorTex?.dispose()
-        rightExteriorTex?.dispose()
-        mirrorReflectTex?.dispose()
         for (const item of disposables) {
             item?.dispose?.()
         }

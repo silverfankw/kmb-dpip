@@ -448,7 +448,7 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
     // Update Day / Night lighting & atmosphere in-place without rebuilding geometry
     useEffect(() => {
         const api = sceneApiRef.current
-        if (!api) return
+        if (!api || api.isLight === isLight) return
         api.isLight = isLight
         api.renderer.toneMappingExposure = isLight ? 1.06 : 1.0
         api.scene.background.setHex(isLight ? 0xd9e3ec : 0x090d16)
