@@ -298,6 +298,60 @@
     }
 }
 
+/* Inside the 3D bus TV (.bus-tv-projector), the virtual screen stays 800x480
+   even on mobile viewports, so keep desktop inline heading proportions. */
+@media (width < 48rem) {
+    .bus-tv-projector .route-heading-inline:not(.route-heading-inline--wide) .route-heading-inline__destination {
+        flex-shrink: initial;
+        line-height: normal;
+        transform-origin: initial;
+    }
+
+    .bus-tv-projector .route-heading-inline--english.route-heading-inline--first-stop {
+        padding: 0;
+    }
+
+    .bus-tv-projector .route-heading-inline__label {
+        font-size: 4cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline--first-stop .route-heading-inline__label {
+        font-size: 3.5cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline__number {
+        letter-spacing: normal;
+    }
+
+    .bus-tv-projector .route-heading-inline--english.route-heading-inline--first-stop .route-heading-inline__number {
+        font-size: 5.5cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline--first-stop .route-heading-inline__arrows {
+        width: 10cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline__destination {
+        font-size: 5.6cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline--first-stop .route-heading-inline__destination {
+        font-size: 4.8cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline--english .route-heading-inline__label {
+        font-size: 4cqw;
+    }
+
+    .bus-tv-projector .route-heading-inline--english .route-heading-inline__destination {
+        font-size: 5cqw;
+    }
+
+    .bus-tv-projector .route-heading-board:not(.route-heading-board--wide) .route-heading-board__number--short {
+        padding-inline: max(12px, 1cqw);
+    }
+}
+
 /* Wide headings use height-based units so the increased monitor width
    does not make the text taller than the heading row. */
 .route-heading-board--wide {

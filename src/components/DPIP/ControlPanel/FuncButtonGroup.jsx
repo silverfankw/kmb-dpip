@@ -133,8 +133,9 @@ export const CompartmentSceneButton = memo(function CompartmentSceneButton({
             </span>
             <DropdownMenu.Content
                 side="top"
-                align="end"
+                align={isMobile ? 'center' : 'end'}
                 sideOffset={8}
+                collisionPadding={12}
                 variant="soft"
                 size="2"
                 onKeyDown={event => {

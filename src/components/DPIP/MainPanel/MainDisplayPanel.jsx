@@ -17,6 +17,7 @@ import {
     CompactStopProgress,
 } from '@components/DPIP'
 import { MainStopNameDisplay } from './MainStopNameDisplay'
+import { computeRotatedBoxFitScale } from './stopProgressFit'
 import {
     DISPLAY_STAGE_INTERVAL,
     STOP_PROGRESS_WINDOW_SIZE,
@@ -106,16 +107,77 @@ export const MainDisplayPanel = memo(function MainDisplayPanel({ monitorStyle, s
         const display = progressDisplayRef.current
         if (isLoading || activeDisplayStage !== 1 || !display) return
 
-        const fitEnglishStopNames = () => {
-            const bounds = display.getBoundingClientRect()
-            if (!bounds.width || !bounds.height) return
+        const getOffsetRelativeToRoot = (node, root) => {
+            let x = 0
+            let y = 0
+            let current = node
+            while (current && current !== root) {
+                x += current.offsetLeft
+                y += current.offsetTop
+                const parent = current.offsetParent
+                if (!parent || !root.contains(parent)) break
+                if (parent !== root) {
+                    x += parent.clientLeft
+                    y += parent.clientTop
+                }
+                current = parent
+            }
+            return { x, y }
+        }
 
+        const fitEnglishStopNames = () => {
             const texts = Array.from(display.querySelectorAll('.stop-name--english'))
             for (const text of texts) {
                 if (text.style.getPropertyValue('--stop-name-en-fit') !== '1') {
                     text.style.setProperty('--stop-name-en-fit', '1')
                 }
             }
+
+            const projector = display.closest('.bus-tv-projector')
+            if (projector) {
+                const displayWidth = display.clientWidth
+                const displayHeight = display.clientHeight
+                if (!displayWidth || !displayHeight) return
+
+                const displayPos = getOffsetRelativeToRoot(display, projector)
+                const measurements = texts.map(text => {
+                    const marker = text.parentElement
+                    const markerPos = getOffsetRelativeToRoot(marker, projector)
+                    const markerLeft = (markerPos.x - displayPos.x) - marker.offsetWidth * 0.5
+                    const markerTop = (markerPos.y - displayPos.y) - marker.offsetHeight * 0.5
+                    const textStyle = window.getComputedStyle(text)
+                    const [originX = 0, originY = 0] = textStyle.transformOrigin.split(' ').map(parseFloat)
+                    const pivotX = markerLeft + text.offsetLeft + originX
+                    const pivotY = markerTop + text.offsetTop + originY
+                    const enScaleX = parseFloat(text.style.getPropertyValue('--stop-name-en-scale-x')) || 1
+                    const parsedRotate = parseFloat(textStyle.rotate)
+                    const angleDeg = Number.isFinite(parsedRotate) ? parsedRotate : -70
+                    const isWrapped = Boolean(text.firstElementChild?.classList?.contains('stop-progress__english-wrapped'))
+                    const scale = computeRotatedBoxFitScale({
+                        pivotX,
+                        pivotY,
+                        originX,
+                        originY,
+                        width: text.offsetWidth,
+                        height: text.offsetHeight,
+                        scaleX: enScaleX,
+                        visualScaleY: isWrapped ? 0.66 : 1,
+                        angleDeg,
+                        containerWidth: displayWidth,
+                    })
+                    return { text, value: String(scale) }
+                })
+
+                for (const { text, value } of measurements) {
+                    if (text.style.getPropertyValue('--stop-name-en-fit') !== value) {
+                        text.style.setProperty('--stop-name-en-fit', value)
+                    }
+                }
+                return
+            }
+
+            const bounds = display.getBoundingClientRect()
+            if (!bounds.width || !bounds.height) return
 
             const scaleX = display.clientWidth > 0 ? bounds.width / display.clientWidth : 1
             const scaleY = display.clientHeight > 0 ? bounds.height / display.clientHeight : 1

@@ -61,6 +61,7 @@
     background: #040507;
     backface-visibility: hidden;
     pointer-events: auto;
+    touch-action: none;
     filter: brightness(0.92) contrast(1.06) saturate(0.97);
 }
 

@@ -91,6 +91,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
             ? getSharedMeasurementContext() : null
         const destination = stage === 0 && !isWide
             ? element.querySelector('.route-heading-board__destination') : null
+        const isIn3dScene = Boolean(element.closest('.bus-tv-projector'))
         const mobileLayout = getMobileHeadingMediaQuery()
         const inlineDestination = stage !== 0
             ? element.querySelector('.route-heading-inline__destination') : null
@@ -189,7 +190,7 @@ export const RouteDisplayHeading = memo(function RouteDisplayHeading({ onStageCh
                 inlineDestination.style.transform = ''
             }
 
-            if (!isWide && mobileLayout?.matches && inlineDestination?.textContent) {
+            if (!isIn3dScene && !isWide && mobileLayout?.matches && inlineDestination?.textContent) {
                 element.style.transform = 'none'
                 wrapper.style.width = ''
                 const containerStyle = window.getComputedStyle(container)

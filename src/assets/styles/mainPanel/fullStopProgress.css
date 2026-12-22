@@ -296,6 +296,48 @@
     }
 }
 
+/* Keep desktop 800x480 full-stop-progress proportions inside the 3D bus TV
+   on mobile viewports so English stop names do not bloat or overflow. */
+@media (width < 768px) {
+    .bus-tv-projector .stop-name--continuation {
+        top: -4cqw;
+    }
+}
+
+@media (width < 640px) {
+    .bus-tv-projector .main-display-panel:not(.main-display-panel--wide) .stop-progress-row {
+        --stop-line-position: 85%;
+    }
+
+    .bus-tv-projector .main-display-panel:not(.main-display-panel--wide) .stop-progress-display:not(.stop-progress-display--short) .stop-progress-row {
+        width: calc(94% * var(--stop-progress-width-ratio, 1));
+    }
+
+    .bus-tv-projector .stop-progress:not(.stop-progress--wide) .stop-name {
+        font-size: 1.75cqw;
+    }
+
+    .bus-tv-projector .stop-progress:not(.stop-progress--wide) .stop-progress__name {
+        line-height: 1.15;
+    }
+
+    .bus-tv-projector .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"] {
+        font-size: calc(1.5cqw * var(--stop-name-en-scale));
+    }
+
+    .bus-tv-projector .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"]:has(.stop-progress__english-wrapped) {
+        top: -2.5cqw;
+    }
+
+    .bus-tv-projector .stop-progress-display--dense .stop-progress:not(.stop-progress--wide) .stop-name[lang="zh-Hant"] {
+        font-size: 1.5cqw;
+    }
+
+    .bus-tv-projector .stop-progress-display--dense .stop-progress:not(.stop-progress--wide) .stop-name[lang="en"] {
+        font-size: calc(1.5cqw * var(--stop-name-en-scale));
+    }
+}
+
 @media (width < 1280px) {
     .stop-progress--wide .stop-name {
         font-size: 1.45cqw;

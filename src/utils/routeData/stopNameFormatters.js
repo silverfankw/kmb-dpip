@@ -1,4 +1,23 @@
 export const STOP_DISPLAY_PHASE_DURATION_MS = 5000
+export const STOP_DISPLAY_SPLIT_LEADING_DURATION_MS = 2000
+export const STOP_DISPLAY_SPLIT_FINAL_DURATION_MS = 4000
+
+/**
+ * Returns the display duration for a stop-name stage:
+ * - Single-stage stop names (no `>`): `singleStageDurationMs` (default 5s).
+ * - Multi-stage stop names (with `>`): each leading stage before the last gets 2s,
+ *   and the final stage gets 4s (e.g. `A>B` = 2s + 4s; `A>B>C` = 2s + 2s + 4s).
+ */
+export const getStopStageDurationMs = (
+    stageIndex,
+    stageCount,
+    singleStageDurationMs = STOP_DISPLAY_PHASE_DURATION_MS
+) => {
+    if (stageCount <= 1) return singleStageDurationMs
+    return stageIndex < stageCount - 1
+        ? STOP_DISPLAY_SPLIT_LEADING_DURATION_MS
+        : STOP_DISPLAY_SPLIT_FINAL_DURATION_MS
+}
 
 const SEPARATOR_PATTERN = /[|>]/
 
@@ -104,9 +123,9 @@ export const resetSharedStopCycleOrigin = () => {
  * Resolves the active language (`'zh'` or `'en'`), sub-phase index, display text,
  * and remaining time until the next transition boundary at `elapsedMs`.
  *
- * Chinese occupies 5s (`STOP_DISPLAY_PHASE_DURATION_MS`) followed by English for 5s.
- * When a language has N phases separated by `>`, each sub-phase lasts `5000 / N` ms
- * so every language block totals exactly 5s.
+ * Single-phase names (no `>`) display for 5s (`STOP_DISPLAY_PHASE_DURATION_MS`).
+ * Multi-phase names separated by `>` give 2s to each leading phase before the last
+ * and 4s to the final phase (e.g. `A>B` -> 2s, 4s; `A>B>C` -> 2s, 2s, 4s).
  */
 export const resolveStopLanguagePhaseState = (
     zhRaw = '',
@@ -117,15 +136,31 @@ export const resolveStopLanguagePhaseState = (
     const zhPhases = parseStopNamePhases(zhRaw)
     const enPhases = parseStopNamePhases(enRaw)
 
-    const blocks = []
+    const timeline = []
     if (zhPhases.length > 0) {
-        blocks.push({ language: 'zh', phases: zhPhases })
+        zhPhases.forEach((phase, phaseIndex) => {
+            timeline.push({
+                language: 'zh',
+                phaseIndex,
+                phaseCount: zhPhases.length,
+                phase,
+                durationMs: getStopStageDurationMs(phaseIndex, zhPhases.length, phaseDurationMs),
+            })
+        })
     }
     if (enPhases.length > 0) {
-        blocks.push({ language: 'en', phases: enPhases })
+        enPhases.forEach((phase, phaseIndex) => {
+            timeline.push({
+                language: 'en',
+                phaseIndex,
+                phaseCount: enPhases.length,
+                phase,
+                durationMs: getStopStageDurationMs(phaseIndex, enPhases.length, phaseDurationMs),
+            })
+        })
     }
 
-    if (blocks.length === 0) {
+    if (timeline.length === 0) {
         return {
             language: 'zh',
             phaseIndex: 0,
@@ -136,22 +171,32 @@ export const resolveStopLanguagePhaseState = (
         }
     }
 
-    const totalCycleMs = blocks.length * phaseDurationMs
+    const totalCycleMs = timeline.reduce((sum, item) => sum + item.durationMs, 0)
     const safeElapsed = ((elapsedMs % totalCycleMs) + totalCycleMs) % totalCycleMs
-    const blockIndex = Math.min(blocks.length - 1, Math.floor(safeElapsed / phaseDurationMs))
-    const block = blocks[blockIndex]
-    const blockElapsed = safeElapsed - blockIndex * phaseDurationMs
-    const subPhaseDurationMs = phaseDurationMs / block.phases.length
-    const phaseIndex = Math.min(block.phases.length - 1, Math.floor(blockElapsed / subPhaseDurationMs))
-    const subPhaseElapsed = blockElapsed - phaseIndex * subPhaseDurationMs
-    const msUntilNext = Math.max(1, subPhaseDurationMs - subPhaseElapsed)
 
+    let acc = 0
+    for (const item of timeline) {
+        if (safeElapsed < acc + item.durationMs) {
+            const subPhaseElapsed = safeElapsed - acc
+            return {
+                language: item.language,
+                phaseIndex: item.phaseIndex,
+                phaseCount: item.phaseCount,
+                phase: item.phase,
+                phaseDurationMs: item.durationMs,
+                msUntilNext: Math.max(1, item.durationMs - subPhaseElapsed),
+            }
+        }
+        acc += item.durationMs
+    }
+
+    const last = timeline[timeline.length - 1]
     return {
-        language: block.language,
-        phaseIndex,
-        phaseCount: block.phases.length,
-        phase: block.phases[phaseIndex],
-        phaseDurationMs: subPhaseDurationMs,
-        msUntilNext,
+        language: last.language,
+        phaseIndex: last.phaseIndex,
+        phaseCount: last.phaseCount,
+        phase: last.phase,
+        phaseDurationMs: last.durationMs,
+        msUntilNext: 1,
     }
 }

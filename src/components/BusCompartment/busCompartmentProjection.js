@@ -76,6 +76,19 @@ export const clampCameraZoom = (zoom) =>
         ? clamp(zoom, CAMERA_ZOOM_LIMITS.minZoom, CAMERA_ZOOM_LIMITS.maxZoom)
         : CAMERA_ZOOM_LIMITS.minZoom
 
+export const computePinchZoom = (startZoom, startDistance, currentDistance) => {
+    if (
+        !Number.isFinite(startZoom) ||
+        !Number.isFinite(startDistance) ||
+        !Number.isFinite(currentDistance) ||
+        startDistance <= 0 ||
+        currentDistance <= 0
+    ) {
+        return clampCameraZoom(startZoom)
+    }
+    return clampCameraZoom(startZoom * (currentDistance / startDistance))
+}
+
 export const isValidCompartmentVariant = (value) =>
     COMPARTMENT_VARIANTS.includes(value)
 

@@ -75,6 +75,8 @@ export const ControlPanel = memo(function ControlPanel({
         if (!settingsOpen && !mobileSection) return
         const handlePointerDown = (event) => {
             if (panelRef.current?.contains(event.target)) return
+            if (event.target?.closest?.('[data-radix-popper-content-wrapper], [role="menu"]')) return
+            if (document.querySelector('[data-radix-popper-content-wrapper] [role="menu"][data-state="open"]')) return
             setSettingsOpen(false)
             setMobileSection(null)
         }

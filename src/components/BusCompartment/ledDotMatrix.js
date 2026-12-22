@@ -1,5 +1,8 @@
 import {
     STOP_DISPLAY_PHASE_DURATION_MS,
+    STOP_DISPLAY_SPLIT_FINAL_DURATION_MS,
+    STOP_DISPLAY_SPLIT_LEADING_DURATION_MS,
+    getStopStageDurationMs,
     hasStopNameSeparators,
 } from '../../utils/routeData/stopNameFormatters.js'
 import { ASCII_8X16_FONT } from './ledChineseAsciiFont.js'
@@ -14,7 +17,8 @@ export const ENTER_START_OFFSET = 15
 export const ENTER_MS_PER_ROW = 44
 export const ENTER_DURATION_MS = ENTER_START_OFFSET * ENTER_MS_PER_ROW
 export const PHASE_DURATION_MS = STOP_DISPLAY_PHASE_DURATION_MS
-export const SPLIT_EN_PHASE_DURATION_MS = PHASE_DURATION_MS / 2
+export const SPLIT_LEADING_PHASE_DURATION_MS = STOP_DISPLAY_SPLIT_LEADING_DURATION_MS
+export const SPLIT_FINAL_PHASE_DURATION_MS = STOP_DISPLAY_SPLIT_FINAL_DURATION_MS
 
 const SCROLL_HOLD_START_MS = 750
 const SCROLL_HOLD_END_MS = 800
@@ -894,8 +898,9 @@ export const buildDotMatrixStrip = (text = '', { asciiFont = '5x7' } = {}) => {
 
 /**
  * Parses `stop_name_zh` (supporting `>` phase splits, e.g. `北角官立小學>雲景道`)
- * into compiled 16-dot single-line LED strips whose combined duration equals 5s,
- * using the 8×16 tall bold half-width font for digits, uppercase/lowercase letters, and symbols.
+ * into compiled 16-dot single-line LED strips (5s for single-stage names, or 2s per
+ * leading stage and 4s for the final stage when split by `>`), using the 8×16 tall
+ * bold half-width font for digits, uppercase/lowercase letters, and symbols.
  */
 export const buildChinesePhaseStrips = (stopZh = '') => {
     const source = String(stopZh ?? '').trim()
@@ -904,19 +909,22 @@ export const buildChinesePhaseStrips = (stopZh = '') => {
     const rawStages = source.split('>').map(stage => stage.trim()).filter(Boolean)
     if (rawStages.length === 0) return []
 
-    const baseDurationMs = PHASE_DURATION_MS / rawStages.length
-    return rawStages
+    const compiledStrips = rawStages
         .map(stage => stage.replace(/\s*\|\s*/g, ' ').trim())
         .filter(Boolean)
         .map(stage => buildDotMatrixStrip(stage, { asciiFont: '8x16' }))
         .filter(strip => strip.width > 0)
-        .map(strip => ({ ...strip, baseDurationMs }))
+
+    return compiledStrips.map((strip, index) => ({
+        ...strip,
+        baseDurationMs: getStopStageDurationMs(index, compiledStrips.length, PHASE_DURATION_MS),
+    }))
 }
 
 /**
  * Parses `stop_name_en` (supporting `>` stage splits and `|` two-line wraps,
- * e.g. `SHEUNG SHUI|BBI>SHEUNG SHUI|STATION`) into compiled LED strips whose
- * combined duration equals 5s (`PHASE_DURATION_MS / stageCount` per `>` stage).
+ * e.g. `SHEUNG SHUI|BBI>SHEUNG SHUI|STATION`) into compiled LED strips (5s for
+ * single-stage names, or 2s per leading `>` stage and 4s for the final stage).
  */
 export const buildEnglishPhaseStrips = (stopEn = '', legacyFallbackEn = '') => {
     const primary = String(stopEn ?? '').trim()
@@ -929,13 +937,13 @@ export const buildEnglishPhaseStrips = (stopEn = '', legacyFallbackEn = '') => {
     const rawStages = source.split('>').map(stage => stage.trim()).filter(Boolean)
     if (rawStages.length === 0) return []
 
-    const stageDurationMs = PHASE_DURATION_MS / rawStages.length
+    const stageGroups = rawStages
+        .map(stage => stage.split('|').map(line => line.trim()).filter(Boolean))
+        .filter(lines => lines.length > 0)
     const strips = []
 
-    for (const stage of rawStages) {
-        const lines = stage.split('|').map(line => line.trim()).filter(Boolean)
-        if (lines.length === 0) continue
-
+    stageGroups.forEach((lines, stageIndex) => {
+        const stageDurationMs = getStopStageDurationMs(stageIndex, stageGroups.length, PHASE_DURATION_MS)
         const chunks = []
         if (lines.length <= 2) {
             chunks.push(lines.join('|'))
@@ -952,7 +960,7 @@ export const buildEnglishPhaseStrips = (stopEn = '', legacyFallbackEn = '') => {
                 strips.push({ ...compiled, baseDurationMs: chunkDurationMs })
             }
         }
-    }
+    })
 
     return strips
 }

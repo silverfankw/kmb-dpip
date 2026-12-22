@@ -14,6 +14,7 @@ import {
     clampCameraPitch,
     clampCameraYaw,
     clampCameraZoom,
+    computePinchZoom,
     getCameraViewpointConfig,
 } from './busCompartmentProjection'
 import '@styles/layout/busCompartment.css'
@@ -167,6 +168,12 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
             dragPointerId: null,
             lastDragX: 0,
             lastDragY: 0,
+            activePointers: new Map(),
+            isPinching: false,
+            pinchStartDistance: 0,
+            pinchStartZoom: CAMERA_ZOOM_LIMITS.minZoom,
+            lastPinchMidX: 0,
+            lastPinchMidY: 0,
             pointerTargetX: 0,
             pointerTargetY: 0,
             pointerX: 0,
@@ -280,18 +287,51 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
         state.wake = wake
         sceneApiRef.current = state
 
-        const handlePointerMove = (event) => {
-            if (state.isDragging && event.pointerId === state.dragPointerId) {
-                const dx = event.clientX - state.lastDragX
-                const dy = event.clientY - state.lastDragY
-                state.lastDragX = event.clientX
-                state.lastDragY = event.clientY
-                state.targetYaw = clampCameraYaw(state.targetYaw + dx * CAMERA_PAN_LIMITS.dragSensitivity)
-                state.targetPitch = clampCameraPitch(state.targetPitch + dy * CAMERA_PAN_LIMITS.pitchSensitivity)
-                wake()
-                return
+        const getPinchMetrics = () => {
+            const iterator = state.activePointers.values()
+            const p0 = iterator.next().value
+            const p1 = iterator.next().value
+            if (!p0 || !p1) return null
+            return {
+                distance: Math.max(1, Math.hypot(p1.x - p0.x, p1.y - p0.y)),
+                midX: (p0.x + p1.x) * 0.5,
+                midY: (p0.y + p1.y) * 0.5,
             }
-            if (state.reducedMotion) return
+        }
+
+        const handlePointerMove = (event) => {
+            if (state.activePointers.has(event.pointerId)) {
+                state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+                if (state.isPinching && state.activePointers.size >= 2) {
+                    const metrics = getPinchMetrics()
+                    if (metrics) {
+                        state.targetZoom = computePinchZoom(
+                            state.pinchStartZoom,
+                            state.pinchStartDistance,
+                            metrics.distance
+                        )
+                        const dx = metrics.midX - state.lastPinchMidX
+                        const dy = metrics.midY - state.lastPinchMidY
+                        state.lastPinchMidX = metrics.midX
+                        state.lastPinchMidY = metrics.midY
+                        state.targetYaw = clampCameraYaw(state.targetYaw + dx * CAMERA_PAN_LIMITS.dragSensitivity * 0.65)
+                        state.targetPitch = clampCameraPitch(state.targetPitch + dy * CAMERA_PAN_LIMITS.pitchSensitivity * 0.65)
+                        wake()
+                    }
+                    return
+                }
+                if (state.isDragging && event.pointerId === state.dragPointerId) {
+                    const dx = event.clientX - state.lastDragX
+                    const dy = event.clientY - state.lastDragY
+                    state.lastDragX = event.clientX
+                    state.lastDragY = event.clientY
+                    state.targetYaw = clampCameraYaw(state.targetYaw + dx * CAMERA_PAN_LIMITS.dragSensitivity)
+                    state.targetPitch = clampCameraPitch(state.targetPitch + dy * CAMERA_PAN_LIMITS.pitchSensitivity)
+                    wake()
+                    return
+                }
+            }
+            if (state.reducedMotion || event.pointerType === 'touch') return
             const nx = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1
             const ny = 1 - (event.clientY / Math.max(1, window.innerHeight)) * 2
             state.pointerTargetX = nx * 0.024
@@ -300,33 +340,91 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
         }
 
         const handlePointerDown = (event) => {
-            if (event.button !== 0) return
-            state.isDragging = true
-            state.dragPointerId = event.pointerId
-            state.lastDragX = event.clientX
-            state.lastDragY = event.clientY
-            stageEl.dataset.dragging = 'true'
+            if (event.pointerType === 'mouse' && event.button !== 0) return
+            state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
             try {
                 stageEl.setPointerCapture(event.pointerId)
             } catch {
                 // Ignore if pointer capture is unavailable
             }
+
+            if (state.activePointers.size === 1) {
+                state.isPinching = false
+                state.isDragging = true
+                state.dragPointerId = event.pointerId
+                state.lastDragX = event.clientX
+                state.lastDragY = event.clientY
+                stageEl.dataset.dragging = 'true'
+            } else if (state.activePointers.size === 2) {
+                const metrics = getPinchMetrics()
+                state.isDragging = false
+                state.dragPointerId = null
+                state.isPinching = true
+                state.pinchStartDistance = metrics ? metrics.distance : 1
+                state.pinchStartZoom = state.targetZoom
+                state.lastPinchMidX = metrics ? metrics.midX : event.clientX
+                state.lastPinchMidY = metrics ? metrics.midY : event.clientY
+                stageEl.dataset.dragging = 'true'
+            }
             wake()
         }
 
         const finishDrag = (event) => {
-            if (!state.isDragging || (event && event.pointerId !== state.dragPointerId)) return
+            const pointerId = event?.pointerId
+            if (pointerId != null) {
+                state.activePointers.delete(pointerId)
+                try {
+                    if (stageEl.hasPointerCapture(pointerId)) {
+                        stageEl.releasePointerCapture(pointerId)
+                    }
+                } catch {
+                    // Ignore pointer release errors
+                }
+            } else {
+                state.activePointers.clear()
+            }
+
+            if (state.isPinching) {
+                if (state.activePointers.size >= 2) {
+                    const metrics = getPinchMetrics()
+                    if (metrics) {
+                        state.pinchStartDistance = metrics.distance
+                        state.pinchStartZoom = state.targetZoom
+                        state.lastPinchMidX = metrics.midX
+                        state.lastPinchMidY = metrics.midY
+                    }
+                    wake()
+                    return
+                }
+                state.isPinching = false
+                state.pinchStartDistance = 0
+                if (state.activePointers.size === 1) {
+                    const [remainingId, pos] = state.activePointers.entries().next().value
+                    state.isDragging = true
+                    state.dragPointerId = remainingId
+                    state.lastDragX = pos.x
+                    state.lastDragY = pos.y
+                    wake()
+                    return
+                }
+                state.isDragging = false
+                state.dragPointerId = null
+                delete stageEl.dataset.dragging
+                wake()
+                return
+            }
+
+            if (!state.isDragging || (pointerId != null && pointerId !== state.dragPointerId)) return
             state.isDragging = false
             delete stageEl.dataset.dragging
-            try {
-                if (event && stageEl.hasPointerCapture(event.pointerId)) {
-                    stageEl.releasePointerCapture(event.pointerId)
-                }
-            } catch {
-                // Ignore pointer release errors
-            }
             state.dragPointerId = null
             wake()
+        }
+
+        const handleTouchMove = (event) => {
+            if (event.touches.length >= 2) {
+                event.preventDefault()
+            }
         }
 
         const handleWheel = (event) => {
@@ -370,6 +468,7 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
         stageEl.addEventListener('pointerup', finishDrag)
         stageEl.addEventListener('pointercancel', finishDrag)
         stageEl.addEventListener('lostpointercapture', finishDrag)
+        stageEl.addEventListener('touchmove', handleTouchMove, { passive: false })
         stageEl.addEventListener('wheel', handleWheel, { passive: false })
         stageEl.addEventListener('dblclick', handleDoubleClick)
         window.addEventListener('resize', handleViewportChange, { passive: true })
@@ -386,6 +485,7 @@ export const BusCompartmentScene = memo(function BusCompartmentScene({
             stageEl.removeEventListener('pointerup', finishDrag)
             stageEl.removeEventListener('pointercancel', finishDrag)
             stageEl.removeEventListener('lostpointercapture', finishDrag)
+            stageEl.removeEventListener('touchmove', handleTouchMove)
             stageEl.removeEventListener('wheel', handleWheel)
             stageEl.removeEventListener('dblclick', handleDoubleClick)
             window.removeEventListener('resize', handleViewportChange)
