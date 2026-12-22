@@ -120,7 +120,7 @@ export const appTextConfig = {
         viewpointToggleLabel: '切換車廂第一身視角',
         compartmentVariants: {
             'lower-front': '下層前段 · 中央通道 (ATENU)',
-            'upper-deck': '上層車廂 · 黃柱 (VK 7596)',
+            'upper-deck': '上層車廂 · 黃柱',
             off: '經典背景 (關閉 3D)',
         },
         compartmentVariantsShort: {
@@ -208,7 +208,7 @@ export const appTextConfig = {
         viewpointToggleLabel: 'Switch cabin camera viewpoint',
         compartmentVariants: {
             'lower-front': 'Lower Deck Front · Center Aisle (ATENU)',
-            'upper-deck': 'Upper Deck · Yellow Poles (VK 7596)',
+            'upper-deck': 'Upper Deck · Yellow Poles',
             off: '2D Studio (3D Off)',
         },
         compartmentVariantsShort: {

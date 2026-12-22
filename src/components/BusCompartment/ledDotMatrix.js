@@ -10,8 +10,9 @@ import { ASCII_8X16_FONT } from './ledChineseAsciiFont.js'
 export const LED_MATRIX_COLS = 128
 export const LED_MATRIX_ROWS = 16
 export const LED_CELL_PX = 8
+export const LED_BORDER_PAD_Y = 16 // Extra top/bottom spacing (1 unlit dot row + matte-black rim)
 export const LED_CANVAS_WIDTH = LED_MATRIX_COLS * LED_CELL_PX
-export const LED_CANVAS_HEIGHT = LED_MATRIX_ROWS * LED_CELL_PX
+export const LED_CANVAS_HEIGHT = LED_MATRIX_ROWS * LED_CELL_PX + LED_BORDER_PAD_Y * 2
 
 export const ENTER_START_OFFSET = 15
 export const ENTER_MS_PER_ROW = 44
@@ -1147,8 +1148,8 @@ const getLedDiodeSprites = () => {
     baseCtx.fillStyle = '#090a0d'
     baseCtx.fillRect(0, 0, LED_CANVAS_WIDTH, LED_CANVAS_HEIGHT)
 
-    for (let row = 0; row < LED_MATRIX_ROWS; row++) {
-        const cy = row * cell + center
+    for (let row = -1; row <= LED_MATRIX_ROWS; row++) {
+        const cy = LED_BORDER_PAD_Y + row * cell + center
         for (let col = 0; col < LED_MATRIX_COLS; col++) {
             const cx = col * cell + center
             baseCtx.fillStyle = '#23262d'
@@ -1163,7 +1164,7 @@ const getLedDiodeSprites = () => {
         }
     }
 
-    // 2. Bright warm-yellow bloom halo sprite (20×20) preserving crisp discrete dot separation
+    // 2. Bright warm golden-amber bloom halo sprite (20×20) preserving crisp discrete dot separation
     const bloomSize = 20
     const bloomHalf = bloomSize * 0.5
     const bloomCanvas = document.createElement('canvas')
@@ -1171,22 +1172,22 @@ const getLedDiodeSprites = () => {
     bloomCanvas.height = bloomSize
     const bloomCtx = bloomCanvas.getContext('2d')
     const bloomGrad = bloomCtx.createRadialGradient(bloomHalf, bloomHalf, 1.3, bloomHalf, bloomHalf, bloomHalf)
-    bloomGrad.addColorStop(0, 'rgba(255, 245, 118, 0.46)')
-    bloomGrad.addColorStop(0.45, 'rgba(253, 224, 52, 0.22)')
-    bloomGrad.addColorStop(1, 'rgba(234, 179, 8, 0)')
+    bloomGrad.addColorStop(0, 'rgba(255, 212, 76, 0.48)')
+    bloomGrad.addColorStop(0.45, 'rgba(254, 178, 32, 0.24)')
+    bloomGrad.addColorStop(1, 'rgba(234, 134, 4, 0)')
     bloomCtx.fillStyle = bloomGrad
     bloomCtx.fillRect(0, 0, bloomSize, bloomSize)
 
-    // 3. Crisp discrete round glowing bright-yellow LED diode core sprite (8×8)
+    // 3. Crisp discrete round glowing bright golden-amber LED diode core sprite (8×8)
     const coreCanvas = document.createElement('canvas')
     coreCanvas.width = cell
     coreCanvas.height = cell
     const coreCtx = coreCanvas.getContext('2d')
     const coreGrad = coreCtx.createRadialGradient(center - 0.2, center - 0.2, 0.4, center, center, 3.3)
-    coreGrad.addColorStop(0, '#ffffea')
-    coreGrad.addColorStop(0.55, '#fff685')
-    coreGrad.addColorStop(0.84, '#ffe12b')
-    coreGrad.addColorStop(1, '#f4bc08')
+    coreGrad.addColorStop(0, '#fff9d6')
+    coreGrad.addColorStop(0.52, '#ffda58')
+    coreGrad.addColorStop(0.83, '#ffb41a')
+    coreGrad.addColorStop(1, '#ea8d04')
     coreCtx.fillStyle = coreGrad
     coreCtx.beginPath()
     coreCtx.arc(center, center, 3.25, 0, Math.PI * 2)
@@ -1220,7 +1221,7 @@ export const renderDotMatrixFrameToCanvas = (canvas, frameColumns) => {
         const cx = col * cell + center
         for (let row = 0; row < LED_MATRIX_ROWS; row++) {
             if ((colBits & (1 << row)) !== 0) {
-                const cy = row * cell + center
+                const cy = LED_BORDER_PAD_Y + row * cell + center
                 ctx.drawImage(bloomCanvas, cx - bloomHalf, cy - bloomHalf)
             }
         }
@@ -1233,7 +1234,7 @@ export const renderDotMatrixFrameToCanvas = (canvas, frameColumns) => {
         const x = col * cell
         for (let row = 0; row < LED_MATRIX_ROWS; row++) {
             if ((colBits & (1 << row)) !== 0) {
-                ctx.drawImage(coreCanvas, x, row * cell)
+                ctx.drawImage(coreCanvas, x, LED_BORDER_PAD_Y + row * cell)
             }
         }
     }

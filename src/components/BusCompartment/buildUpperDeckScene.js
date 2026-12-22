@@ -17,10 +17,11 @@ import {
 
 /**
  * Calibration constants for the Upper Deck (VK 7596 / ATENU) right-hand
- * staircase-balustrade 3D AuxiliaryDisplayPanel monitor (800 x 480).
+ * staircase-balustrade 3D AuxiliaryDisplayPanel monitor (800 x 480),
+ * mounted on the rear stairwell stanchion (one handrail further back).
  */
 export const UPPER_AUX_TV_CONFIG = {
-    position: { x: 0.79, y: 0.16, z: -1.48 },
+    position: { x: 0.78, y: 0.4, z: -0.82 },
     rotationY: -0.05, // Nearly square to the aisle viewer, slight inward angle matching photo
     rotationX: 0.02,
     bezelWidth: 0.7,
@@ -35,16 +36,16 @@ export const UPPER_AUX_TV_CONFIG = {
 export const UPPER_DECK_POLE_COLOR = 0xe3b33a
 
 /**
- * Spatial calibration for the right-side upper-deck staircase well and open entrance
- * between the 1st (rear corner) and 2nd (monitor-side) aisle handrail stanchions.
+ * Spatial calibration for the right-side upper-deck staircase well with the open
+ * entrance at the most front (^ / -Z) and steps descending rearward (v / +Z).
  */
 export const UPPER_STAIR_LAYOUT = {
     aisleX: 0.37,
     wellLeftX: 0.39,
-    rearZ: -0.58,          // 1st handrail & rear modesty partition behind entrance
-    entranceFrontZ: -1.52, // 2nd handrail & start of enclosed balustrade / descending steps
-    frontZ: -3.4,          // Front bulkhead of staircase well
-    stanchionZs: [-1.52, -2.28, -3.04],
+    rearZ: -0.9,           // Rear bulkhead & rear-most handrail (curved behind monitor)
+    entranceRearZ: -2.46,  // Front jamb of enclosed balustrade & top step drop-off
+    frontZ: -3.4,          // Most-front corner of the open stair entrance landing
+    stanchionZs: [-0.9, -2.46],
 }
 
 /**
@@ -172,7 +173,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     const floorTex = track(createTransitFloorTexture())
     const regularCushionTex = track(createVogelSeatCushionTexture(false))
     const stickerTex = track(createUpperDeckSeatStickerTexture())
-    const fleetStickerTex = track(createFleetStickerTexture('VR 6284'))
+    const fleetStickerTex = track(createFleetStickerTexture('VC 3277', { roundedPlate: true }))
     const redLampTex = track(createRedIndicatorLampTexture())
     const podGlossSheenTex = track(createUpperPodGlossSheenTexture())
     const { texture: welcomeLedTex, update: updateLedDisplay } = createLedDotMatrixDisplay()
@@ -277,8 +278,18 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
             metalness: 0.2,
         })),
         seatSticker: track(new THREE.MeshBasicMaterial({ map: stickerTex })),
-        fleetSticker: track(new THREE.MeshBasicMaterial({
+        fleetPlateBody: track(new THREE.MeshStandardMaterial({
+            color: 0xeeeff1,
+            roughness: 1,
+            metalness: 0,
+        })),
+        fleetSticker: track(new THREE.MeshStandardMaterial({
             map: fleetStickerTex,
+            emissive: new THREE.Color(0xffffff),
+            emissiveMap: fleetStickerTex,
+            emissiveIntensity: 0.38,
+            roughness: 1,
+            metalness: 0,
             transparent: true,
             alphaTest: 0.05,
         })),
@@ -288,20 +299,20 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
             metalness: 0.08,
         })),
         podGlossBlack: track(new THREE.MeshStandardMaterial({
-            color: 0x05070b, // Curved glossy piano-black acrylic housing
-            roughness: 0.06,
-            metalness: 0.34,
+            color: 0x090b0f, // Smooth satin dark-acrylic housing matching the LED display surface
+            roughness: 0.36,
+            metalness: 0.12,
         })),
         podGlossSheen: track(new THREE.MeshBasicMaterial({
             map: podGlossSheenTex,
             transparent: true,
-            opacity: isLight ? 0.85 : 0.45,
+            opacity: isLight ? 0.24 : 0.14,
             depthWrite: false,
         })),
         ledMatteBlack: track(new THREE.MeshStandardMaterial({
-            color: 0x07080b,
-            roughness: 0.88,
-            metalness: 0.04,
+            color: 0x080a0e,
+            roughness: 0.48,
+            metalness: 0.06,
         })),
         frontLedFace: track(new THREE.MeshBasicMaterial({
             map: welcomeLedTex,
@@ -317,25 +328,26 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         })),
         stopLamp: track(new THREE.MeshStandardMaterial({
             map: redLampTex,
+            color: 0x4a0d12,
             emissive: new THREE.Color(0xff2a22),
             emissiveMap: redLampTex,
-            emissiveIntensity: 1.15,
+            emissiveIntensity: 0,
             roughness: 0.14,
             metalness: 0.1,
             transparent: true,
             alphaTest: 0.05,
         })),
         stopLampBody: track(new THREE.MeshStandardMaterial({
-            color: 0x991118,
+            color: 0x3b0a0e,
             emissive: new THREE.Color(0xb91c1c),
-            emissiveIntensity: 0.55,
+            emissiveIntensity: 0,
             roughness: 0.18,
             metalness: 0.14,
         })),
         stopLampTrimGlow: track(new THREE.MeshBasicMaterial({
             color: 0xff3b30,
             transparent: true,
-            opacity: 0.32,
+            opacity: 0,
             depthWrite: false,
         })),
         makerBadge: track(new THREE.MeshBasicMaterial({
@@ -388,12 +400,12 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     floorShape.lineTo(-halfW, -frontZ)
     floorShape.closePath()
 
-    // Cutout strictly inside outer contour for clean triangulation; landing [-0.58..-1.52] stays flush with aisle
+    // Cutout strictly inside outer contour for clean triangulation; front landing [-3.40..-2.46] stays flush with aisle
     const stairHole = new THREE.Path()
-    stairHole.moveTo(UPPER_STAIR_LAYOUT.wellLeftX, -UPPER_STAIR_LAYOUT.entranceFrontZ)
-    stairHole.lineTo(UPPER_STAIR_LAYOUT.wellLeftX, -UPPER_STAIR_LAYOUT.frontZ)
-    stairHole.lineTo(halfW - 0.01, -UPPER_STAIR_LAYOUT.frontZ)
-    stairHole.lineTo(halfW - 0.01, -UPPER_STAIR_LAYOUT.entranceFrontZ)
+    stairHole.moveTo(UPPER_STAIR_LAYOUT.wellLeftX, -UPPER_STAIR_LAYOUT.rearZ)
+    stairHole.lineTo(UPPER_STAIR_LAYOUT.wellLeftX, -UPPER_STAIR_LAYOUT.entranceRearZ)
+    stairHole.lineTo(halfW - 0.01, -UPPER_STAIR_LAYOUT.entranceRearZ)
+    stairHole.lineTo(halfW - 0.01, -UPPER_STAIR_LAYOUT.rearZ)
     stairHole.closePath()
     floorShape.holes.push(stairHole)
 
@@ -542,7 +554,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
 
     // 7. FRONT CENTER OVERHEAD CURVED GLOSSY-BLACK & BEIGE 報站 DISPLAY SHELL (VR 6284 + 128×16 LED + RED INDICATOR)
     const frontPodGroup = new THREE.Group()
-    frontPodGroup.position.set(0, 0.54, -5.22)
+    frontPodGroup.position.set(0, ceilingY - 0.24, -5.22)
     frontPodGroup.rotation.set(0.05, 0, 0, 'YXZ')
 
     const outerW = 1.38
@@ -577,54 +589,69 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     glossBlackMesh.position.set(0, -0.002, -0.004)
     frontPodGroup.add(glossBlackMesh)
 
-    // Subtle overhead ceiling reflection sheen gliding across the glossy upper surface
+    // Subtle overhead ceiling reflection sheen gliding across the upper surface (above the LED recess)
     const glossSheenMesh = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(blackW * 0.88, blackH * 0.44)),
+        track(new THREE.PlaneGeometry(blackW * 0.86, blackH * 0.26)),
         materials.podGlossSheen
     )
-    glossSheenMesh.position.set(0, blackH * 0.25, 0.017)
+    glossSheenMesh.position.set(0, blackH * 0.31, 0.0185)
     frontPodGroup.add(glossSheenMesh)
 
-    // Center recessed matte-black aperture & exact 8:1 (128×16 square-pitch) amber-orange dot-matrix LED screen
+    // Center recessed matte-black aperture & enlarged 6.4:1 (1024×160 padded 128×16 square-pitch) LED screen
     const frontLedRecess = new THREE.Mesh(
-        track(new THREE.BoxGeometry(0.7, 0.1, 0.008)),
+        track(new THREE.BoxGeometry(0.8, 0.132, 0.006)),
         materials.ledMatteBlack
     )
-    frontLedRecess.position.set(0, -0.02, 0.013)
+    frontLedRecess.position.set(0, -0.02, 0.0195)
     frontPodGroup.add(frontLedRecess)
 
     const frontLedStrip = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(0.68, 0.085)),
+        track(new THREE.PlaneGeometry(0.78, 0.121875)),
         materials.frontLedFace
     )
-    frontLedStrip.position.set(0, -0.02, 0.018)
+    frontLedStrip.position.set(0, -0.02, 0.0255)
     frontPodGroup.add(frontLedStrip)
 
-    // White sticker with crimson-red "VR 6284" text placed at the top-right of the black frame
+    // 3D white rounded-corner fleet plate reading "VC 3277" centered just above the LED monitor with subtle random offset & tilt
+    const plateRandX = (Math.random() - 0.5) * 0.022
+    const plateRandY = (Math.random() - 0.5) * 0.008
+    const plateRandTilt = (Math.random() - 0.5) * 0.032
+    const fleetPlateGroup = new THREE.Group()
+    fleetPlateGroup.position.set(plateRandX, 0.097 + plateRandY, 0.0195)
+    fleetPlateGroup.rotation.set(0, 0, plateRandTilt)
+
+    const fleetPlateBackingGeo = track(new THREE.ExtrudeGeometry(
+        createRoundedRectShape(0.234, 0.052, 0.0085),
+        { depth: 0.0036, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2 }
+    ))
+    const fleetPlateBacking = new THREE.Mesh(fleetPlateBackingGeo, materials.fleetPlateBody)
+    fleetPlateGroup.add(fleetPlateBacking)
+
     const fleetStickerMesh = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(0.205, 0.052)),
+        track(new THREE.PlaneGeometry(0.234, 0.052)),
         materials.fleetSticker
     )
-    fleetStickerMesh.position.set(0.145, blackH * 0.355, 0.019)
-    frontPodGroup.add(fleetStickerMesh)
+    fleetStickerMesh.position.set(0, 0, 0.0054)
+    fleetPlateGroup.add(fleetStickerMesh)
+    frontPodGroup.add(fleetPlateGroup)
 
-    // Visible silver mounting screws around the glossy black faceplate perimeter (top-center-right, bottom-left, bottom-right)
+    // Visible silver mounting screws symmetrically flanking the glossy black faceplate perimeter
     const screwHeadGeo = track(new THREE.CylinderGeometry(0.009, 0.009, 0.005, 14))
     const screwSlotGeo = track(new THREE.BoxGeometry(0.009, 0.002, 0.002))
-    for (const [sx, sy] of [[0.028, blackH * 0.365], [-0.33, -blackH * 0.32], [0.33, -blackH * 0.32]]) {
+    for (const [sx, sy] of [[-0.34, blackH * 0.365], [0.34, blackH * 0.365], [-0.34, -blackH * 0.35], [0.34, -blackH * 0.35]]) {
         const screw = new THREE.Mesh(screwHeadGeo, materials.silverTrim)
         screw.rotation.x = Math.PI * 0.5
-        screw.position.set(sx, sy, 0.018)
+        screw.position.set(sx, sy, 0.02)
         frontPodGroup.add(screw)
 
         const slot = new THREE.Mesh(screwSlotGeo, materials.darkMetal)
-        slot.position.set(sx, sy, 0.021)
+        slot.position.set(sx, sy, 0.023)
         frontPodGroup.add(slot)
     }
 
     // Subtle small white certification/maker mark on the far-left black panel wing
     const makerMark = new THREE.Mesh(track(new THREE.PlaneGeometry(0.042, 0.028)), materials.makerBadge)
-    makerMark.position.set(-0.455, -0.026, 0.017)
+    makerMark.position.set(-0.485, -0.026, 0.02)
     frontPodGroup.add(makerMark)
 
     // Glowing red rectangular indicator light mounted to the right of the LED screen
@@ -633,14 +660,14 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }
     ))
     const stopLampHousing = new THREE.Mesh(stopLampHousingGeo, materials.stopLampBody)
-    stopLampHousing.position.set(0.455, -0.022, 0.006)
+    stopLampHousing.position.set(0.485, -0.022, 0.008)
     frontPodGroup.add(stopLampHousing)
 
     const stopLampFace = new THREE.Mesh(
         track(new THREE.PlaneGeometry(0.102, 0.05)),
         materials.stopLamp
     )
-    stopLampFace.position.set(0.455, -0.022, 0.024)
+    stopLampFace.position.set(0.485, -0.022, 0.026)
     frontPodGroup.add(stopLampFace)
 
     // Subtle red reflection dot cast onto the curved upper-right beige ceiling trim (exact photo detail!)
@@ -663,8 +690,8 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         }
     }
 
-    // Push right foreground twin seats back (z = +0.26) so their headrests stay well below the right-hand Auxiliary Monitor
-    const rightRowZs = [0.26, -3.72, -4.52]
+    // Keep right foreground twin seats behind the rear stairwell wall & monitor
+    const rightRowZs = [0.42, -3.72, -4.52]
     for (const z of rightRowZs) {
         for (const x of [0.56, 1.0]) {
             const seat = createUpperDeckSeat({ materials, showSticker: true })
@@ -673,20 +700,21 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         }
     }
 
-    // 9. RIGHT-SIDE STAIRCASE WELL, OPEN ENTRANCE (1ST–2ND HANDRAIL), BALUSTRADE & 3D AUXILIARY MONITOR
+    // 9. RIGHT-SIDE STAIRCASE WELL: OPEN FRONT ENTRANCE (^ / -Z), REARWARD-DESCENDING STEPS (v / +Z),
+    // BALUSTRADE & 3D AUXILIARY MONITOR ON REAR HANDRAIL
     const stairGroup = new THREE.Group()
     const stairRearZ = UPPER_STAIR_LAYOUT.rearZ
-    const entranceFrontZ = UPPER_STAIR_LAYOUT.entranceFrontZ
+    const entranceRearZ = UPPER_STAIR_LAYOUT.entranceRearZ
     const stairFrontZ = UPPER_STAIR_LAYOUT.frontZ
-    const balustradeLen = entranceFrontZ - stairFrontZ
-    const balustradeMidZ = (entranceFrontZ + stairFrontZ) * 0.5
+    const balustradeLen = stairRearZ - entranceRearZ
+    const balustradeMidZ = (stairRearZ + entranceRearZ) * 0.5
     const stairAisleX = UPPER_STAIR_LAYOUT.aisleX
     const stairWellLeftX = UPPER_STAIR_LAYOUT.wellLeftX
     const stairWellWidth = halfW - stairWellLeftX
     const stairWellCenterX = stairWellLeftX + stairWellWidth * 0.5
 
-    // Dark staircase coaming & inner oak wood paneling along enclosed section ONLY (forward of 2nd handrail)
-    // Leaving the gap between 1st handrail (z = -0.58) and 2nd handrail (z = -1.52) open as the stair entrance
+    // Dark staircase coaming & inner oak wood paneling along enclosed descending section ONLY (z = -2.46..-0.90)
+    // Leaving the most-front bay (z = -3.40..-2.46) completely open as the stair entrance!
     const coaming = new THREE.Mesh(track(new THREE.BoxGeometry(0.075, 0.66, balustradeLen)), materials.darkDash)
     coaming.position.set(0.35, floorY + 0.33, balustradeMidZ)
     stairGroup.add(coaming)
@@ -698,7 +726,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     stairWood.position.set(0.39, floorY + 0.32, balustradeMidZ)
     stairGroup.add(stairWood)
 
-    // Rear modesty partition aligned flush with 1st handrail (z = -0.58) separating right foreground seats from landing
+    // Rear modesty partition aligned flush with rear stairwell bulkhead (z = -0.90) behind descending steps
     const stairRearWall = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.66, 0.075)), materials.darkDash)
     stairRearWall.position.set(0.79, floorY + 0.33, stairRearZ)
     stairGroup.add(stairRearWall)
@@ -707,11 +735,16 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     stairRearWood.position.set(0.8, floorY + 0.32, stairRearZ - 0.045)
     stairGroup.add(stairRearWood)
 
+    // Front modesty partition aligned flush with front edge of open stair entrance (z = -3.40) behind front right seats
     const stairFrontWall = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.66, 0.075)), materials.darkDash)
     stairFrontWall.position.set(0.79, floorY + 0.33, stairFrontZ)
     stairGroup.add(stairFrontWall)
 
-    // Yellow safety edging along the enclosed balustrade side + across the top landing step drop-off
+    const stairFrontWood = new THREE.Mesh(track(new THREE.BoxGeometry(0.84, 0.62, 0.03)), materials.woodWall)
+    stairFrontWood.position.set(0.8, floorY + 0.32, stairFrontZ + 0.045)
+    stairGroup.add(stairFrontWood)
+
+    // Yellow safety edging along the enclosed balustrade side + across the top front-landing step drop-off
     const stairFloorNosing = new THREE.Mesh(
         track(new THREE.BoxGeometry(0.055, 0.012, balustradeLen)),
         materials.yellowNosing
@@ -723,13 +756,13 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         track(new THREE.BoxGeometry(stairWellWidth - 0.02, 0.014, 0.052)),
         materials.yellowNosing
     )
-    landingTopNosing.position.set(stairWellCenterX, floorY + 0.007, entranceFrontZ + 0.026)
+    landingTopNosing.position.set(stairWellCenterX, floorY + 0.007, entranceRearZ - 0.026)
     stairGroup.add(landingTopNosing)
 
-    // Descending staircase steps & enclosed lower stairwell shaft leading forward (-Z) beneath the Auxiliary Monitor
-    const stepCount = 8
-    const stepDepth = 0.23
-    const stepRise = 0.19
+    // Descending staircase steps & enclosed lower stairwell shaft leading rearward (+Z, v direction) from front landing
+    const stepCount = 7
+    const stepDepth = balustradeLen / stepCount
+    const stepRise = 0.2
     const shaftDepth = stepCount * stepRise + 0.28
     const shaftCenterY = floorY - shaftDepth * 0.5
 
@@ -737,14 +770,14 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     const stepNosingGeo = track(new THREE.BoxGeometry(stairWellWidth - 0.04, 0.016, 0.034))
     for (let i = 0; i < stepCount; i++) {
         const stepTopY = floorY - (i + 1) * stepRise
-        const sz = entranceFrontZ - (i + 0.5) * stepDepth
+        const sz = entranceRearZ + (i + 0.5) * stepDepth
 
         const stepBlock = new THREE.Mesh(stepBlockGeo, materials.darkDash)
         stepBlock.position.set(stairWellCenterX, stepTopY - stepRise * 0.5, sz)
         stairGroup.add(stepBlock)
 
         const nosing = new THREE.Mesh(stepNosingGeo, materials.yellowNosing)
-        nosing.position.set(stairWellCenterX, stepTopY + 0.006, sz - stepDepth * 0.5 + 0.022)
+        nosing.position.set(stairWellCenterX, stepTopY + 0.006, sz + stepDepth * 0.5 - 0.022)
         stairGroup.add(nosing)
     }
 
@@ -765,20 +798,20 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     shaftRightWall.position.set(halfW - 0.01, shaftCenterY, balustradeMidZ)
     stairGroup.add(shaftRightWall)
 
-    const shaftFrontWall = new THREE.Mesh(
+    const shaftFrontRiser = new THREE.Mesh(
         track(new THREE.PlaneGeometry(stairWellWidth, shaftDepth)),
         materials.darkDash
     )
-    shaftFrontWall.position.set(stairWellCenterX, shaftCenterY, stairFrontZ + 0.01)
-    stairGroup.add(shaftFrontWall)
+    shaftFrontRiser.position.set(stairWellCenterX, shaftCenterY, entranceRearZ + 0.01)
+    stairGroup.add(shaftFrontRiser)
 
-    const shaftRearRiser = new THREE.Mesh(
+    const shaftRearWall = new THREE.Mesh(
         track(new THREE.PlaneGeometry(stairWellWidth, shaftDepth)),
         materials.darkDash
     )
-    shaftRearRiser.rotation.y = Math.PI
-    shaftRearRiser.position.set(stairWellCenterX, shaftCenterY, entranceFrontZ - 0.01)
-    stairGroup.add(shaftRearRiser)
+    shaftRearWall.rotation.y = Math.PI
+    shaftRearWall.position.set(stairWellCenterX, shaftCenterY, stairRearZ - 0.01)
+    stairGroup.add(shaftRearWall)
 
     const shaftBottom = new THREE.Mesh(
         track(new THREE.PlaneGeometry(stairWellWidth, balustradeLen)),
@@ -788,115 +821,107 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     shaftBottom.position.set(stairWellCenterX, floorY - shaftDepth, balustradeMidZ)
     stairGroup.add(shaftBottom)
 
-    // Descending yellow wall handrail along the right side of the stairwell guiding passengers downward
-    const stairRailStart = new THREE.Vector3(halfW - 0.075, floorY + 0.52, entranceFrontZ + 0.08)
-    const stairRailEnd = new THREE.Vector3(halfW - 0.075, floorY - 0.96, stairFrontZ + 0.14)
-    const stairRailDelta = new THREE.Vector3().subVectors(stairRailEnd, stairRailStart)
-    const stairWallHandrail = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.016, 0.016, stairRailDelta.length(), 10)),
-        materials.pole
-    )
-    stairWallHandrail.position.copy(stairRailStart).add(stairRailEnd).multiplyScalar(0.5)
-    stairWallHandrail.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        stairRailDelta.clone().normalize()
-    )
-    stairGroup.add(stairWallHandrail)
+    // Descending yellow wall handrail along the right side of the stairwell, continuing up across
+    // the front landing, bending level forward, and tying into a vertical post between the front guard bars
+    const stairRailX = halfW - 0.075
+    const stairRailTopY = floorY + 0.75
+    const stairRailBendZ = entranceRearZ - 0.33
+    const stairRailEnd = new THREE.Vector3(stairRailX, floorY - 0.88, stairRearZ - 0.1)
+    const stairRailBend = new THREE.Vector3(stairRailX, stairRailTopY, stairRailBendZ)
+    const stairRailFrontJoin = new THREE.Vector3(stairRailX, stairRailTopY, stairFrontZ)
+
+    const addRailSegment = (fromPt, toPt, radius = 0.016) => {
+        const delta = new THREE.Vector3().subVectors(toPt, fromPt)
+        const seg = new THREE.Mesh(
+            track(new THREE.CylinderGeometry(radius, radius, delta.length(), 10)),
+            materials.pole
+        )
+        seg.position.copy(fromPt).add(toPt).multiplyScalar(0.5)
+        seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize())
+        stairGroup.add(seg)
+    }
+
+    // 1. Sloping descending handrail up to landing bend + 2. Horizontal extension forward to front partition
+    addRailSegment(stairRailEnd, stairRailBend, 0.016)
+    addRailSegment(stairRailBend, stairRailFrontJoin, 0.016)
+
+    // 3. Vertical connector post bridging the lower (floorY + 0.66) and upper (floorY + 0.84) front transverse guard bars
+    const frontRailLowerPt = new THREE.Vector3(stairRailX, floorY + 0.66, stairFrontZ)
+    const frontRailUpperPt = new THREE.Vector3(stairRailX, floorY + 0.84, stairFrontZ)
+    addRailSegment(frontRailLowerPt, frontRailUpperPt, 0.016)
 
     const stairRailCapGeo = track(new THREE.SphereGeometry(0.017, 10, 10))
-    for (const endPt of [stairRailStart, stairRailEnd]) {
+    for (const jointPt of [stairRailEnd, stairRailBend, stairRailFrontJoin, frontRailLowerPt, frontRailUpperPt]) {
         const cap = new THREE.Mesh(stairRailCapGeo, materials.pole)
-        cap.position.copy(endPt)
+        cap.position.copy(jointPt)
         stairGroup.add(cap)
     }
 
-    for (const frac of [0.12, 0.55, 0.9]) {
-        const bp = new THREE.Vector3().lerpVectors(stairRailStart, stairRailEnd, frac)
+    for (const frac of [0.12, 0.52, 0.88]) {
+        const bp = new THREE.Vector3().lerpVectors(stairRailEnd, stairRailBend, frac)
         const bracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.026, 0.032)), materials.darkMetal)
         bracket.position.set(halfW - 0.038, bp.y, bp.z)
         stairGroup.add(bracket)
     }
+    const landingBracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.026, 0.032)), materials.darkMetal)
+    landingBracket.position.set(halfW - 0.038, stairRailTopY, (stairRailBendZ + stairFrontZ) * 0.5)
+    stairGroup.add(landingBracket)
 
-    // 3 mustard-yellow balustrade stanchions rising cleanly to the LEFT of & BEHIND the monitor (zero overlap!)
-    // Built as two-segment bent poles: vertical lower shaft at x = 0.37, then angled upper leg sweeping into ceiling cove
-    const lowerShaftBottomY = floorY + 0.62
-    const bendY = 0.42
-    const upperBendLen = Math.hypot(0.56 - stairAisleX, (ceilingY - 0.03) - bendY)
-    const upperBendAngle = -Math.atan2(0.56 - stairAisleX, (ceilingY - 0.03) - bendY)
+    // 3 sweeping mustard-yellow stairwell handrails (z = -0.90, -2.46, -3.40; middle -1.68 stanchion removed):
+    // Vertical lower shafts rise to guard-rail height (floorY + 1.02), then bow smoothly upward and rightward
+    // into the dark ceiling/LED-tube seam gap at x = 0.685. The rear one (z = -0.90) passes cleanly behind the Auxiliary Monitor.
+    const stanchionBendY = floorY + 1.02
     const floorFlangeGeo = track(new THREE.CylinderGeometry(0.036, 0.042, 0.022, 12))
+    const seamMountGeo = track(new THREE.CylinderGeometry(0.026, 0.026, 0.022, 12))
+    const upperBowCurve = new THREE.CubicBezierCurve3(
+        new THREE.Vector3(stairAisleX, stanchionBendY, 0),
+        new THREE.Vector3(stairAisleX, stanchionBendY + 0.36, 0),
+        new THREE.Vector3(stairAisleX + 0.12, ceilingY - 0.24, 0),
+        new THREE.Vector3(0.685, ceilingY - 0.018, 0)
+    )
+    const upperBowGeo = track(new THREE.TubeGeometry(upperBowCurve, 28, 0.02, 12, false))
 
-    for (const pz of UPPER_STAIR_LAYOUT.stanchionZs) {
-        // 2nd handrail (z = -1.52) forms the front jamb of the stair entrance, so extend it cleanly down to floorY
-        const isEntranceJamb = pz === entranceFrontZ
-        const shaftBottomY = isEntranceJamb ? floorY : lowerShaftBottomY
-        const shaftH = bendY - shaftBottomY
+    // Helper: finds exact X along upperBowCurve at a target Y height so cradle bars clamp flush with zero gaps
+    const getBowXAtY = (targetY) => {
+        let lo = 0
+        let hi = 1
+        for (let i = 0; i < 16; i++) {
+            const mid = (lo + hi) * 0.5
+            if (upperBowCurve.getPoint(mid).y < targetY) lo = mid
+            else hi = mid
+        }
+        return upperBowCurve.getPoint((lo + hi) * 0.5).x
+    }
 
-        const lowerShaft = new THREE.Mesh(
+    const allStanchionZs = [...UPPER_STAIR_LAYOUT.stanchionZs, stairFrontZ]
+    for (const pz of allStanchionZs) {
+        const shaftBottomY = floorY
+        const shaftH = stanchionBendY - shaftBottomY
+
+        const stanchion = new THREE.Mesh(
             track(new THREE.CylinderGeometry(0.02, 0.02, shaftH, 12)),
             materials.pole
         )
-        lowerShaft.position.set(stairAisleX, shaftBottomY + shaftH * 0.5, pz)
-        stairGroup.add(lowerShaft)
+        stanchion.position.set(stairAisleX, shaftBottomY + shaftH * 0.5, pz)
+        stairGroup.add(stanchion)
 
-        if (isEntranceJamb) {
-            const floorFlange = new THREE.Mesh(floorFlangeGeo, materials.darkMetal)
-            floorFlange.position.set(stairAisleX, floorY + 0.011, pz)
-            stairGroup.add(floorFlange)
-        }
+        const floorFlange = new THREE.Mesh(floorFlangeGeo, materials.darkMetal)
+        floorFlange.position.set(stairAisleX, floorY + 0.011, pz)
+        stairGroup.add(floorFlange)
 
-        const bendElbow = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 10, 10)), materials.pole)
-        bendElbow.position.set(stairAisleX, bendY, pz)
-        stairGroup.add(bendElbow)
+        const upperBow = new THREE.Mesh(upperBowGeo, materials.pole)
+        upperBow.position.set(0, 0, pz)
+        stairGroup.add(upperBow)
 
-        const upperSweep = new THREE.Mesh(
-            track(new THREE.CylinderGeometry(0.02, 0.02, upperBendLen, 12)),
-            materials.pole
-        )
-        upperSweep.rotation.z = upperBendAngle
-        upperSweep.position.set((stairAisleX + 0.56) * 0.5, (bendY + ceilingY - 0.03) * 0.5, pz)
-        stairGroup.add(upperSweep)
-
-        const ceilingFlange = new THREE.Mesh(
-            track(new THREE.CylinderGeometry(0.036, 0.04, 0.022, 12)),
-            materials.darkMetal
-        )
-        ceilingFlange.position.set(0.56, ceilingY - 0.022, pz)
-        stairGroup.add(ceilingFlange)
+        const seamMount = new THREE.Mesh(seamMountGeo, materials.darkMetal)
+        seamMount.rotation.z = -1.1
+        seamMount.position.set(0.682, ceilingY - 0.02, pz)
+        stairGroup.add(seamMount)
     }
 
-    // 1st handrail: foreground rear corner stanchion framing the rear jamb of the open stair entrance (z = -0.58)
-    const rearCornerPostH = 0.9
-    const rearCornerPost = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.02, 0.02, rearCornerPostH, 12)),
-        materials.pole
-    )
-    rearCornerPost.position.set(stairAisleX, floorY + rearCornerPostH * 0.5, stairRearZ)
-    stairGroup.add(rearCornerPost)
-
-    const rearCornerFlange = new THREE.Mesh(floorFlangeGeo, materials.darkMetal)
-    rearCornerFlange.position.set(stairAisleX, floorY + 0.011, stairRearZ)
-    stairGroup.add(rearCornerFlange)
-
-    const rearCornerCap = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 10, 10)), materials.pole)
-    rearCornerCap.position.set(stairAisleX, floorY + rearCornerPostH, stairRearZ)
-    stairGroup.add(rearCornerCap)
-
-    // Front balustrade end cap post at front corner of stairwell (z = -3.38) terminating horizontal guard rails
-    const frontCornerPostH = 0.44
-    const frontCornerPost = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.02, 0.02, frontCornerPostH, 12)),
-        materials.pole
-    )
-    frontCornerPost.position.set(stairAisleX, lowerShaftBottomY + frontCornerPostH * 0.5, stairFrontZ + 0.02)
-    stairGroup.add(frontCornerPost)
-
-    const frontCornerCap = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 10, 10)), materials.pole)
-    frontCornerCap.position.set(stairAisleX, lowerShaftBottomY + frontCornerPostH, stairFrontZ + 0.02)
-    stairGroup.add(frontCornerCap)
-
-    // Horizontal double yellow guard rails ONLY along the enclosed stairwell section (2nd handrail forward to front end)
-    const guardRailLen = entranceFrontZ - (stairFrontZ + 0.02)
-    const guardRailMidZ = (entranceFrontZ + stairFrontZ + 0.02) * 0.5
+    // Horizontal double yellow guard rails ONLY along the enclosed stairwell section (z = -2.46 to -0.90)
+    const guardRailLen = balustradeLen
+    const guardRailMidZ = balustradeMidZ
     for (const ry of [floorY + 0.78, floorY + 1.02]) {
         const rail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.017, 0.017, guardRailLen, 12)), materials.pole)
         rail.rotation.x = Math.PI * 0.5
@@ -904,54 +929,69 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         stairGroup.add(rail)
     }
 
-    // Transverse yellow guard rails framing the right foreground seats (cleanly below the Auxiliary Monitor)
-    for (const ry of [floorY + 0.66, floorY + 0.84]) {
-        const guardBar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.018, 0.84, 12)), materials.pole)
-        guardBar.rotation.z = Math.PI * 0.5
-        guardBar.position.set(0.79, ry, stairRearZ)
-        stairGroup.add(guardBar)
+    // Transverse yellow guard rails framing both the front entrance partition (z = -3.40) and rear partition (z = -0.90)
+    for (const tz of [stairFrontZ, stairRearZ]) {
+        for (const ry of [floorY + 0.66, floorY + 0.84]) {
+            const guardBar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.018, 0.84, 12)), materials.pole)
+            guardBar.rotation.z = Math.PI * 0.5
+            guardBar.position.set(0.79, ry, tz)
+            stairGroup.add(guardBar)
+        }
     }
 
-    // CONCRETE, ENGINEERED KMB AUXILIARY MONITOR MOUNTING CRADLE (strictly aligned at z = -1.52, zero clipping!)
-    const mountZ = UPPER_AUX_TV_CONFIG.position.z - 0.04
-    const monLeftX = UPPER_AUX_TV_CONFIG.position.x - UPPER_AUX_TV_CONFIG.bezelWidth * 0.5
+    // CONCRETE, ENGINEERED KMB AUXILIARY MONITOR MOUNTING CRADLE (strictly at z = -0.90 behind the monitor!)
+    const mountZ = stairRearZ
     const monRightX = UPPER_AUX_TV_CONFIG.position.x + UPPER_AUX_TV_CONFIG.bezelWidth * 0.5
     const monBottomY = UPPER_AUX_TV_CONFIG.position.y - UPPER_AUX_TV_CONFIG.bezelHeight * 0.5
     const monTopY = UPPER_AUX_TV_CONFIG.position.y + UPPER_AUX_TV_CONFIG.bezelHeight * 0.5
 
-    // Bottom horizontal yellow tubular cradle rail spanning solidly from left stanchion (0.37) to right window pillar (1.20)
     const cradleBottomY = monBottomY - 0.024
     const cradleTopY = monTopY + 0.024
-    const cradleSpan = 1.2 - 0.37
-    const cradleMidX = (0.37 + 1.2) * 0.5
+    const bottomBowX = getBowXAtY(cradleBottomY)
+    const topBowX = getBowXAtY(cradleTopY)
 
+    // Bottom horizontal yellow tubular cradle rail spanning from the curved rear handrail to the right window pillar (1.20)
+    const bottomCradleSpan = 1.2 - bottomBowX
     const bottomCradleBar = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.019, 0.019, cradleSpan, 12)),
+        track(new THREE.CylinderGeometry(0.019, 0.019, bottomCradleSpan, 12)),
         materials.pole
     )
     bottomCradleBar.rotation.z = Math.PI * 0.5
-    bottomCradleBar.position.set(cradleMidX, cradleBottomY, mountZ)
+    bottomCradleBar.position.set((bottomBowX + 1.2) * 0.5, cradleBottomY, mountZ)
     stairGroup.add(bottomCradleBar)
 
-    // Top horizontal yellow cross-brace tucked cleanly behind the upper bezel from left stanchion to right window pillar
+    // Top horizontal yellow cross-brace spanning from the curved rear handrail behind the monitor to the right pillar (1.20)
+    const topCradleSpan = 1.2 - topBowX
     const topCradleBar = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.018, 0.018, cradleSpan, 12)),
+        track(new THREE.CylinderGeometry(0.018, 0.018, topCradleSpan, 12)),
         materials.pole
     )
     topCradleBar.rotation.z = Math.PI * 0.5
-    topCradleBar.position.set(cradleMidX, cradleTopY, mountZ - 0.01)
+    topCradleBar.position.set((topBowX + 1.2) * 0.5, cradleTopY, mountZ)
     stairGroup.add(topCradleBar)
 
-    // Molded T-clamp collars locking the top & bottom cradle bars onto the left yellow stanchion (x = 0.37)
-    for (const cy of [cradleBottomY, cradleTopY]) {
+    // Extra vertical yellow holder handrail tucked cleanly behind the Auxiliary Monitor,
+    // terminating flush inside the bottom and top cradle bars with no protruding ends
+    const holderX = topBowX
+    const holderBottomY = cradleBottomY
+    const holderTopY = cradleTopY
+    const holderH = holderTopY - holderBottomY
+    const verticalMonitorHolder = new THREE.Mesh(
+        track(new THREE.CylinderGeometry(0.018, 0.018, holderH, 12)),
+        materials.pole
+    )
+    verticalMonitorHolder.position.set(holderX, (holderBottomY + holderTopY) * 0.5, mountZ)
+    stairGroup.add(verticalMonitorHolder)
+
+    // Molded T-clamp collars locking the cradle bars onto the curved handrail & right wall-pillar mounting flanges
+    for (const [cx, cy] of [[bottomBowX, cradleBottomY], [topBowX, cradleTopY]]) {
         const collar = new THREE.Mesh(
             track(new THREE.CylinderGeometry(0.027, 0.027, 0.052, 12)),
             materials.darkMetal
         )
-        collar.position.set(0.37, cy, mountZ)
+        collar.position.set(cx, cy, mountZ)
         stairGroup.add(collar)
 
-        // Bolted right wall-pillar mounting flange at x = 1.20
         const wallFlange = new THREE.Mesh(track(new THREE.BoxGeometry(0.032, 0.075, 0.075)), materials.darkMetal)
         wallFlange.position.set(1.2, cy, mountZ)
         stairGroup.add(wallFlange)
@@ -968,7 +1008,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         stairGroup.add(rearSpine)
 
         const bottomSaddle = new THREE.Mesh(track(new THREE.BoxGeometry(0.068, 0.028, 0.064)), materials.darkMetal)
-        bottomSaddle.position.set(sx, cradleBottomY + 0.016, mountZ + 0.012)
+        bottomSaddle.position.set(sx, cradleBottomY + 0.016, mountZ + 0.016)
         stairGroup.add(bottomSaddle)
     }
 
@@ -985,14 +1025,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
     topHangerFlange.position.set(UPPER_AUX_TV_CONFIG.position.x, ceilingY - 0.16, mountZ - 0.01)
     stairGroup.add(topHangerFlange)
 
-    // Left & right side clamp tabs visibly gripping the left/right edges of the black monitor housing
-    const leftSideArm = new THREE.Mesh(
-        track(new THREE.BoxGeometry(Math.max(0.03, monLeftX - 0.37), 0.055, 0.038)),
-        materials.darkMetal
-    )
-    leftSideArm.position.set((0.37 + monLeftX) * 0.5, UPPER_AUX_TV_CONFIG.position.y, mountZ)
-    stairGroup.add(leftSideArm)
-
+    // Right side clamp tab visibly gripping the right edge of the black monitor housing
     const rightSideArm = new THREE.Mesh(
         track(new THREE.BoxGeometry(Math.max(0.03, 1.2 - monRightX), 0.14, 0.05)),
         materials.darkMetal
@@ -1073,7 +1106,7 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
         materials.sideBackdrop.needsUpdate = true
 
         materials.ledTube.emissiveIntensity = nextIsLight ? 0.92 : 1.48
-        materials.podGlossSheen.opacity = nextIsLight ? 0.85 : 0.45
+        materials.podGlossSheen.opacity = nextIsLight ? 0.24 : 0.14
         materials.windowGlass.color.setHex(nextIsLight ? 0xdbeafe : 0x1e293b)
         materials.windowGlass.opacity = nextIsLight ? 0.12 : 0.3
         hemiLight.color.setHex(nextIsLight ? 0xffffff : 0xdbeafe)
@@ -1088,10 +1121,12 @@ export const buildUpperDeckScene = ({ isLight = false }) => {
 
     const setStopPressed = (pressed) => {
         materials.bellFace.emissive.setHex(pressed ? 0xef4444 : 0x000000)
-        materials.bellFace.emissiveIntensity = pressed ? 0.75 : 0
-        materials.stopLamp.emissiveIntensity = pressed ? 2.1 : 1.15
-        materials.stopLampBody.emissiveIntensity = pressed ? 1.35 : 0.55
-        materials.stopLampTrimGlow.opacity = pressed ? 0.58 : 0.32
+        materials.bellFace.emissiveIntensity = pressed ? 0.95 : 0
+        materials.stopLamp.color.setHex(pressed ? 0xffffff : 0x4a0d12)
+        materials.stopLamp.emissiveIntensity = pressed ? 1.15 : 0
+        materials.stopLampBody.color.setHex(pressed ? 0x991118 : 0x3b0a0e)
+        materials.stopLampBody.emissiveIntensity = pressed ? 0.55 : 0
+        materials.stopLampTrimGlow.opacity = pressed ? 0.32 : 0
     }
 
     const dispose = () => {

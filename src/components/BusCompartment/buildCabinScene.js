@@ -4,15 +4,21 @@ import {
     createAirVentGrilleTexture,
     createCabNoticeStripTexture,
     createCeilingHatchTexture,
+    createCockpitScreenTexture,
+    createDriverDashboardTexture,
+    createDriverFareControllerTexture,
     createEpaymentReaderTexture,
     createEpaymentTopSignTexture,
     createExitSignTexture,
     createExteriorStreetTexture,
+    createFleetStickerTexture,
     createLeftGreenSignTexture,
     createLeftRedWarningTexture,
     createLedDotMatrixDisplay,
+    createLowerStopBellLampTexture,
     createOctopusReaderTexture,
     createRearviewMirrorTexture,
+    createRedGlowHaloTexture,
     createSeatbackStickerTexture,
     createStopBellFaceTexture,
     createTransitFloorTexture,
@@ -22,11 +28,11 @@ import {
 
 /**
  * Calibration constants for the authentic upper-left lower-deck 3D TV monitor
- * (mounted above the red wheelchair backrest, matching the Hong Kong KMB ATENU photo).
+ * (mounted above the red wheelchair backrest, framed clearly from the fronter aisle view).
  */
 export const TV_MOUNT_CONFIG = {
-    position: { x: -0.68, y: 0.39, z: -3.38 },
-    rotationY: 0.42,  // Angled ~24 deg inward toward the center aisle
+    position: { x: -0.81, y: 0.35, z: -3.45 },
+    rotationY: 0.44,  // Angled ~25 deg inward toward the center aisle
     rotationX: 0.03,  // Slight natural downward viewing tilt
     bezelWidth: 0.88,
     bezelHeight: 0.54,
@@ -53,6 +59,30 @@ const createRoundedBezelShape = (w, h, rTop = 0.035, rBot = 0.085) => {
     shape.quadraticCurveTo(-hw, -hh, -hw, -hh + rBot)
     shape.lineTo(-hw, hh - rTop)
     shape.quadraticCurveTo(-hw, hh, -hw + rTop, hh)
+    return shape
+}
+
+/**
+ * Creates the wide sculpted rounded-trapezoid glossy-black shell profile for the
+ * lower-deck overhead LED dot-matrix sign (wider top, gently tapered curved bottom corners).
+ */
+const createLowerLedPodShape = (w, h) => {
+    const hw = w * 0.5
+    const hh = h * 0.5
+    const topR = Math.min(0.038, h * 0.16)
+    const botInset = w * 0.075
+    const botR = Math.min(0.085, h * 0.36)
+    const shape = new THREE.Shape()
+    shape.moveTo(-hw + topR, hh)
+    shape.lineTo(hw - topR, hh)
+    shape.quadraticCurveTo(hw, hh, hw, hh - topR)
+    shape.lineTo(hw - botInset * 0.35, -hh + botR)
+    shape.quadraticCurveTo(hw - botInset, -hh, hw - botInset - botR, -hh)
+    shape.lineTo(-hw + botInset + botR, -hh)
+    shape.quadraticCurveTo(-hw + botInset, -hh, -hw + botInset * 0.35, -hh + botR)
+    shape.lineTo(-hw, hh - topR)
+    shape.quadraticCurveTo(-hw, hh, -hw + topR, hh)
+    shape.closePath()
     return shape
 }
 
@@ -226,20 +256,26 @@ export const buildCabinScene = ({ isLight = false }) => {
     const bellFaceTex = track(createStopBellFaceTexture())
     const exitSignTex = track(createExitSignTexture())
     const epaymentTopSignTex = track(createEpaymentTopSignTexture())
-    const epaymentTex = track(createEpaymentReaderTexture('10.8'))
-    const octopusTex = track(createOctopusReaderTexture('10.8', '5.4'))
+    const epaymentTex = track(createEpaymentReaderTexture('10.2', { blueLit: true }))
+    const octopusTex = track(createOctopusReaderTexture('10.2', '5.1', { blueLit: true }))
+    const driverDashTex = track(createDriverDashboardTexture())
+    const cockpitScreenTex = track(createCockpitScreenTexture())
+    const driverFareCtrlTex = track(createDriverFareControllerTexture('10.2'))
+    const lowerStopBellLampTex = track(createLowerStopBellLampTexture())
+    const lowerStopBellHaloTex = track(createRedGlowHaloTexture())
+    const lowerFleetPlateTex = track(createFleetStickerTexture('VC 3277', { roundedPlate: true }))
     const frontExteriorTex = initialThemeTextures.frontExt
     const sideExteriorTex = initialThemeTextures.sideExt
 
-    // Shared PBR materials tuned to match the ATENU lower-deck photo palette & material sheen
+    // Shared PBR materials tuned for clean cool-white ambient lighting & dark floor throughout
     const materials = {
         ceiling: track(new THREE.MeshStandardMaterial({
-            color: 0xeae5da, // Matte off-white molded lower-deck ceiling
-            roughness: 0.68,
-            metalness: 0.02,
+            color: 0xeef2f7, // Crisp cool off-white molded lower-deck ceiling
+            roughness: 0.62,
+            metalness: 0.03,
         })),
         ceilingSeam: track(new THREE.MeshStandardMaterial({
-            color: 0x3b3935, // Crisp dark seam lines dividing ceiling panels
+            color: 0x3b4048, // Crisp dark seam lines dividing ceiling panels
             roughness: 0.65,
         })),
         ceilingHatch: track(new THREE.MeshStandardMaterial({
@@ -258,14 +294,121 @@ export const buildCabinScene = ({ isLight = false }) => {
             metalness: 0.86,
         })),
         ledCreamFrame: track(new THREE.MeshStandardMaterial({
-            color: 0xe8e2d4, // Molded cream plastic outer housing framing the front LED sign
-            roughness: 0.38,
-            metalness: 0.05,
+            color: 0xe3e8ef, // Cool off-white molded ceiling collar framing the big black LED shell
+            roughness: 0.34,
+            metalness: 0.06,
+        })),
+        ledShellGlossBlack: track(new THREE.MeshStandardMaterial({
+            color: 0x090b0f, // Continuous satin smoked-acrylic black shell blending seamlessly with the LED PCB
+            roughness: 0.44,
+            metalness: 0.08,
         })),
         ledMatteBlack: track(new THREE.MeshStandardMaterial({
-            color: 0x07080b, // Matte-black recessed display housing around the 128×16 dot matrix
-            roughness: 0.88,
-            metalness: 0.04,
+            color: 0x080a0e, // Matching dark recessed bezel around the 128×16 dot matrix
+            roughness: 0.5,
+            metalness: 0.06,
+        })),
+        lowerFleetPlateBody: track(new THREE.MeshStandardMaterial({
+            color: 0xeeeff1,
+            roughness: 1,
+            metalness: 0,
+        })),
+        lowerFleetPlate: track(new THREE.MeshStandardMaterial({
+            map: lowerFleetPlateTex,
+            emissive: new THREE.Color(0xffffff),
+            emissiveMap: lowerFleetPlateTex,
+            emissiveIntensity: 0.38,
+            roughness: 1,
+            metalness: 0,
+            transparent: true,
+            alphaTest: 0.05,
+        })),
+        lowerStopLampBody: track(new THREE.MeshStandardMaterial({
+            color: 0x160406, // Dark recessed inner lamp cavity framing the internal mechanics
+            emissive: new THREE.Color(0x000000),
+            emissiveIntensity: 0,
+            roughness: 0.35,
+            metalness: 0.35,
+        })),
+        lowerStopLampBulb: track(new THREE.MeshStandardMaterial({
+            color: 0xd1d5db, // Visible internal glass bulb / emitter dome when unlit
+            emissive: new THREE.Color(0xff9914),
+            emissiveIntensity: 0,
+            roughness: 0.1,
+            metalness: 0.18,
+            toneMapped: false,
+        })),
+        lowerStopLampFace: track(new THREE.MeshStandardMaterial({
+            map: lowerStopBellLampTex,
+            color: 0xb80808, // Pure translucent alarm-red polycarbonate cover
+            emissive: new THREE.Color(0xff0500),
+            emissiveMap: lowerStopBellLampTex,
+            emissiveIntensity: 0.04,
+            roughness: 0.1,
+            metalness: 0.08,
+            transparent: true,
+            opacity: 0.78,
+            depthWrite: false,
+        })),
+        lowerStopLampGlow: track(new THREE.MeshBasicMaterial({
+            map: lowerStopBellHaloTex,
+            color: 0xff0a00,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+        })),
+        lowerStopLampCoreFlare: track(new THREE.MeshBasicMaterial({
+            map: lowerStopBellHaloTex,
+            color: 0xff3b0a,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+        })),
+        makerBadge: track(new THREE.MeshBasicMaterial({
+            color: 0xcbd5e1,
+            transparent: true,
+            opacity: 0.5,
+        })),
+        driverDashboardFace: track(new THREE.MeshStandardMaterial({
+            map: driverDashTex,
+            emissive: new THREE.Color(0x93c5fd),
+            emissiveMap: driverDashTex,
+            emissiveIntensity: isLight ? 0.78 : 1.25,
+            roughness: 0.24,
+            metalness: 0.1,
+        })),
+        cockpitScreenFace: track(new THREE.MeshStandardMaterial({
+            map: cockpitScreenTex,
+            emissive: new THREE.Color(0xbae6fd),
+            emissiveMap: cockpitScreenTex,
+            emissiveIntensity: isLight ? 0.65 : 1.05,
+            roughness: 0.18,
+            metalness: 0.08,
+        })),
+        driverFareCtrlFace: track(new THREE.MeshStandardMaterial({
+            map: driverFareCtrlTex,
+            emissive: new THREE.Color(0x60a5fa),
+            emissiveMap: driverFareCtrlTex,
+            emissiveIntensity: isLight ? 0.52 : 0.88,
+            roughness: 0.26,
+            metalness: 0.1,
+        })),
+        acrylicPartition: track(new THREE.MeshStandardMaterial({
+            color: isLight ? 0xe0f2fe : 0x7dd3fc, // Crystal-clear cool-tinted acrylic cab partition
+            transparent: true,
+            opacity: isLight ? 0.16 : 0.2,
+            roughness: 0.05,
+            metalness: 0.34,
+            side: THREE.DoubleSide,
+        })),
+        acrylicEdge: track(new THREE.MeshBasicMaterial({
+            color: 0xe0f2fe,
+            transparent: true,
+            opacity: isLight ? 0.55 : 0.42,
         })),
         mirrorReflection: track(new THREE.MeshStandardMaterial({
             map: mirrorReflectTex,
@@ -456,20 +599,20 @@ export const buildCabinScene = ({ isLight = false }) => {
         })),
         epaymentFace: track(new THREE.MeshStandardMaterial({
             map: epaymentTex,
-            emissive: new THREE.Color(0xffffff),
+            emissive: new THREE.Color(0x93c5fd),
             emissiveMap: epaymentTex,
-            emissiveIntensity: isLight ? 0.24 : 0.42,
-            roughness: 0.28,
+            emissiveIntensity: isLight ? 0.42 : 0.72,
+            roughness: 0.26,
             metalness: 0.08,
             transparent: true,
             alphaTest: 0.05,
         })),
         octopusFace: track(new THREE.MeshStandardMaterial({
             map: octopusTex,
-            emissive: new THREE.Color(0xffffff),
+            emissive: new THREE.Color(0x60a5fa),
             emissiveMap: octopusTex,
-            emissiveIntensity: isLight ? 0.24 : 0.42,
-            roughness: 0.28,
+            emissiveIntensity: isLight ? 0.46 : 0.82,
+            roughness: 0.24,
             metalness: 0.08,
             transparent: true,
             alphaTest: 0.05,
@@ -611,8 +754,8 @@ export const buildCabinScene = ({ isLight = false }) => {
     rightSlotVent.rotation.z = getCeilingArchTiltZ(0.24)
     root.add(rightSlotVent)
 
-    // Twin recessed circular eyeball AC pods just ahead of the front LED sign
-    for (const px of [-0.26, 0.14]) {
+    // Twin recessed circular eyeball AC pods just ahead of the front LED sign (matching cool front bay)
+    for (const px of [-0.18, 0.16]) {
         const podGroup = new THREE.Group()
         const podFrame = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, 0.016, 0.095)), materials.darkMetal)
         podGroup.add(podFrame)
@@ -621,7 +764,7 @@ export const buildCabinScene = ({ isLight = false }) => {
             nozzle.position.set(ox, -0.01, 0)
             podGroup.add(nozzle)
         }
-        podGroup.position.set(px, getCeilingArchY(px) - 0.008, -5.2)
+        podGroup.position.set(px, getCeilingArchY(px) - 0.008, -4.9)
         podGroup.rotation.z = getCeilingArchTiltZ(px)
         root.add(podGroup)
     }
@@ -793,13 +936,13 @@ export const buildCabinScene = ({ isLight = false }) => {
 
     root.add(tvGroup)
 
-    // Wall-pillar mounting bracket with twin amber indicator pods on the left pillar (exact photo detail!)
+    // Wall-pillar mounting bracket tucked cleanly behind the left edge of the shifted monitor
     const pillarMountPlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.28, 0.09)), materials.darkMetal)
-    pillarMountPlate.position.set(-halfW + 0.11, 0.24, -2.98)
+    pillarMountPlate.position.set(-halfW + 0.11, 0.24, -3.38)
     root.add(pillarMountPlate)
     for (const ly of [0.18, 0.29]) {
         const indicator = new THREE.Mesh(track(new THREE.SphereGeometry(0.016, 10, 8)), materials.amberLed)
-        indicator.position.set(-halfW + 0.14, ly, -2.96)
+        indicator.position.set(-halfW + 0.14, ly, -3.36)
         root.add(indicator)
     }
 
@@ -834,20 +977,21 @@ export const buildCabinScene = ({ isLight = false }) => {
 
     // Sculpted dark-grey vertical left-side cheek shroud framing the red backrest & housing the blue buckle
     const wcLeftCheekGeo = track(new THREE.ExtrudeGeometry(
-        createRoundedBezelShape(0.32, 0.68, 0.09, 0.02),
+        createRoundedBezelShape(0.24, 0.68, 0.08, 0.02),
         { depth: 0.12, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 }
     ))
     const wcLeftCheek = new THREE.Mesh(wcLeftCheekGeo, materials.glossCharcoal)
-    wcLeftCheek.position.set(-0.96, floorY + 0.34, -2.84)
+    wcLeftCheek.position.set(-1.1, floorY + 0.34, -2.84)
     wcGroup.add(wcLeftCheek)
 
-    // Contoured glossy dark-charcoal headrest dome rising cleanly behind the top of the red backrest (exact photo detail!)
+    // Contoured glossy dark-charcoal headrest dome & red backrest shifted leftward toward the left wall
+    const backrestX = -0.85
     const headrestArchGeo = track(new THREE.ExtrudeGeometry(
         createRoundedBezelShape(0.35, 0.36, 0.165, 0.04),
         { depth: 0.085, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 3 }
     ))
     const headrestArch = new THREE.Mesh(headrestArchGeo, materials.tvBezelBlack)
-    headrestArch.position.set(-0.63, floorY + 0.86, -2.84)
+    headrestArch.position.set(backrestX, floorY + 0.86, -2.84)
     wcGroup.add(headrestArch)
 
     // Dark-grey molded plastic backing rim framing the vertical red padded backrest cushion
@@ -856,7 +1000,7 @@ export const buildCabinScene = ({ isLight = false }) => {
         { depth: 0.04, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }
     ))
     const backrestShell = new THREE.Mesh(backrestShellGeo, materials.glossCharcoal)
-    backrestShell.position.set(-0.63, floorY + 0.45, -2.79)
+    backrestShell.position.set(backrestX, floorY + 0.45, -2.79)
     wcGroup.add(backrestShell)
 
     // Sleek single-piece rounded-rectangle vertical red padded backrest cushion facing the passenger (+Z)
@@ -865,12 +1009,12 @@ export const buildCabinScene = ({ isLight = false }) => {
         { depth: 0.055, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 3 }
     ))
     const redBackrest = new THREE.Mesh(redPadGeo, materials.wheelchairRed)
-    redBackrest.position.set(-0.63, floorY + 0.45, -2.75)
+    redBackrest.position.set(backrestX, floorY + 0.45, -2.75)
     wcGroup.add(redBackrest)
 
     // Horizontal black restraint strap wrapping cleanly across the lower third of the red backrest
-    const wcBelt = new THREE.Mesh(track(new THREE.BoxGeometry(0.46, 0.054, 0.022)), materials.rubberSeal)
-    wcBelt.position.set(-0.63, floorY + 0.22, -2.675)
+    const wcBelt = new THREE.Mesh(track(new THREE.BoxGeometry(0.44, 0.054, 0.022)), materials.rubberSeal)
+    wcBelt.position.set(backrestX, floorY + 0.22, -2.675)
     wcGroup.add(wcBelt)
 
     // Chunky blue seatbelt retractor/buckle housing mounted on the left side of the strap
@@ -879,54 +1023,80 @@ export const buildCabinScene = ({ isLight = false }) => {
         { depth: 0.052, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 }
     ))
     const wcBlueBuckle = new THREE.Mesh(wcBlueHousingGeo, materials.buckleBlue)
-    wcBlueBuckle.position.set(-0.87, floorY + 0.22, -2.72)
+    wcBlueBuckle.position.set(backrestX - 0.24, floorY + 0.22, -2.72)
     wcGroup.add(wcBlueBuckle)
 
     // Right-side black buckle receiver with small red release button
     const wcRightLatch = new THREE.Mesh(track(new THREE.BoxGeometry(0.042, 0.066, 0.036)), materials.darkMetal)
-    wcRightLatch.position.set(-0.42, floorY + 0.22, -2.69)
+    wcRightLatch.position.set(backrestX + 0.21, floorY + 0.22, -2.69)
     wcGroup.add(wcRightLatch)
     const wcLatchButton = new THREE.Mesh(track(new THREE.BoxGeometry(0.018, 0.028, 0.01)), materials.wheelchairRed)
-    wcLatchButton.position.set(-0.42, floorY + 0.22, -2.67)
+    wcLatchButton.position.set(backrestX + 0.21, floorY + 0.22, -2.67)
     wcGroup.add(wcLatchButton)
 
-    // Orange-yellow curved handrail tubing rising from the wheel-well deck forward into the vertical front stanchion
-    const wcRailCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.44, floorY + 0.72, -3.14),
-        new THREE.Vector3(-0.44, floorY + 0.87, -3.16),
-        new THREE.Vector3(-0.41, floorY + 0.89, -3.48),
-        new THREE.Vector3(-0.37, floorY + 0.91, -4.02),
-        new THREE.Vector3(-0.36, floorY + 1.0, -4.18),
-    ])
-    const wcCurvedRail = new THREE.Mesh(track(new THREE.TubeGeometry(wcRailCurve, 24, 0.017, 10, false)), materials.pole)
+    // Level, perspective-true yellow wheel-well luggage guard rail running parallel to the flat wheel-well deck
+    // (19 cm above wcUpperDeck top) from the front stanchion to a crisp 90° corner bend into the backrest side
+    const wcRailY = floorY + 0.94
+    const wcRailRearZ = -2.82
+    const wcRailFrontPt = new THREE.Vector3(-0.44, wcRailY, -4.18)
+    const wcRailBendInPt = new THREE.Vector3(-0.46, wcRailY, wcRailRearZ - 0.11)
+    const wcRailCornerCtrl = new THREE.Vector3(-0.46, wcRailY, wcRailRearZ)
+    const wcRailBendOutPt = new THREE.Vector3(-0.57, wcRailY, wcRailRearZ)
+    const wcRailBackrestPt = new THREE.Vector3(-0.74, wcRailY, wcRailRearZ)
+
+    const wcRailPath = new THREE.CurvePath()
+    wcRailPath.add(new THREE.LineCurve3(wcRailBackrestPt, wcRailBendOutPt))
+    wcRailPath.add(new THREE.QuadraticBezierCurve3(wcRailBendOutPt, wcRailCornerCtrl, wcRailBendInPt))
+    wcRailPath.add(new THREE.LineCurve3(wcRailBendInPt, wcRailFrontPt))
+
+    const wcCurvedRail = new THREE.Mesh(track(new THREE.TubeGeometry(wcRailPath, 44, 0.017, 10, false)), materials.pole)
     wcGroup.add(wcCurvedRail)
 
-    // Rear-left low arched orange grab handle behind the red backrest (visible behind top-left of cushion in photo)
-    const wcRearArchCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.88, floorY + 0.72, -3.05),
-        new THREE.Vector3(-0.84, floorY + 0.86, -3.14),
-        new THREE.Vector3(-0.72, floorY + 0.88, -3.26),
-    ])
-    const wcRearArch = new THREE.Mesh(track(new THREE.TubeGeometry(wcRearArchCurve, 14, 0.016, 10, false)), materials.pole)
-    wcGroup.add(wcRearArch)
+    // Clean curved downward support leg branching off the transverse rail vertically into the wheel-well top deck
+    const wcBranchPt = new THREE.Vector3(-0.56, wcRailY, wcRailRearZ)
+    const wcSupportLegCurve = new THREE.CubicBezierCurve3(
+        wcBranchPt.clone(),
+        new THREE.Vector3(-0.595, wcRailY - 0.005, wcRailRearZ),
+        new THREE.Vector3(-0.61, wcRailY - 0.05, wcRailRearZ),
+        new THREE.Vector3(-0.61, floorY + 0.735, wcRailRearZ)
+    )
+    const wcSupportLeg = new THREE.Mesh(track(new THREE.TubeGeometry(wcSupportLegCurve, 20, 0.017, 10, false)), materials.pole)
+    wcGroup.add(wcSupportLeg)
 
-    // Vertical orange-yellow front-left stanchion pole rising beside the right edge of the TV monitor to the ceiling
+    const wcBranchJoint = new THREE.Mesh(track(new THREE.SphereGeometry(0.0185, 10, 10)), materials.pole)
+    wcBranchJoint.position.copy(wcBranchPt)
+    wcGroup.add(wcBranchJoint)
+
+    const wcFrontJointCollar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.024, 0.048, 12)), materials.pole)
+    wcFrontJointCollar.position.copy(wcRailFrontPt)
+    wcGroup.add(wcFrontJointCollar)
+
+    const wcSupportFlange = new THREE.Mesh(track(new THREE.CylinderGeometry(0.026, 0.03, 0.016, 12)), materials.darkMetal)
+    wcSupportFlange.position.set(-0.61, floorY + 0.752, wcRailRearZ)
+    wcGroup.add(wcSupportFlange)
+
+    const wcBackrestFlange = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.028, 0.018, 12)), materials.darkMetal)
+    wcBackrestFlange.rotation.z = Math.PI * 0.5
+    wcBackrestFlange.position.set(-0.676, wcRailY, wcRailRearZ)
+    wcGroup.add(wcBackrestFlange)
+
+    // Vertical orange-yellow front-left stanchion pole positioned outward to open the forward aisle sightline
     const frontLeftStanchion = new THREE.Mesh(
         track(new THREE.CylinderGeometry(0.018, 0.018, ceilingY - floorY, 12)),
         materials.pole
     )
-    frontLeftStanchion.position.set(-0.36, (ceilingY + floorY) * 0.5, -4.18)
+    frontLeftStanchion.position.set(-0.44, (ceilingY + floorY) * 0.5, -4.18)
     wcGroup.add(frontLeftStanchion)
 
-    // Horizontal orange crossbars & curved T-connector joints on the front-left stanchion (matching photo!)
+    // Horizontal orange crossbars & curved T-connector joints on the front-left stanchion
     for (const cy of [floorY + 1.08, floorY + 1.38]) {
         const connector = new THREE.Mesh(track(new THREE.CylinderGeometry(0.025, 0.025, 0.056, 12)), materials.pole)
-        connector.position.set(-0.36, cy, -4.18)
+        connector.position.set(-0.44, cy, -4.18)
         wcGroup.add(connector)
 
-        const crossbar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 10)), materials.pole)
+        const crossbar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.016, 0.016, 0.3, 10)), materials.pole)
         crossbar.rotation.z = Math.PI * 0.5
-        crossbar.position.set(-0.53, cy, -4.18)
+        crossbar.position.set(-0.59, cy, -4.18)
         wcGroup.add(crossbar)
     }
 
@@ -1057,24 +1227,48 @@ export const buildCabinScene = ({ isLight = false }) => {
     const sillTrim = new THREE.Mesh(track(new THREE.TubeGeometry(sillCurve, 20, 0.018, 8, false)), materials.rubberSeal)
     rightCorridorGroup.add(sillTrim)
 
-    // Forward molded dark-grey cab door panel (z = -5.38..-4.43) with recessed relief & red driver-notice plaque
+    // Forward molded dark-grey cab door skirt (z = -5.42..-4.44) kept sleek below clear acrylic cockpit screen
     const cabDoorShape = new THREE.Shape()
-    cabDoorShape.moveTo(-5.38, floorY)
+    cabDoorShape.moveTo(-5.42, floorY)
     cabDoorShape.lineTo(-4.44, floorY)
-    cabDoorShape.lineTo(-4.44, floorY + 0.94)
-    cabDoorShape.lineTo(-5.38, floorY + 0.98)
+    cabDoorShape.lineTo(-4.44, floorY + 0.84)
+    cabDoorShape.lineTo(-5.42, floorY + 0.86)
     cabDoorShape.closePath()
-    rightCorridorGroup.add(extrudeRightCorridorWall(cabDoorShape, 0.052, 0.34, materials.glossCharcoal, 0.006))
+    rightCorridorGroup.add(extrudeRightCorridorWall(cabDoorShape, 0.048, 0.35, materials.glossCharcoal, 0.005))
 
-    // Subtle recessed vertical door relief inset on the forward cab door
-    const cabDoorInset = new THREE.Mesh(track(new THREE.BoxGeometry(0.012, 0.48, 0.42)), materials.darkDash)
-    cabDoorInset.position.set(0.335, floorY + 0.46, -4.86)
+    // Subtle recessed vertical door relief inset & driver-notice plaque on the forward cab door
+    const cabDoorInset = new THREE.Mesh(track(new THREE.BoxGeometry(0.012, 0.44, 0.42)), materials.darkDash)
+    cabDoorInset.position.set(0.344, floorY + 0.42, -4.88)
     rightCorridorGroup.add(cabDoorInset)
 
-    const cabNoticeStrip = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.058)), materials.cabNotice)
+    const cabNoticeStrip = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.054)), materials.cabNotice)
     cabNoticeStrip.rotation.y = -Math.PI * 0.5
-    cabNoticeStrip.position.set(0.331, floorY + 0.87, -4.84)
+    cabNoticeStrip.position.set(0.341, floorY + 0.78, -4.86)
     rightCorridorGroup.add(cabNoticeStrip)
+
+    // Sweeping curved clear acrylic cockpit partition rising above the forward cab skirt (matching photo 2!)
+    const cockpitAcrylicShape = new THREE.Shape()
+    cockpitAcrylicShape.moveTo(-5.46, floorY + 0.86)
+    cockpitAcrylicShape.lineTo(-4.44, floorY + 0.84)
+    cockpitAcrylicShape.lineTo(-4.44, ceilingY - 0.22)
+    cockpitAcrylicShape.quadraticCurveTo(-4.88, ceilingY - 0.24, -5.24, floorY + 1.48)
+    cockpitAcrylicShape.quadraticCurveTo(-5.42, floorY + 1.18, -5.46, floorY + 0.86)
+    cockpitAcrylicShape.closePath()
+    rightCorridorGroup.add(extrudeRightCorridorWall(cockpitAcrylicShape, 0.01, 0.368, materials.acrylicPartition, 0))
+
+    // Crisp luminous top acrylic edge highlight sweeping down toward the driver's front dash
+    const acrylicRimCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.368, ceilingY - 0.22, -4.44),
+        new THREE.Vector3(0.37, ceilingY - 0.26, -4.82),
+        new THREE.Vector3(0.374, floorY + 1.5, -5.22),
+        new THREE.Vector3(0.378, floorY + 1.14, -5.42),
+        new THREE.Vector3(0.38, floorY + 0.86, -5.46),
+    ])
+    const acrylicTopEdge = new THREE.Mesh(
+        track(new THREE.TubeGeometry(acrylicRimCurve, 24, 0.0055, 8, false)),
+        materials.acrylicEdge
+    )
+    rightCorridorGroup.add(acrylicTopEdge)
 
     // B. Two crisp transparent glass panels separating the front cab (z = -4.40..-3.59 and z = -3.57..-2.77)
     const glassTopY = ceilingY - 0.21
@@ -1373,54 +1567,138 @@ export const buildCabinScene = ({ isLight = false }) => {
     )
     rightCorridorGroup.add(cabDoorBar)
 
-    // Steering wheel, dashboard, farebox & dual KMB e-payment + Octopus fare terminal beside orange-brown handrail
-    const steeringWheel = new THREE.Mesh(track(new THREE.TorusGeometry(0.19, 0.018, 10, 24)), materials.rubberSeal)
-    steeringWheel.rotation.x = 0.95
-    steeringWheel.position.set(0.78, floorY + 0.96, -5.65)
-    rightCorridorGroup.add(steeringWheel)
+    // 10B. DRIVER'S COCKPIT BEHIND CLEAR ACRYLIC PARTITION: WRAPAROUND DASHBOARD, GLOWING CLUSTER,
+    // TELEMETRY SCREEN, 3-SPOKE STEERING WHEEL, DRIVER SEAT & BLUE-LIT "$10.2" FARE BOX + OCTOPUS READER
+    const cockpitGroup = new THREE.Group()
 
-    const farebox = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 0.86, 0.24)), materials.darkMetal)
-    farebox.position.set(0.34, floorY + 0.43, -5.42)
+    // Wraparound dark-charcoal driver dashboard console & raised instrument binnacle hood
+    const driverDashBase = new THREE.Mesh(track(new THREE.BoxGeometry(0.84, 0.68, 0.56)), materials.darkDash)
+    driverDashBase.position.set(0.8, floorY + 0.44, -5.56)
+    cockpitGroup.add(driverDashBase)
+
+    const dashBinnacleHood = new THREE.Mesh(track(new THREE.BoxGeometry(0.54, 0.24, 0.34)), materials.glossCharcoal)
+    dashBinnacleHood.position.set(0.77, floorY + 0.9, -5.46)
+    cockpitGroup.add(dashBinnacleHood)
+
+    // Glowing cyan-blue illuminated driver instrument cluster behind the steering wheel
+    const driverInstrumentCluster = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.46, 0.175)),
+        materials.driverDashboardFace
+    )
+    driverInstrumentCluster.position.set(0.77, floorY + 0.91, -5.285)
+    driverInstrumentCluster.rotation.set(-0.34, -0.16, 0, 'YXZ')
+    cockpitGroup.add(driverInstrumentCluster)
+
+    // Upper-right glowing cyan-white cockpit CCTV / telemetry monitor (visible above steering wheel in photo 2!)
+    const cockpitScreenGroup = new THREE.Group()
+    cockpitScreenGroup.position.set(0.99, floorY + 1.12, -5.44)
+    cockpitScreenGroup.rotation.set(-0.08, -0.36, 0, 'YXZ')
+    const cockpitScreenFrame = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.155, 0.022)), materials.tvBezelBlack)
+    cockpitScreenGroup.add(cockpitScreenFrame)
+    const cockpitScreenPlane = new THREE.Mesh(track(new THREE.PlaneGeometry(0.215, 0.132)), materials.cockpitScreenFace)
+    cockpitScreenPlane.position.set(0, 0, 0.013)
+    cockpitScreenGroup.add(cockpitScreenPlane)
+    const cockpitScreenStem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.01, 0.012, 0.14, 8)), materials.darkMetal)
+    cockpitScreenStem.position.set(0, -0.12, -0.01)
+    cockpitScreenGroup.add(cockpitScreenStem)
+    cockpitGroup.add(cockpitScreenGroup)
+
+    // Detailed 3-spoke KMB bus steering wheel, center boss hub & tilted steering column
+    const steeringGroup = new THREE.Group()
+    steeringGroup.position.set(0.77, floorY + 0.93, -5.12)
+    steeringGroup.rotation.set(0.84, -0.14, 0, 'YXZ')
+
+    const steeringRim = new THREE.Mesh(track(new THREE.TorusGeometry(0.21, 0.019, 12, 28)), materials.rubberSeal)
+    steeringGroup.add(steeringRim)
+
+    const steeringHub = new THREE.Mesh(track(new THREE.CylinderGeometry(0.056, 0.064, 0.044, 16)), materials.darkDash)
+    steeringHub.rotation.x = Math.PI * 0.5
+    steeringGroup.add(steeringHub)
+
+    for (const angle of [0, Math.PI, Math.PI * 1.5]) {
+        const spoke = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.026, 0.018)), materials.darkMetal)
+        spoke.position.set(Math.cos(angle) * 0.105, Math.sin(angle) * 0.105, -0.004)
+        spoke.rotation.z = angle
+        steeringGroup.add(spoke)
+    }
+
+    const steeringColumn = new THREE.Mesh(track(new THREE.CylinderGeometry(0.036, 0.044, 0.34, 12)), materials.darkMetal)
+    steeringColumn.rotation.x = Math.PI * 0.5
+    steeringColumn.position.set(0, 0, -0.17)
+    steeringGroup.add(steeringColumn)
+    cockpitGroup.add(steeringGroup)
+
+    // Driver's blue-lit electronic fare / Octopus controller mounted on the cockpit console behind the fare box
+    const driverFareCtrlGroup = new THREE.Group()
+    driverFareCtrlGroup.position.set(0.47, floorY + 0.98, -5.42)
+    driverFareCtrlGroup.rotation.set(-0.22, -0.52, 0, 'YXZ')
+    const driverFareCtrlBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.125, 0.085)), materials.darkDash)
+    driverFareCtrlGroup.add(driverFareCtrlBox)
+    const driverFareCtrlScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(0.16, 0.105)), materials.driverFareCtrlFace)
+    driverFareCtrlScreen.position.set(0, 0, 0.045)
+    driverFareCtrlGroup.add(driverFareCtrlScreen)
+    cockpitGroup.add(driverFareCtrlGroup)
+
+    // High-back dark ergonomic driver seat silhouette behind the steering wheel
+    const driverSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.42, 0.68, 0.09)), materials.darkDash)
+    driverSeatBack.position.set(0.82, floorY + 0.92, -4.46)
+    driverSeatBack.rotation.x = -0.1
+    cockpitGroup.add(driverSeatBack)
+    const driverSeatHeadrest = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.2, 0.08)), materials.darkDash)
+    driverSeatHeadrest.position.set(0.82, floorY + 1.32, -4.42)
+    cockpitGroup.add(driverSeatHeadrest)
+
+    // Overhead right cockpit status pod (green-lit display & status LEDs visible at top-right in photo 2!)
+    const upperRightPod = new THREE.Mesh(track(new THREE.BoxGeometry(0.32, 0.14, 0.24)), materials.ledCreamFrame)
+    upperRightPod.position.set(0.68, ceilingY - 0.26, -5.4)
+    cockpitGroup.add(upperRightPod)
+    const upperRightScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(0.14, 0.075)), materials.exitSign)
+    upperRightScreen.position.set(0.66, ceilingY - 0.27, -5.275)
+    cockpitGroup.add(upperRightScreen)
+
+    rightCorridorGroup.add(cockpitGroup)
+
+    // Electronic coin/fare box pedestal in front bay supporting the blue-lit "$10.2" fare terminals
+    const farebox = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.84, 0.26)), materials.darkMetal)
+    farebox.position.set(0.24, floorY + 0.42, -5.38)
     rightCorridorGroup.add(farebox)
 
-    // Orange-brown vertical handrail stanchion positioned cleanly to the right of the dual payment terminal (zero overlap)
+    // Curved mustard-yellow front bay handrail framing cleanly to the right of the angled fare terminal
+    const frontBayHandrailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.31, floorY + 0.02, -5.24),
+        new THREE.Vector3(0.31, floorY + 0.84, -5.18),
+        new THREE.Vector3(0.32, floorY + 1.06, -5.06),
+        new THREE.Vector3(0.335, floorY + 0.96, -4.84),
+        new THREE.Vector3(0.34, floorY + 0.78, -4.62),
+    ])
     const paymentHandrail = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.018, 0.018, 1.24, 12)),
-        materials.overheadRailBrown
+        track(new THREE.TubeGeometry(frontBayHandrailCurve, 26, 0.018, 12, false)),
+        materials.pole
     )
-    paymentHandrail.position.set(0.315, floorY + 0.62, -5.22)
     rightCorridorGroup.add(paymentHandrail)
 
-    // Dual Hong Kong KMB fare payment terminal angled clearly toward the left front entrance (-X)
+    // Blue-lit dual Hong Kong KMB "$10.2" electronic fare box & Octopus card reader angled left toward the front entrance
     const paymentTerminalGroup = new THREE.Group()
-    paymentTerminalGroup.position.set(0.12, floorY + 1.05, -5.34)
-    paymentTerminalGroup.rotation.set(-0.22, -0.72, 0, 'YXZ')
+    paymentTerminalGroup.position.set(0.13, floorY + 0.98, -5.28)
+    paymentTerminalGroup.rotation.set(-0.18, -0.78, 0, 'YXZ')
 
-    // Angled dark brown-charcoal mounting plate strictly behind both readers, bridged to the right handrail via a slim arm
+    // Angled dark mounting plate strictly behind both readers
     const mountPlate = new THREE.Mesh(
-        track(new THREE.BoxGeometry(0.31, 0.19, 0.018)),
+        track(new THREE.BoxGeometry(0.33, 0.2, 0.018)),
         materials.paymentMountBracket
     )
     mountPlate.position.set(0, -0.02, -0.064)
     paymentTerminalGroup.add(mountPlate)
 
-    const handrailMountArm = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.011, 0.011, 0.09, 8)),
-        materials.darkMetal
-    )
-    handrailMountArm.rotation.z = Math.PI * 0.5
-    handrailMountArm.position.set(0.19, -0.02, -0.056)
-    paymentTerminalGroup.add(handrailMountArm)
-
-    // 1. Left unit: light-grey KMB e-payment reader (QR scanner, red KMB logo, $10.8 screen, contactless tap pad)
+    // 1. Left unit: light-grey KMB e-payment reader with blue-lit "$10.2" screen
     const epayGroup = new THREE.Group()
-    epayGroup.position.set(-0.095, -0.016, 0)
-    epayGroup.rotation.z = -0.035
+    epayGroup.position.set(-0.098, -0.014, 0)
+    epayGroup.rotation.z = -0.02
 
-    const epayW = 0.156
-    const epayH = 0.25
+    const epayW = 0.162
+    const epayH = 0.26
     const epayBodyGeo = track(new THREE.ExtrudeGeometry(
-        createRoundedBezelShape(epayW, epayH, 0.041, 0.041),
+        createRoundedBezelShape(epayW, epayH, 0.042, 0.042),
         { depth: 0.044, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 }
     ))
     const epayBody = new THREE.Mesh(epayBodyGeo, materials.tvBezelBlack)
@@ -1436,7 +1714,7 @@ export const buildCabinScene = ({ isLight = false }) => {
 
     // Orange top sign ("E-payment Available / 接受電子支付" with downward arrow) clipped atop the e-payment reader
     const epayTopSign = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(0.148, 0.082)),
+        track(new THREE.PlaneGeometry(0.152, 0.084)),
         materials.epaymentTopSign
     )
     epayTopSign.position.set(0.004, epayH * 0.5 + 0.036, -0.004)
@@ -1445,13 +1723,13 @@ export const buildCabinScene = ({ isLight = false }) => {
 
     paymentTerminalGroup.add(epayGroup)
 
-    // 2. Right unit: dark-bezeled stepped Octopus card reader ($10.8 / $5.4 screen + orange Octopus logo sticker)
+    // 2. Right unit: dark-bezeled stepped Octopus card reader with blue-lit "$10.2" / "$5.1" screen + orange Octopus sticker
     const octoGroup = new THREE.Group()
-    octoGroup.position.set(0.082, 0.006, 0.002)
-    octoGroup.rotation.z = -0.025
+    octoGroup.position.set(0.086, 0.008, 0.002)
+    octoGroup.rotation.z = -0.015
 
-    const octoW = 0.188
-    const octoH = 0.22
+    const octoW = 0.196
+    const octoH = 0.23
     const octoBodyGeo = track(new THREE.ExtrudeGeometry(
         createOctopusSteppedShape(octoW, octoH),
         { depth: 0.048, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 }
@@ -1467,106 +1745,215 @@ export const buildCabinScene = ({ isLight = false }) => {
     octoFace.position.set(0, 0, 0.003)
     octoGroup.add(octoFace)
 
-    // Metallic cylindrical mounting stem protruding beneath the Octopus reader (matching photo!)
-    const octoStem = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.014, 0.014, 0.042, 12)),
-        materials.silverRail
-    )
-    octoStem.position.set(-0.015, -octoH * 0.5 - 0.016, -0.024)
-    octoGroup.add(octoStem)
-
     paymentTerminalGroup.add(octoGroup)
     rightCorridorGroup.add(paymentTerminalGroup)
 
-    // Front vestibule horizontal orange safety rail positioned cleanly on the left side well clear of the payment machines
-    const frontGuardRail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 10)), materials.pole)
-    frontGuardRail.rotation.z = Math.PI * 0.5
-    frontGuardRail.position.set(-0.32, floorY + 0.88, -5.62)
-    rightCorridorGroup.add(frontGuardRail)
+    // Front entrance vertical yellow grab pole on far-left entrance doorway (matching photo 2!)
+    const frontEntrancePole = new THREE.Mesh(
+        track(new THREE.CylinderGeometry(0.02, 0.02, ceilingY - floorY - 0.18, 12)),
+        materials.pole
+    )
+    frontEntrancePole.position.set(-0.92, (ceilingY + floorY) * 0.5 - 0.06, -5.56)
+    rightCorridorGroup.add(frontEntrancePole)
 
     root.add(rightCorridorGroup)
 
-    // 11. FRONT OVERHEAD CREAM-FRAMED 128×16 AMBER-ORANGE LED DOT-MATRIX DISPLAY, CCTV, LEFT SIGNS & MIRROR
+    // 11. FRONT OVERHEAD BIG GLOSSY-BLACK LED DOT-MATRIX SHELL, TOP-LEFT CCTV, FLEET PLATE,
+    // BOTTOM-CENTER RED STOP-BELL INDICATOR LIGHT & REARVIEW MIRROR (MATCHING IMAGES 1 & 2!)
     const ledPodGroup = new THREE.Group()
-    ledPodGroup.position.set(-0.04, ceilingY - 0.34, -5.45)
+    ledPodGroup.position.set(0.02, ceilingY - 0.30, -5.40)
+    ledPodGroup.rotation.set(0.04, 0, 0, 'YXZ')
 
-    // Wide rounded-corner cream plastic outer frame
+    const outerPodW = 1.04
+    const outerPodH = 0.295
+    const blackShellW = 0.96
+    const blackShellH = 0.255
+
+    // Sculpted cool off-white molded ceiling collar wrapping cleanly around the big black LED shell
+    // (strictly Z-separated layers: collar front = 0.000, black shell front = 0.022, recess = 0.028, LED = 0.033)
     const ledCreamGeo = track(new THREE.ExtrudeGeometry(
-        createRoundedBezelShape(0.74, 0.19, 0.024, 0.072),
-        { depth: 0.08, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }
+        createLowerLedPodShape(outerPodW, outerPodH),
+        { depth: 0.08, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.009, bevelSegments: 3 }
     ))
     const ledCreamMesh = new THREE.Mesh(ledCreamGeo, materials.ledCreamFrame)
-    ledCreamMesh.position.set(0, 0, -0.075)
+    ledCreamMesh.position.set(0, 0, -0.088)
     ledPodGroup.add(ledCreamMesh)
 
-    // Recessed matte-black rounded-corner LED display housing inside the cream frame
-    const ledBlackGeo = track(new THREE.ExtrudeGeometry(
-        createRoundedBezelShape(0.68, 0.14, 0.018, 0.052),
-        { depth: 0.018, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }
+    // Big satin smoked-black rounded-trapezoid shell surrounding the dotted monitor (unified reflection with LED PCB)
+    const ledBlackShellGeo = track(new THREE.ExtrudeGeometry(
+        createLowerLedPodShape(blackShellW, blackShellH),
+        { depth: 0.016, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }
     ))
-    const ledBlackMesh = new THREE.Mesh(ledBlackGeo, materials.ledMatteBlack)
-    ledBlackMesh.position.set(0, 0.002, -0.005)
-    ledPodGroup.add(ledBlackMesh)
+    const ledBlackShellMesh = new THREE.Mesh(ledBlackShellGeo, materials.ledShellGlossBlack)
+    ledBlackShellMesh.position.set(0, -0.002, 0.002)
+    ledPodGroup.add(ledBlackShellMesh)
 
-    // Exact 8:1 aspect ratio (128 × 16 square-pitch round diodes) active dot-matrix LED plane
-    const ledSignFace = new THREE.Mesh(track(new THREE.PlaneGeometry(0.624, 0.078)), materials.welcomeLed)
-    ledSignFace.position.set(0, 0.004, 0.018)
+    // Recessed dark aperture & exact 6.4:1 (1024×160 padded 128×16 square-pitch) live dotted LED monitor
+    const ledRecess = new THREE.Mesh(
+        track(new THREE.BoxGeometry(0.71, 0.116, 0.006)),
+        materials.ledMatteBlack
+    )
+    ledRecess.position.set(0.01, 0.022, 0.027)
+    ledPodGroup.add(ledRecess)
+
+    const ledSignFace = new THREE.Mesh(track(new THREE.PlaneGeometry(0.68, 0.10625)), materials.welcomeLed)
+    ledSignFace.position.set(0.01, 0.022, 0.035)
     ledPodGroup.add(ledSignFace)
 
-    // Tiny mounting screws on top-left & top-right of the matte-black LED housing
-    for (const sx of [-0.315, 0.315]) {
-        const screw = new THREE.Mesh(track(new THREE.CircleGeometry(0.005, 8)), materials.silverRail)
-        screw.position.set(sx, 0.052, 0.018)
+    // Bottom-center pill-shaped alarm-red stop-bell indicator with visible 3D internal reflector, socket & bulb mechanics
+    const bellLampGroup = new THREE.Group()
+    bellLampGroup.position.set(0.01, -0.076, 0.024)
+
+    // Outer dark rubber housing rim & recessed chamber backing
+    const lowerStopLampGeo = track(new THREE.ExtrudeGeometry(
+        createRoundedBezelShape(0.078, 0.039, 0.0185, 0.0185),
+        { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }
+    ))
+    const lowerStopLampHousing = new THREE.Mesh(lowerStopLampGeo, materials.lowerStopLampBody)
+    lowerStopLampHousing.position.set(0, 0, 0.002)
+    bellLampGroup.add(lowerStopLampHousing)
+
+    // 3D internal mechanics visible through the translucent alarm-red ribbed lens:
+    // Left-side metallic socket clamp, retaining screw & silver contact bar
+    const bellSocketBlock = new THREE.Mesh(track(new THREE.BoxGeometry(0.02, 0.016, 0.004)), materials.silverRail)
+    bellSocketBlock.position.set(-0.018, 0, 0.0145)
+    bellLampGroup.add(bellSocketBlock)
+
+    const bellSocketScrew = new THREE.Mesh(track(new THREE.CylinderGeometry(0.004, 0.004, 0.004, 10)), materials.darkMetal)
+    bellSocketScrew.rotation.x = Math.PI * 0.5
+    bellSocketScrew.position.set(-0.018, 0, 0.017)
+    bellLampGroup.add(bellSocketScrew)
+
+    const bellContactBridge = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.005, 0.003)), materials.silverRail)
+    bellContactBridge.position.set(-0.002, 0, 0.0145)
+    bellLampGroup.add(bellContactBridge)
+
+    // Right-center metallic parabolic mini-reflector ring & incandescent bulb dome
+    const bellReflectorRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.0095, 0.0022, 8, 16)), materials.mirrorChrome)
+    bellReflectorRing.position.set(0.012, 0, 0.0155)
+    bellLampGroup.add(bellReflectorRing)
+
+    const bellInternalBulb = new THREE.Mesh(track(new THREE.SphereGeometry(0.0068, 12, 10)), materials.lowerStopLampBulb)
+    bellInternalBulb.position.set(0.012, 0, 0.0155)
+    bellLampGroup.add(bellInternalBulb)
+
+    // Translucent ribbed alarm-red polycarbonate cover lens sitting cleanly over the internal mechanics
+    const lowerStopLampFace = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.078, 0.039)),
+        materials.lowerStopLampFace
+    )
+    lowerStopLampFace.position.set(0, 0, 0.024)
+    lowerStopLampFace.renderOrder = 2
+    bellLampGroup.add(lowerStopLampFace)
+
+    // Intense dual-layer alarm-red bloom halo + core flare around the bell indicator when pressed
+    const lowerStopLampGlow = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.27, 0.155)),
+        materials.lowerStopLampGlow
+    )
+    lowerStopLampGlow.position.set(0, 0, 0.028)
+    lowerStopLampGlow.renderOrder = 3
+    bellLampGroup.add(lowerStopLampGlow)
+
+    const lowerStopLampCoreFlare = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.125, 0.068)),
+        materials.lowerStopLampCoreFlare
+    )
+    lowerStopLampCoreFlare.position.set(0.008, 0, 0.031)
+    lowerStopLampCoreFlare.renderOrder = 4
+    bellLampGroup.add(lowerStopLampCoreFlare)
+
+    const lowerStopBellLight = new THREE.PointLight(0xff0600, 0, 1.25, 1.55)
+    lowerStopBellLight.position.set(0, 0, 0.075)
+    bellLampGroup.add(lowerStopBellLight)
+
+    ledPodGroup.add(bellLampGroup)
+
+    // Subtle tiny certification emblem on far-left of the big black shell + visible mounting screws (Image 1!)
+    const ledMakerMark = new THREE.Mesh(track(new THREE.PlaneGeometry(0.034, 0.022)), materials.makerBadge)
+    ledMakerMark.position.set(-0.39, 0.018, 0.027)
+    ledPodGroup.add(ledMakerMark)
+
+    const ledScrewHeadGeo = track(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 12))
+    for (const [sx, sy] of [[-0.415, 0.082], [-0.185, -0.088], [0.225, -0.088]]) {
+        const screw = new THREE.Mesh(ledScrewHeadGeo, materials.silverRail)
+        screw.rotation.x = Math.PI * 0.5
+        screw.position.set(sx, sy, 0.027)
         ledPodGroup.add(screw)
     }
 
-    root.add(ledPodGroup)
-
-    // Small circular black dome security camera mounted immediately to the left of the LED sign (matching photo!)
+    // Circular black dome CCTV camera mounted on the upper-left corner shoulder of the big black shell (Image 1 & 2!)
     const cctvGroup = new THREE.Group()
-    const cctvBase = new THREE.Mesh(track(new THREE.CylinderGeometry(0.036, 0.04, 0.036, 18)), materials.darkDash)
+    const cctvBase = new THREE.Mesh(track(new THREE.CylinderGeometry(0.048, 0.052, 0.044, 20)), materials.darkDash)
     cctvBase.rotation.x = Math.PI * 0.5
     cctvGroup.add(cctvBase)
-    const cctvLensRim = new THREE.Mesh(track(new THREE.TorusGeometry(0.022, 0.005, 8, 18)), materials.silverRail)
-    cctvLensRim.position.set(0, 0, 0.019)
+    const cctvLensRim = new THREE.Mesh(track(new THREE.TorusGeometry(0.032, 0.006, 8, 20)), materials.tvBezelBlack)
+    cctvLensRim.position.set(0, 0, 0.022)
     cctvGroup.add(cctvLensRim)
-    const cctvLens = new THREE.Mesh(track(new THREE.SphereGeometry(0.02, 14, 10)), materials.tvBezelBlack)
-    cctvLens.position.set(0, 0, 0.014)
+    const cctvLens = new THREE.Mesh(track(new THREE.SphereGeometry(0.028, 16, 12)), materials.ledShellGlossBlack)
+    cctvLens.position.set(0, 0, 0.016)
     cctvGroup.add(cctvLens)
-    cctvGroup.position.set(-0.445, ceilingY - 0.32, -5.42)
-    root.add(cctvGroup)
+    cctvGroup.position.set(-0.505, 0.092, 0.018)
+    ledPodGroup.add(cctvGroup)
 
-    // Small red warning label & green sign visible on the far-left edge near the windshield (matching photo!)
+    root.add(ledPodGroup)
+
+    // Cool-white molded front ceiling fascia panel to the left of the LED pod with "VT3493" fleet plate (Image 2!)
+    const leftFrontFascia = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.24, 0.14)), materials.ledCreamFrame)
+    leftFrontFascia.position.set(-0.74, ceilingY - 0.27, -5.5)
+    root.add(leftFrontFascia)
+
+    // 3D matte-plastic rounded-corner "VC 3277" fleet plate matching upper-deck style, kept at same position
+    const lowerPlateRandX = (Math.random() - 0.5) * 0.018
+    const lowerPlateRandY = (Math.random() - 0.5) * 0.008
+    const lowerPlateRandTilt = (Math.random() - 0.5) * 0.032
+    const lowerFleetPlateGroup = new THREE.Group()
+    lowerFleetPlateGroup.position.set(-0.66 + lowerPlateRandX, ceilingY - 0.31 + lowerPlateRandY, -5.428)
+    lowerFleetPlateGroup.rotation.set(0, 0, lowerPlateRandTilt)
+
+    const lowerFleetPlateBackingGeo = track(new THREE.ExtrudeGeometry(
+        createRoundedBezelShape(0.216, 0.048, 0.008, 0.008),
+        { depth: 0.0036, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2 }
+    ))
+    const lowerFleetPlateBacking = new THREE.Mesh(lowerFleetPlateBackingGeo, materials.lowerFleetPlateBody)
+    lowerFleetPlateGroup.add(lowerFleetPlateBacking)
+
+    const fleetPlateMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(0.216, 0.048)), materials.lowerFleetPlate)
+    fleetPlateMesh.position.set(0, 0, 0.0054)
+    lowerFleetPlateGroup.add(fleetPlateMesh)
+    root.add(lowerFleetPlateGroup)
+
+    // Small red warning label & green sign on the far-left entrance fascia
     const leftRedWarning = new THREE.Mesh(track(new THREE.PlaneGeometry(0.11, 0.036)), materials.leftRedWarning)
-    leftRedWarning.position.set(-0.54, ceilingY - 0.39, -5.44)
+    leftRedWarning.position.set(-0.88, ceilingY - 0.34, -5.422)
     root.add(leftRedWarning)
 
     const leftGreenSignBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.105, 0.088, 0.02)), materials.darkMetal)
-    leftGreenSignBox.position.set(-0.54, ceilingY - 0.46, -5.45)
+    leftGreenSignBox.position.set(-0.88, ceilingY - 0.42, -5.44)
     root.add(leftGreenSignBox)
 
     const leftGreenSign = new THREE.Mesh(track(new THREE.PlaneGeometry(0.098, 0.08)), materials.leftGreenSign)
-    leftGreenSign.position.set(-0.54, ceilingY - 0.46, -5.438)
+    leftGreenSign.position.set(-0.88, ceilingY - 0.42, -5.428)
     root.add(leftGreenSign)
 
-    // Rounded-rectangle black rearview mirror hanging below the right side of the LED sign, reflecting the interior
+    // Rounded-rectangle black rearview mirror hanging right below the right side of the big LED shell (Image 2!)
     const mirrorGroup = new THREE.Group()
-    mirrorGroup.position.set(0.16, ceilingY - 0.54, -5.38)
-    mirrorGroup.rotation.y = -0.22
+    mirrorGroup.position.set(0.24, ceilingY - 0.56, -5.32)
+    mirrorGroup.rotation.y = -0.18
 
-    const mirrorStem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8)), materials.darkMetal)
-    mirrorStem.position.set(0, 0.11, -0.01)
+    const mirrorStem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.008, 0.008, 0.11, 8)), materials.darkMetal)
+    mirrorStem.position.set(0, 0.115, -0.01)
     mirrorGroup.add(mirrorStem)
 
     const mirrorHousingGeo = track(new THREE.ExtrudeGeometry(
-        createRoundedBezelShape(0.145, 0.185, 0.022, 0.022),
+        createRoundedBezelShape(0.185, 0.145, 0.022, 0.022),
         { depth: 0.024, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }
     ))
     const mirrorHousing = new THREE.Mesh(mirrorHousingGeo, materials.tvBezelBlack)
     mirrorHousing.position.set(0, 0, -0.022)
     mirrorGroup.add(mirrorHousing)
 
-    const mirrorGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.122, 0.162)), materials.mirrorReflection)
+    const mirrorGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.162, 0.122)), materials.mirrorReflection)
     mirrorGlass.position.set(0, 0, 0.007)
     mirrorGroup.add(mirrorGlass)
 
@@ -1709,33 +2096,43 @@ export const buildCabinScene = ({ isLight = false }) => {
         }
     }
 
-    // 14. Natural Day / Night Cabin Lighting Rig (balanced daylight from front windscreen & left window!)
+    // 14. Cool-White Ambient Cabin Lighting Rig + Subtle Blue Fare Box & Glowing Cockpit Dashboard Accents
     const hemiLight = new THREE.HemisphereLight(
-        isLight ? 0xf8fbff : 0xcbd9f5,
-        isLight ? 0x7b6a58 : 0x26221e,
-        isLight ? 1.55 : 0.78
+        isLight ? 0xf4f8ff : 0xd8e6fb,
+        isLight ? 0x626b78 : 0x1d2330,
+        isLight ? 1.52 : 0.86
     )
     root.add(hemiLight)
 
-    const daylightSun = new THREE.DirectionalLight(isLight ? 0xfffaf2 : 0x93c5fd, isLight ? 1.45 : 0.35)
-    daylightSun.position.set(-1.8, 1.9, -2.5)
+    const daylightSun = new THREE.DirectionalLight(isLight ? 0xf5f9ff : 0x93c5fd, isLight ? 1.35 : 0.36)
+    daylightSun.position.set(-1.6, 1.9, -2.6)
     root.add(daylightSun)
 
-    // Strong natural daylight spill streaming through the front windshield & illuminating the corridor handrails & ceiling
-    const windscreenSunBeam = new THREE.DirectionalLight(isLight ? 0xfffdf6 : 0x93c5fd, isLight ? 1.15 : 0.28)
+    // Cool crisp ambient daylight/front-bay wash streaming through the front windshield
+    const windscreenSunBeam = new THREE.DirectionalLight(isLight ? 0xf2f7ff : 0x93c5fd, isLight ? 1.05 : 0.28)
     windscreenSunBeam.position.set(0.15, 0.55, -6.2)
     root.add(windscreenSunBeam)
 
-    const windscreenFill = new THREE.PointLight(isLight ? 0xffffff : 0x93c5fd, isLight ? 2.25 : 0.65, 10.2, 1.15)
-    windscreenFill.position.set(0.05, 0.45, -5.55)
+    const windscreenFill = new THREE.PointLight(isLight ? 0xf4f8ff : 0xbcd4f8, isLight ? 2.05 : 0.72, 10.2, 1.15)
+    windscreenFill.position.set(0.05, 0.48, -5.35)
     root.add(windscreenFill)
 
-    const ceilingFrontWash = new THREE.PointLight(isLight ? 0xfffdf8 : 0xbcd4f8, isLight ? 1.45 : 0.42, 7.2, 1.3)
-    ceilingFrontWash.position.set(-0.04, ceilingY - 0.28, -4.65)
+    const ceilingFrontWash = new THREE.PointLight(isLight ? 0xf2f7ff : 0xdbeafe, isLight ? 1.38 : 0.62, 7.2, 1.3)
+    ceilingFrontWash.position.set(0.0, ceilingY - 0.24, -4.45)
     root.add(ceilingFrontWash)
 
-    const coveLights = [1.4, -0.8, -2.8, -4.6].map((z) => {
-        const pl = new THREE.PointLight(0xf6f9ff, isLight ? 0.58 : 1.05, 5.8, 1.35)
+    // Subtle cool-blue spill from the blue-lit "$10.2" electronic fare box & Octopus reader
+    const fareBoxGlowLight = new THREE.PointLight(0x3b82f6, isLight ? 0.36 : 0.68, 1.35, 1.7)
+    fareBoxGlowLight.position.set(-0.02, floorY + 1.02, -5.12)
+    root.add(fareBoxGlowLight)
+
+    // Soft cyan-blue glow illuminating the steering wheel & driver cockpit dashboard behind the clear acrylic partition
+    const cockpitGlowLight = new THREE.PointLight(0x38bdf8, isLight ? 0.34 : 0.64, 1.55, 1.65)
+    cockpitGlowLight.position.set(0.76, floorY + 1.04, -5.06)
+    root.add(cockpitGlowLight)
+
+    const coveLights = [1.4, -0.8, -2.8, -4.45].map((z) => {
+        const pl = new THREE.PointLight(0xf2f7ff, isLight ? 0.64 : 1.12, 5.8, 1.35)
         pl.position.set(0, ceilingY - 0.12, z)
         root.add(pl)
         return pl
@@ -1756,8 +2153,14 @@ export const buildCabinScene = ({ isLight = false }) => {
 
         materials.exitSign.emissiveIntensity = nextIsLight ? 0.34 : 0.72
         materials.epaymentTopSign.emissiveIntensity = nextIsLight ? 0.14 : 0.24
-        materials.epaymentFace.emissiveIntensity = nextIsLight ? 0.24 : 0.42
-        materials.octopusFace.emissiveIntensity = nextIsLight ? 0.24 : 0.42
+        materials.epaymentFace.emissiveIntensity = nextIsLight ? 0.42 : 0.72
+        materials.octopusFace.emissiveIntensity = nextIsLight ? 0.46 : 0.82
+        materials.driverDashboardFace.emissiveIntensity = nextIsLight ? 0.78 : 1.25
+        materials.cockpitScreenFace.emissiveIntensity = nextIsLight ? 0.65 : 1.05
+        materials.driverFareCtrlFace.emissiveIntensity = nextIsLight ? 0.52 : 0.88
+        materials.acrylicPartition.color.setHex(nextIsLight ? 0xe0f2fe : 0x7dd3fc)
+        materials.acrylicPartition.opacity = nextIsLight ? 0.16 : 0.2
+        materials.acrylicEdge.opacity = nextIsLight ? 0.55 : 0.42
         materials.windowGlass.color.setHex(nextIsLight ? 0xc2d5cd : 0x1e293b)
         materials.windowGlass.opacity = nextIsLight ? 0.12 : 0.32
         materials.frostedGlass.color.setHex(nextIsLight ? 0xb4c8cf : 0x6c828c)
@@ -1765,25 +2168,37 @@ export const buildCabinScene = ({ isLight = false }) => {
         materials.cabClearGlass.color.setHex(nextIsLight ? 0xeaf4f8 : 0x9ab4c4)
         materials.cabClearGlass.opacity = nextIsLight ? 0.16 : 0.24
         materials.cabGlassSheet.opacity = nextIsLight ? 0.38 : 0.2
-        hemiLight.color.setHex(nextIsLight ? 0xf8fbff : 0xcbd9f5)
-        hemiLight.groundColor.setHex(nextIsLight ? 0x7b6a58 : 0x26221e)
-        hemiLight.intensity = nextIsLight ? 1.55 : 0.78
-        daylightSun.color.setHex(nextIsLight ? 0xfffaf2 : 0x93c5fd)
-        daylightSun.intensity = nextIsLight ? 1.45 : 0.35
-        windscreenSunBeam.color.setHex(nextIsLight ? 0xfffdf6 : 0x93c5fd)
-        windscreenSunBeam.intensity = nextIsLight ? 1.15 : 0.28
-        windscreenFill.color.setHex(nextIsLight ? 0xffffff : 0x93c5fd)
-        windscreenFill.intensity = nextIsLight ? 2.25 : 0.65
-        ceilingFrontWash.color.setHex(nextIsLight ? 0xfffdf8 : 0xbcd4f8)
-        ceilingFrontWash.intensity = nextIsLight ? 1.45 : 0.42
+        hemiLight.color.setHex(nextIsLight ? 0xf4f8ff : 0xd8e6fb)
+        hemiLight.groundColor.setHex(nextIsLight ? 0x626b78 : 0x1d2330)
+        hemiLight.intensity = nextIsLight ? 1.52 : 0.86
+        daylightSun.color.setHex(nextIsLight ? 0xf5f9ff : 0x93c5fd)
+        daylightSun.intensity = nextIsLight ? 1.35 : 0.36
+        windscreenSunBeam.color.setHex(nextIsLight ? 0xf2f7ff : 0x93c5fd)
+        windscreenSunBeam.intensity = nextIsLight ? 1.05 : 0.28
+        windscreenFill.color.setHex(nextIsLight ? 0xf4f8ff : 0xbcd4f8)
+        windscreenFill.intensity = nextIsLight ? 2.05 : 0.72
+        ceilingFrontWash.color.setHex(nextIsLight ? 0xf2f7ff : 0xdbeafe)
+        ceilingFrontWash.intensity = nextIsLight ? 1.38 : 0.62
+        fareBoxGlowLight.intensity = nextIsLight ? 0.36 : 0.68
+        cockpitGlowLight.intensity = nextIsLight ? 0.34 : 0.64
         for (const pl of coveLights) {
-            pl.intensity = nextIsLight ? 0.58 : 1.05
+            pl.intensity = nextIsLight ? 0.64 : 1.12
         }
     }
 
     const setStopPressed = (pressed) => {
         materials.bellFace.emissive.setHex(pressed ? 0xef4444 : 0x000000)
-        materials.bellFace.emissiveIntensity = pressed ? 0.75 : 0
+        materials.bellFace.emissiveIntensity = pressed ? 0.95 : 0
+        materials.lowerStopLampBulb.color.setHex(pressed ? 0xffffff : 0xd1d5db)
+        materials.lowerStopLampBulb.emissiveIntensity = pressed ? 4.8 : 0
+        materials.lowerStopLampFace.color.setHex(pressed ? 0xff0c04 : 0xb80808)
+        materials.lowerStopLampFace.opacity = pressed ? 0.92 : 0.76
+        materials.lowerStopLampFace.emissiveIntensity = pressed ? 3.5 : 0.04
+        materials.lowerStopLampBody.emissive.setHex(pressed ? 0xdc0000 : 0x000000)
+        materials.lowerStopLampBody.emissiveIntensity = pressed ? 2.1 : 0
+        materials.lowerStopLampGlow.opacity = pressed ? 0.96 : 0
+        materials.lowerStopLampCoreFlare.opacity = pressed ? 0.88 : 0
+        lowerStopBellLight.intensity = pressed ? 1.8 : 0
     }
 
     const dispose = () => {

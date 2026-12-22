@@ -67,9 +67,9 @@ export const createTransitFloorTexture = () => {
     const ctx = canvas.getContext('2d')
 
     const grad = ctx.createLinearGradient(0, 0, 512, 0)
-    grad.addColorStop(0, '#36393e')
-    grad.addColorStop(0.5, '#484c52')
-    grad.addColorStop(1, '#35383d')
+    grad.addColorStop(0, '#262a31')
+    grad.addColorStop(0.5, '#353a43')
+    grad.addColorStop(1, '#252930')
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, 512, 512)
 
@@ -593,7 +593,7 @@ export const createEpaymentTopSignTexture = () => {
  * rounded dark outer bezel, top recessed QR scanner window, concession button pod,
  * red "KMB" center logo, dark fare LCD showing `$10.8`, payment logos, and lower tap pad.
  */
-export const createEpaymentReaderTexture = (fullFare = '10.8') => {
+export const createEpaymentReaderTexture = (fullFare = '10.2', { blueLit = true } = {}) => {
     const canvas = makeCanvas(320, 512)
     const ctx = canvas.getContext('2d')
     ctx.clearRect(0, 0, 320, 512)
@@ -685,26 +685,32 @@ export const createEpaymentReaderTexture = (fullFare = '10.8') => {
     ctx.font = '900 22px "Bahnschrift", "Arial Black", Arial, sans-serif'
     ctx.fillText('KMB', 160, 188)
 
-    // Small dark rectangular fare LCD screen displaying `$10.8`
+    // Small glowing blue-lit rectangular fare LCD screen displaying `$10.2`
     drawRoundedRectPath(ctx, 56, 214, 208, 92, 6)
     const screenGrad = ctx.createLinearGradient(56, 214, 56, 306)
-    screenGrad.addColorStop(0, '#090e17')
-    screenGrad.addColorStop(0.84, '#0c1320')
-    screenGrad.addColorStop(1, '#1d3557')
+    if (blueLit) {
+        screenGrad.addColorStop(0, '#1e4fd6')
+        screenGrad.addColorStop(0.55, '#173ca8')
+        screenGrad.addColorStop(1, '#0d256e')
+    } else {
+        screenGrad.addColorStop(0, '#090e17')
+        screenGrad.addColorStop(0.84, '#0c1320')
+        screenGrad.addColorStop(1, '#1d3557')
+    }
     ctx.fillStyle = screenGrad
     ctx.fill()
-    ctx.strokeStyle = '#1e293b'
+    ctx.strokeStyle = blueLit ? '#60a5fa' : '#1e293b'
     ctx.lineWidth = 2.5
     ctx.stroke()
 
-    ctx.fillStyle = '#93c5fd'
+    ctx.fillStyle = blueLit ? '#dbeafe' : '#93c5fd'
     ctx.textAlign = 'left'
     ctx.font = '700 14px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
     ctx.fillText('車費', 68, 246)
     ctx.font = '700 11px Arial, sans-serif'
     ctx.fillText('Fare', 69, 263)
 
-    ctx.fillStyle = '#eef6ff'
+    ctx.fillStyle = '#ffffff'
     ctx.textAlign = 'right'
     ctx.font = '700 46px "Bahnschrift", Arial, sans-serif'
     ctx.fillText(`$${fullFare}`, 254, 260)
@@ -784,7 +790,7 @@ export const createEpaymentReaderTexture = (fullFare = '10.8') => {
  * black upper screen displaying `$10.8` (full) and `$5.4` (half/concession) above
  * the bright orange Octopus Möbius ribbon logo sticker.
  */
-export const createOctopusReaderTexture = (fullFare = '10.8', halfFare = '5.4') => {
+export const createOctopusReaderTexture = (fullFare = '10.2', halfFare = '5.1', { blueLit = true } = {}) => {
     const canvas = makeCanvas(384, 448)
     const ctx = canvas.getContext('2d')
     ctx.clearRect(0, 0, 384, 448)
@@ -838,48 +844,54 @@ export const createOctopusReaderTexture = (fullFare = '10.8', halfFare = '5.4') 
     ctx.lineWidth = 2
     ctx.stroke()
 
-    // Upper black LCD screen displaying `$10.8` full price and `$5.4` half price
+    // Upper glowing blue-lit LCD screen displaying `$10.2` full price and `$5.1` half price
     drawRoundedRectPath(ctx, 34, 44, 280, 214, 8)
     const screenGrad = ctx.createLinearGradient(34, 44, 34, 258)
-    screenGrad.addColorStop(0, '#05080f')
-    screenGrad.addColorStop(0.75, '#070b14')
-    screenGrad.addColorStop(1, '#0d1729')
+    if (blueLit) {
+        screenGrad.addColorStop(0, '#2563eb')
+        screenGrad.addColorStop(0.55, '#1d4ed8')
+        screenGrad.addColorStop(1, '#102a7a')
+    } else {
+        screenGrad.addColorStop(0, '#05080f')
+        screenGrad.addColorStop(0.75, '#070b14')
+        screenGrad.addColorStop(1, '#0d1729')
+    }
     ctx.fillStyle = screenGrad
     ctx.fill()
-    ctx.strokeStyle = '#1e293b'
+    ctx.strokeStyle = blueLit ? '#60a5fa' : '#1e293b'
     ctx.lineWidth = 3
     ctx.stroke()
 
-    // Subtle diagonal glass highlight across the black Octopus screen
+    // Subtle diagonal glass highlight across the blue-lit Octopus screen
     const sheen = ctx.createLinearGradient(34, 44, 240, 180)
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)')
-    sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.015)')
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)')
+    sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.03)')
     sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
     ctx.fillStyle = sheen
     ctx.fillRect(36, 46, 276, 210)
 
-    // Full fare `$10.8` in bold bright lavender-white
-    ctx.fillStyle = '#f0eaff'
+    // Full fare `$10.2` in crisp bright white
+    ctx.fillStyle = '#ffffff'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = '700 84px "Bahnschrift", Arial, sans-serif'
     ctx.fillText(`$${fullFare}`, 176, 114)
 
-    // Half / concession fare label + `$5.4` in soft luminous purple-pink / lavender-white
-    ctx.fillStyle = '#cbd5e1'
+    // Half / concession fare label + `$5.1`
+    ctx.fillStyle = '#dbeafe'
     ctx.textAlign = 'left'
     ctx.font = '700 18px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
     ctx.fillText('特惠', 50, 174)
     ctx.font = '700 11px Arial, sans-serif'
     ctx.fillText('Concession', 48, 192)
 
-    ctx.fillStyle = '#e5d4ff'
+    ctx.fillStyle = '#eff6ff'
     ctx.textAlign = 'center'
     ctx.font = '700 46px "Bahnschrift", Arial, sans-serif'
     ctx.fillText(`$${halfFare}`, 184, 182)
 
-    // Small bilingual prompt footer inside the black screen
-    ctx.fillStyle = '#7c8ea8'
+    // Small bilingual prompt footer inside the screen
+    ctx.fillStyle = blueLit ? '#bfdbfe' : '#7c8ea8'
     ctx.textAlign = 'left'
     ctx.font = '600 12px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
     ctx.fillText('請拍八達通卡  Tap Octopus Card', 50, 224)
@@ -1435,10 +1447,83 @@ export const createFleetPlateTexture = (plateText = 'VK 7596') => {
 }
 
 /**
- * Generates a clean white rectangular fleet registration sticker with red lettering (e.g. "VR 6284")
- * placed at the top-right of the curved glossy-black upper-deck LED display housing.
+ * Generates a white rectangular fleet registration plate/sticker with bold red sans-serif lettering
+ * (e.g. "VC 3277" on the upper-deck LED housing or "VT3493" on the lower-deck front fascia).
  */
-export const createFleetStickerTexture = (plateText = 'VR 6284') => {
+export const createFleetStickerTexture = (plateText = 'VC 3277', { roundedPlate = false } = {}) => {
+    if (roundedPlate) {
+        const canvasW = 432
+        const canvasH = 96
+        const canvas = makeCanvas(canvasW, canvasH)
+        const ctx = canvas.getContext('2d')
+        ctx.clearRect(0, 0, canvasW, canvasH)
+
+        // Flat matte white plastic rectangular plate with distinct rounded corners (non-reflective)
+        drawRoundedRectPath(ctx, 4, 4, canvasW - 8, canvasH - 8, 15)
+        ctx.fillStyle = '#f2f3f5'
+        ctx.fill()
+
+        ctx.strokeStyle = 'rgba(190, 195, 202, 0.55)'
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+
+        // Centered bold crimson-red sans-serif lettering at natural 1:1 scale with tight top/bottom padding
+        const tokens = String(plateText).trim().split(/\s+/).filter(Boolean)
+        ctx.save()
+        ctx.fillStyle = '#ad0d14'
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'alphabetic'
+        ctx.font = '700 100px Arial, "Helvetica Neue", "Segoe UI", sans-serif'
+
+        const charEntries = []
+        tokens.forEach((token, tIdx) => {
+            if (tIdx > 0) charEntries.push({ isSpace: true, width: 22 })
+            for (const ch of token) {
+                charEntries.push({ isSpace: false, ch, width: ctx.measureText(ch).width })
+            }
+        })
+
+        const visibleChars = charEntries.filter((e) => !e.isSpace)
+        const baseWidth = charEntries.reduce((sum, e) => sum + e.width, 0)
+        const targetWidth = 372
+        const gapCount = Math.max(1, visibleChars.length - 1)
+        const extraGap = visibleChars.length > 1
+            ? Math.min(4, Math.max(0, (targetWidth - baseWidth) / gapCount))
+            : 0
+        const totalWidth = baseWidth + extraGap * Math.max(0, visibleChars.length - 1)
+
+        const metrics = ctx.measureText(tokens.join('') || 'WA756')
+        const ascent = metrics.actualBoundingBoxAscent || 72
+        const descent = metrics.actualBoundingBoxDescent || 0
+        // Subtle organic depot-applied sticker alignment drift (tends slightly left/right or up/down)
+        const textBiasX = (Math.random() - 0.5) * 18
+        const textBiasY = (Math.random() - 0.5) * 5
+        const baselineY = canvasH * 0.5 + (ascent - descent) * 0.5 + textBiasY
+
+        let cursorX = (canvasW - totalWidth) * 0.5 + textBiasX
+        let seenVisible = 0
+        for (const entry of charEntries) {
+            if (entry.isSpace) {
+                cursorX += entry.width
+            } else {
+                if (seenVisible > 0) cursorX += extraGap
+                const charJitterX = (Math.random() - 0.5) * 2
+                const charJitterY = (Math.random() - 0.5) * 1.6
+                const charTilt = (Math.random() - 0.5) * 0.014
+                ctx.save()
+                ctx.translate(cursorX + entry.width * 0.5 + charJitterX, baselineY + charJitterY)
+                ctx.rotate(charTilt)
+                ctx.fillText(entry.ch, -entry.width * 0.5, 0)
+                ctx.restore()
+                cursorX += entry.width
+                seenVisible += 1
+            }
+        }
+        ctx.restore()
+
+        return finalizeTexture(canvas)
+    }
+
     const canvas = makeCanvas(256, 68)
     const ctx = canvas.getContext('2d')
     ctx.clearRect(0, 0, 256, 68)
@@ -1695,6 +1780,309 @@ export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
             ctx.fillText('屯門公路轉車站', 612, 251)
         }
     })
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the glowing KMB Enviro500 MMC driver cockpit instrument cluster texture:
+ * illuminated cyan-blue speedometer & tachometer rings, central digital info display,
+ * crisp green/amber/blue indicator telltales, and backlit lower rocker switches.
+ */
+export const createDriverDashboardTexture = () => {
+    const canvas = makeCanvas(512, 192)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#070b12'
+    ctx.fillRect(0, 0, 512, 192)
+
+    // Recessed instrument binnacle glow backdrop
+    const panelGrad = ctx.createLinearGradient(0, 12, 0, 180)
+    panelGrad.addColorStop(0, '#0c1628')
+    panelGrad.addColorStop(0.55, '#08101e')
+    panelGrad.addColorStop(1, '#05080f')
+    drawRoundedRectPath(ctx, 10, 10, 492, 172, 18)
+    ctx.fillStyle = panelGrad
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+
+    // Twin glowing circular analog gauges (Speedometer left, Tachometer right)
+    for (const [cx, label, value, needleAngle] of [
+        [114, 'KM/H', '42', -0.45],
+        [398, 'RPM', '1.4', -0.95],
+    ]) {
+        const cy = 92
+        const r = 56
+        const dialBg = ctx.createRadialGradient(cx, cy, 8, cx, cy, r)
+        dialBg.addColorStop(0, '#102446')
+        dialBg.addColorStop(0.75, '#091529')
+        dialBg.addColorStop(1, '#050b16')
+        ctx.fillStyle = dialBg
+        ctx.beginPath()
+        ctx.arc(cx, cy, r, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.strokeStyle = '#38bdf8'
+        ctx.lineWidth = 3.5
+        ctx.beginPath()
+        ctx.arc(cx, cy, r - 4, Math.PI * 0.78, Math.PI * 2.22)
+        ctx.stroke()
+
+        // Tick marks
+        ctx.strokeStyle = '#bae6fd'
+        ctx.lineWidth = 2
+        for (let t = 0; t <= 10; t++) {
+            const ang = Math.PI * 0.78 + (t / 10) * Math.PI * 1.44
+            ctx.beginPath()
+            ctx.moveTo(cx + Math.cos(ang) * (r - 14), cy + Math.sin(ang) * (r - 14))
+            ctx.lineTo(cx + Math.cos(ang) * (r - 6), cy + Math.sin(ang) * (r - 6))
+            ctx.stroke()
+        }
+
+        // Glowing red-orange needle
+        ctx.strokeStyle = '#fb7185'
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.moveTo(cx, cy)
+        ctx.lineTo(cx + Math.cos(needleAngle) * (r - 16), cy + Math.sin(needleAngle) * (r - 16))
+        ctx.stroke()
+
+        ctx.fillStyle = '#e0f2fe'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
+        ctx.fillText(value, cx, cy + 20)
+        ctx.fillStyle = '#7dd3fc'
+        ctx.font = '600 10px Arial, sans-serif'
+        ctx.fillText(label, cx, cy + 38)
+    }
+
+    // Center glowing blue-white digital LCD telemetry screen
+    drawRoundedRectPath(ctx, 190, 32, 132, 92, 8)
+    const lcdGrad = ctx.createLinearGradient(190, 32, 190, 124)
+    lcdGrad.addColorStop(0, '#1d4ed8')
+    lcdGrad.addColorStop(1, '#0f2862')
+    ctx.fillStyle = lcdGrad
+    ctx.fill()
+    ctx.strokeStyle = '#60a5fa'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    ctx.fillStyle = '#eff6ff'
+    ctx.textAlign = 'center'
+    ctx.font = '700 16px "Bahnschrift", Arial, sans-serif'
+    ctx.fillText('D  ·  AIR OK', 256, 62)
+    ctx.fillStyle = '#93c5fd'
+    ctx.font = '600 12px Arial, sans-serif'
+    ctx.fillText('DOOR CLOSED', 256, 86)
+    ctx.fillStyle = '#4ade80'
+    ctx.font = '700 13px Arial, sans-serif'
+    ctx.fillText('STOP READY', 256, 108)
+
+    // Lower illuminated switch indicators (green, blue, cyan, amber)
+    const switchColors = ['#22c55e', '#38bdf8', '#3b82f6', '#22c55e', '#f59e0b', '#38bdf8']
+    switchColors.forEach((col, i) => {
+        const sx = 192 + i * 22
+        ctx.fillStyle = col
+        ctx.fillRect(sx, 142, 14, 16)
+    })
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the bright cyan-white upper cockpit CCTV / route telemetry display mounted above
+ * the right driver dash (visible behind the steering wheel in the front-bay reference photo).
+ */
+export const createCockpitScreenTexture = () => {
+    const canvas = makeCanvas(256, 160)
+    const ctx = canvas.getContext('2d')
+
+    const bg = ctx.createLinearGradient(0, 0, 256, 160)
+    bg.addColorStop(0, '#dbeafe')
+    bg.addColorStop(0.55, '#93c5fd')
+    bg.addColorStop(1, '#3b82f6')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, 256, 160)
+
+    // Split quad-camera CCTV & route monitor grid
+    ctx.strokeStyle = '#1e3a8a'
+    ctx.lineWidth = 4
+    ctx.strokeRect(6, 6, 244, 148)
+    ctx.beginPath()
+    ctx.moveTo(128, 6)
+    ctx.lineTo(128, 154)
+    ctx.moveTo(6, 80)
+    ctx.lineTo(250, 80)
+    ctx.stroke()
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.65)'
+    ctx.fillRect(10, 10, 56, 18)
+    ctx.fillRect(132, 10, 56, 18)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 11px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('CAM 1', 16, 19)
+    ctx.fillText('UPPER', 138, 19)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the driver-side blue-lit electronic fare / Octopus controller screen
+ * mounted on the cockpit console right behind the front fare box.
+ */
+export const createDriverFareControllerTexture = (fullFare = '10.2') => {
+    const canvas = makeCanvas(192, 128)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#141923'
+    ctx.fillRect(0, 0, 192, 128)
+
+    drawRoundedRectPath(ctx, 12, 12, 112, 68, 6)
+    const lcd = ctx.createLinearGradient(12, 12, 12, 80)
+    lcd.addColorStop(0, '#38bdf8')
+    lcd.addColorStop(1, '#1d4ed8')
+    ctx.fillStyle = lcd
+    ctx.fill()
+
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 24px "Bahnschrift", Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(`$${fullFare}`, 68, 40)
+    ctx.font = '600 11px Arial, sans-serif'
+    ctx.fillStyle = '#e0f2fe'
+    ctx.fillText('KMB FARE', 68, 64)
+
+    // Compact keypad dots on right
+    ctx.fillStyle = '#cbd5e1'
+    for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 3; c++) {
+            ctx.fillRect(136 + c * 15, 16 + r * 22, 10, 14)
+        }
+    }
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the translucent alarm-red ribbed polycarbonate lens texture for the
+ * pill-shaped stop-bell indicator light at the bottom-center of the lower-deck LED shell,
+ * preserving visible internal mechanical detail (reflector cup, left socket clip, Fresnel ribs).
+ */
+export const createLowerStopBellLampTexture = () => {
+    const canvas = makeCanvas(256, 128)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 256, 128)
+
+    // Outer dark rubber bezel gasket framing the pill lens
+    drawRoundedRectPath(ctx, 4, 8, 248, 112, 56)
+    ctx.fillStyle = 'rgba(20, 4, 4, 0.92)'
+    ctx.fill()
+
+    // Deep saturated alarm-red translucent polycarbonate lens body
+    drawRoundedRectPath(ctx, 12, 16, 232, 96, 48)
+    const lensGrad = ctx.createRadialGradient(148, 64, 10, 128, 64, 118)
+    lensGrad.addColorStop(0, 'rgba(255, 22, 8, 0.76)')
+    lensGrad.addColorStop(0.45, 'rgba(232, 6, 6, 0.82)')
+    lensGrad.addColorStop(0.82, 'rgba(176, 0, 4, 0.88)')
+    lensGrad.addColorStop(1, 'rgba(110, 0, 2, 0.94)')
+    ctx.fillStyle = lensGrad
+    ctx.fill()
+
+    // Clip internal mechanical silhouettes & Fresnel optic ribs inside the pill lens
+    ctx.save()
+    drawRoundedRectPath(ctx, 14, 18, 228, 92, 46)
+    ctx.clip()
+
+    // Left-side internal metal socket clamp, contact strip & screw lug seen through the red lens
+    ctx.fillStyle = 'rgba(42, 4, 4, 0.62)'
+    drawRoundedRectPath(ctx, 34, 40, 62, 48, 12)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255, 110, 90, 0.42)'
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+
+    ctx.fillStyle = 'rgba(120, 18, 14, 0.55)'
+    ctx.beginPath()
+    ctx.arc(64, 64, 16, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255, 150, 120, 0.5)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    // Horizontal internal busbar / wiring bridge connecting left socket to right bulb housing
+    ctx.fillStyle = 'rgba(56, 6, 6, 0.52)'
+    ctx.fillRect(88, 56, 44, 16)
+
+    // Right-center circular parabolic reflector cup & filament/LED emitter ring
+    ctx.strokeStyle = 'rgba(255, 160, 110, 0.58)'
+    ctx.lineWidth = 3.5
+    ctx.beginPath()
+    ctx.arc(154, 64, 28, 0, Math.PI * 2)
+    ctx.stroke()
+
+    ctx.strokeStyle = 'rgba(90, 6, 4, 0.68)'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(154, 64, 21, 0, Math.PI * 2)
+    ctx.stroke()
+
+    // Central bulb filament hot-spot inside right reflector cup
+    const bulbCore = ctx.createRadialGradient(154, 64, 2, 154, 64, 22)
+    bulbCore.addColorStop(0, 'rgba(255, 245, 196, 0.92)')
+    bulbCore.addColorStop(0.32, 'rgba(255, 140, 32, 0.72)')
+    bulbCore.addColorStop(0.7, 'rgba(255, 18, 6, 0.35)')
+    bulbCore.addColorStop(1, 'rgba(220, 0, 0, 0)')
+    ctx.fillStyle = bulbCore
+    ctx.beginPath()
+    ctx.arc(154, 64, 22, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Vertical molded Fresnel prismatic lens ribs across the curved polycarbonate cover
+    for (let x = 22; x < 236; x += 9) {
+        ctx.fillStyle = 'rgba(255, 90, 70, 0.16)'
+        ctx.fillRect(x, 16, 2.5, 96)
+        ctx.fillStyle = 'rgba(55, 0, 0, 0.24)'
+        ctx.fillRect(x + 3.5, 16, 2, 96)
+    }
+
+    // Crisp curved top glossy acrylic reflection streak
+    drawRoundedRectPath(ctx, 28, 22, 200, 14, 7)
+    ctx.fillStyle = 'rgba(255, 210, 205, 0.26)'
+    ctx.fill()
+
+    ctx.restore()
+
+    // Inner bright ruby rim bevel
+    drawRoundedRectPath(ctx, 13, 17, 230, 94, 47)
+    ctx.strokeStyle = 'rgba(255, 80, 65, 0.55)'
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates a soft feathered pure alarm-red radial glow sprite for the lower-deck
+ * overhead stop-bell indicator light when passengers ring the bell.
+ */
+export const createRedGlowHaloTexture = () => {
+    const canvas = makeCanvas(128, 128)
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, 128, 128)
+
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62)
+    g.addColorStop(0, 'rgba(255, 36, 12, 0.92)')
+    g.addColorStop(0.32, 'rgba(240, 8, 4, 0.62)')
+    g.addColorStop(0.68, 'rgba(200, 0, 0, 0.2)')
+    g.addColorStop(1, 'rgba(180, 0, 0, 0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 128, 128)
 
     return finalizeTexture(canvas)
 }

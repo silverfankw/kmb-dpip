@@ -19,7 +19,7 @@ export const CABIN_DIMENSIONS = {
     floorY: -1.1,
     ceilingY: 1.08,
     upperFloorY: -1.04,
-    upperCeilingY: 0.78,
+    upperCeilingY: 0.98,
     frontBulkheadZ: -6.8,
     upperFrontBulkheadZ: -5.75,
     rearZ: 3.8,
@@ -35,18 +35,18 @@ export const CAMERA_VIEWPOINTS = {
     'lower-front': {
         id: 'lower-front',
         deck: 'lower',
-        cameraX: -0.09,
-        cameraZ: -1.45,
-        baseCamY: 0.03,
-        basePitch: 0.09, // Subtle low-angle upward tilt along the arched ceiling toward the front display
+        cameraX: -0.02,
+        cameraZ: -2.05,
+        baseCamY: 0.06,
+        basePitch: 0.03, // Fronter aisle perspective looking past the route screen straight into the front bay
     },
     'upper-deck': {
         id: 'upper-deck',
         deck: 'upper',
         cameraX: 0,
-        cameraZ: 0.72,
-        baseCamY: 0.24,
-        basePitch: 0,
+        cameraZ: 0.96,
+        baseCamY: 0.28,
+        basePitch: 0.03,
     },
 }
 
