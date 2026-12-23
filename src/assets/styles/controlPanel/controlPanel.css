@@ -701,7 +701,41 @@
     }
 
     .control-panel[data-desktop-collapsed="true"] .control-panel__desktop-header {
-        gap: 24px;
+        gap: 16px;
+    }
+
+    .control-panel[data-desktop-collapsed="true"] .control-panel__active-alerts {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        flex: none;
+        flex-wrap: nowrap;
+        justify-content: center;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .control-panel[data-desktop-collapsed="true"] .control-panel__active-alerts:empty {
+        display: none;
+    }
+
+    .control-panel[data-desktop-collapsed="true"][data-desktop-position="left"] .control-panel__active-alerts {
+        left: 0;
+        transform: none;
+        justify-content: flex-start;
+    }
+
+    .control-panel[data-desktop-collapsed="true"][data-desktop-position="right"] .control-panel__active-alerts {
+        left: auto;
+        right: 0;
+        transform: none;
+        justify-content: flex-end;
+    }
+
+    .control-panel[data-desktop-collapsed="true"] .control-panel__alert-badge {
+        backdrop-filter: blur(10px);
+        box-shadow: var(--shadow-3);
     }
 
     .control-panel__desktop-header .control-button {

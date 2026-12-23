@@ -20,6 +20,7 @@ export const ROUTE_TYPE_DEFINITIONS = {
         { code: 'WHC', en: 'Western Harbour Crossing', zh: '西隧', dotColor: '#027233', row: 1 },
         { code: 'OVN', en: 'Overnight', zh: '通宵', dotColor: '#18181b', dotRing: '#94a3b8', row: 1 },
         { code: 'PREM', en: 'Premium', zh: '豪華', dotColor: '#DFA642', row: 1 },
+        { code: 'HOSP', en: 'Hospital', zh: '醫院', dotColor: '#FF0000', row: 1 },
         // Row 2: airport, border, shuttle, external, disney, tourism
         { code: 'AIR', en: 'Airport', zh: '機場', dotColor: '#0A2163', dotRing: '#FFFF00', row: 2 },
         { code: 'AOVN', en: 'Airport Overnight', zh: '機場通宵', dotColor: '#18181b', dotRing: '#DED702', row: 2 },
@@ -50,6 +51,7 @@ export const ROUTE_TYPE_DEFINITIONS = {
         { code: 'RESI', en: 'Residential', zh: '居民接駁', dotColor: '#CF0001', row: 1 },
         { code: 'HERI', en: 'Heritage', zh: '觀光城巴', dotColor: '#F78325', row: 1 },
         { code: 'PEAK', en: 'Peak', zh: '山頂', dotColor: '#3CC3D9', row: 1 },
+        { code: 'HOSP', en: 'Hospital', zh: '醫院', dotColor: '#FF0000', row: 1 },
         // Row 2: airport, border, external, disney
         { code: 'AIR', en: 'Airport', zh: '機場', dotColor: '#BB2B44', row: 2 },
         { code: 'AOVN', en: 'Airport Overnight', zh: '機場通宵', dotColor: '#18181b', dotRing: '#BB2B44', row: 2 },

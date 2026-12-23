@@ -2,14 +2,13 @@ export const footerConfig = {
     zh: {
         repoLabel: 'silverfankw/kmb-dpip @ 2026',
         repoUrl: 'https://github.com/silverfankw/kmb-dpip',
-        versionHistoryLabel: '版本歷史',
         keyboardShortcutLabel: '快捷指令',
         helpLabel: '使用說明與快捷指令',
         note: [
             '建議使用 16:9 螢幕瀏覽以獲得最佳使用體驗。',
         ],
         legal: [
-            '開發者不保證內容之準確性與服務穩定性，亦不對使用本工具所產生之任何損害承擔責任。',
+            '者不保證內容之準確性與服務穩定性，亦不對使用本工具所產生之任何損害承擔責任。',
         ],
         shortcuts: [
             { keys: ['←'], label: '上一站' },
@@ -35,7 +34,6 @@ export const footerConfig = {
     en: {
         repoLabel: 'silverfankw/kmb-dpip @ 2026',
         repoUrl: 'https://github.com/silverfankw/kmb-dpip',
-        versionHistoryLabel: 'Version history',
         keyboardShortcutLabel: 'Shortcut',
         helpLabel: 'Help / Shortcut',
         note: [
@@ -77,7 +75,7 @@ export const appTextConfig = {
         companyNames: { kmb: '九巴', ctb: '城巴 (Beta)' },
         ctbMainMonitor: '城巴主螢幕（暫未提供）',
         ctbAuxMonitor: '城巴輔螢幕（暫未提供）',
-        appSubtitle: '動態乘客資訊顯示屏模擬器',
+        appSubtitle: '動態資訊顯示屏報站模擬器',
         settings: '設定',
         dayMode: '日間模式',
         nightMode: '夜間模式',
@@ -165,7 +163,7 @@ export const appTextConfig = {
         companyNames: { kmb: 'KMB', ctb: 'CTB (Beta)' },
         ctbMainMonitor: 'CTB main monitor (not implemented yet)',
         ctbAuxMonitor: 'CTB auxiliary monitor (not implemented yet)',
-        appSubtitle: 'Passenger information simulator',
+        appSubtitle: 'Bus Stop Reporter Simulator',
         settings: 'Settings',
         dayMode: 'Day mode',
         nightMode: 'Night mode',

@@ -1,6 +1,6 @@
 const DATABASE = 'dpip-route-data'
 const STORE = 'datasets'
-const KEY = 'last-good-v4'
+const KEY = 'last-good-v5'
 const TIMEOUT = 5000
 
 const transact = (mode, operation) => new Promise((resolve, reject) => {

@@ -1698,6 +1698,64 @@ export const createUpperDeckSeatStickerTexture = () => {
  * Generates the Hong Kong bus terminus & passing red KMB double-decker exterior panorama
  * seen through the upper-deck front windscreen in the VK 7596 reference photo.
  */
+const drawExteriorWhiteDotMatrixSign = (ctx, x, y, w, h, { routeDigits, routeSuffix, destZh, destEn, isLight }) => {
+    ctx.save()
+
+    // Matte-black LED destination board backing
+    ctx.fillStyle = '#07090d'
+    ctx.fillRect(x, y, w, h)
+
+    // Subtle unlit LED matrix dot grid across the dark board
+    ctx.fillStyle = isLight ? 'rgba(72, 78, 88, 0.42)' : 'rgba(56, 62, 72, 0.48)'
+    const pitch = 2.5
+    for (let gy = y + 2; gy < y + h - 1; gy += pitch) {
+        for (let gx = x + 2; gx < x + w - 1; gx += pitch) {
+            ctx.fillRect(gx, gy, 1.2, 1.2)
+        }
+    }
+
+    // Crisp un-scaled bright white LED text matching KMB layout (large route left, stacked ZH/EN right)
+    ctx.fillStyle = '#ffffff'
+    ctx.shadowColor = isLight ? 'rgba(225, 240, 255, 0.45)' : 'rgba(220, 238, 255, 0.75)'
+    ctx.shadowBlur = isLight ? 2 : 3.5
+    ctx.textBaseline = 'alphabetic'
+
+    // Left column: large full-height route digits + slightly shorter bottom-aligned suffix letter
+    ctx.textAlign = 'left'
+    ctx.font = '700 28px "Bahnschrift", "Arial Narrow", Arial, sans-serif'
+    ctx.fillText(routeDigits, x + 7, y + h - 7)
+    const digitsWidth = ctx.measureText(routeDigits).width
+    if (routeSuffix) {
+        ctx.font = '700 21px "Bahnschrift", "Arial Narrow", Arial, sans-serif'
+        ctx.fillText(routeSuffix, x + 8 + digitsWidth, y + h - 7)
+    }
+
+    // Right column: top spaced Traditional Chinese destination + bottom all-caps English destination
+    const rightLeft = x + 64
+    const rightCenter = rightLeft + (x + w - 4 - rightLeft) * 0.5
+    ctx.textAlign = 'center'
+    ctx.font = '700 17px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
+    ctx.fillText(destZh, rightCenter, y + 19)
+
+    ctx.font = '700 10.5px "Bahnschrift", "Arial Narrow", Arial, sans-serif'
+    ctx.fillText(destEn, rightCenter, y + h - 7)
+
+    // Fine dark PCB dot-matrix mask lines to break text cleanly into discrete white LED dots
+    ctx.shadowBlur = 0
+    ctx.fillStyle = 'rgba(7, 9, 13, 0.56)'
+    for (let gx = x; gx < x + w; gx += pitch) {
+        ctx.fillRect(gx, y, 0.9, h)
+    }
+    for (let gy = y; gy < y + h; gy += pitch) {
+        ctx.fillRect(x, gy, w, 0.9)
+    }
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+    ctx.restore()
+}
+
 export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
     const canvas = getOrCreateThemeCanvas(`upper-front:${isLight ? 'light' : 'dark'}`, 1024, 512, (ctx) => {
         if (isLight) {
@@ -1737,14 +1795,14 @@ export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
             ctx.fillStyle = '#182028'
             ctx.fillRect(bx + 14, by + 16, bw - 28, 92)
 
-            // Glowing amber LED route sign ("58X  屯門公路轉車站")
-            ctx.fillStyle = '#090d12'
-            ctx.fillRect(bx + 18, by + 114, bw - 36, 40)
-            ctx.fillStyle = '#fbbf24'
-            ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
-            ctx.fillText('58X', bx + 28, by + 142)
-            ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
-            ctx.fillText('屯門公路轉車站', bx + 84, by + 140)
+            // White dot-matrix exterior LED destination sign ("29M  新 蒲 崗 / SAN PO KONG")
+            drawExteriorWhiteDotMatrixSign(ctx, bx + 18, by + 114, bw - 36, 40, {
+                routeDigits: '29',
+                routeSuffix: 'M',
+                destZh: '新 蒲 崗',
+                destEn: 'SAN PO KONG',
+                isLight: true,
+            })
 
             // Silver heartbeat ribbon & lower windscreen
             ctx.fillStyle = '#e2e8f0'
@@ -1771,13 +1829,15 @@ export const createUpperDeckFrontExteriorTexture = (isLight = false) => {
             // Illuminated red bus ahead at night
             ctx.fillStyle = '#69121a'
             ctx.fillRect(528, 118, 228, 278)
-            ctx.fillStyle = '#070a0f'
-            ctx.fillRect(546, 226, 192, 38)
-            ctx.fillStyle = '#f59e0b'
-            ctx.font = '700 22px "Bahnschrift", Arial, sans-serif'
-            ctx.fillText('58X', 558, 253)
-            ctx.font = '700 16px "Noto Sans HK", "Microsoft JhengHei", sans-serif'
-            ctx.fillText('屯門公路轉車站', 612, 251)
+
+            // White dot-matrix exterior LED destination sign ("29M  新 蒲 崗 / SAN PO KONG")
+            drawExteriorWhiteDotMatrixSign(ctx, 546, 226, 192, 38, {
+                routeDigits: '29',
+                routeSuffix: 'M',
+                destZh: '新 蒲 崗',
+                destEn: 'SAN PO KONG',
+                isLight: false,
+            })
         }
     })
 
@@ -1984,13 +2044,13 @@ export const createLowerStopBellLampTexture = () => {
     ctx.fillStyle = 'rgba(20, 4, 4, 0.92)'
     ctx.fill()
 
-    // Deep saturated alarm-red translucent polycarbonate lens body
+    // Deep saturated blood-red translucent polycarbonate lens body
     drawRoundedRectPath(ctx, 12, 16, 232, 96, 48)
     const lensGrad = ctx.createRadialGradient(148, 64, 10, 128, 64, 118)
-    lensGrad.addColorStop(0, 'rgba(255, 22, 8, 0.76)')
-    lensGrad.addColorStop(0.45, 'rgba(232, 6, 6, 0.82)')
-    lensGrad.addColorStop(0.82, 'rgba(176, 0, 4, 0.88)')
-    lensGrad.addColorStop(1, 'rgba(110, 0, 2, 0.94)')
+    lensGrad.addColorStop(0, 'rgba(195, 8, 12, 0.78)')
+    lensGrad.addColorStop(0.45, 'rgba(155, 4, 8, 0.84)')
+    lensGrad.addColorStop(0.82, 'rgba(110, 0, 4, 0.9)')
+    lensGrad.addColorStop(1, 'rgba(68, 0, 3, 0.95)')
     ctx.fillStyle = lensGrad
     ctx.fill()
 
@@ -2000,33 +2060,33 @@ export const createLowerStopBellLampTexture = () => {
     ctx.clip()
 
     // Left-side internal metal socket clamp, contact strip & screw lug seen through the red lens
-    ctx.fillStyle = 'rgba(42, 4, 4, 0.62)'
+    ctx.fillStyle = 'rgba(34, 3, 4, 0.66)'
     drawRoundedRectPath(ctx, 34, 40, 62, 48, 12)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(255, 110, 90, 0.42)'
+    ctx.strokeStyle = 'rgba(180, 40, 44, 0.42)'
     ctx.lineWidth = 2.5
     ctx.stroke()
 
-    ctx.fillStyle = 'rgba(120, 18, 14, 0.55)'
+    ctx.fillStyle = 'rgba(92, 10, 14, 0.58)'
     ctx.beginPath()
     ctx.arc(64, 64, 16, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(255, 150, 120, 0.5)'
+    ctx.strokeStyle = 'rgba(196, 56, 58, 0.48)'
     ctx.lineWidth = 2
     ctx.stroke()
 
     // Horizontal internal busbar / wiring bridge connecting left socket to right bulb housing
-    ctx.fillStyle = 'rgba(56, 6, 6, 0.52)'
+    ctx.fillStyle = 'rgba(42, 4, 6, 0.56)'
     ctx.fillRect(88, 56, 44, 16)
 
     // Right-center circular parabolic reflector cup & filament/LED emitter ring
-    ctx.strokeStyle = 'rgba(255, 160, 110, 0.58)'
+    ctx.strokeStyle = 'rgba(204, 64, 60, 0.54)'
     ctx.lineWidth = 3.5
     ctx.beginPath()
     ctx.arc(154, 64, 28, 0, Math.PI * 2)
     ctx.stroke()
 
-    ctx.strokeStyle = 'rgba(90, 6, 4, 0.68)'
+    ctx.strokeStyle = 'rgba(72, 4, 6, 0.72)'
     ctx.lineWidth = 3
     ctx.beginPath()
     ctx.arc(154, 64, 21, 0, Math.PI * 2)
@@ -2034,10 +2094,10 @@ export const createLowerStopBellLampTexture = () => {
 
     // Central bulb filament hot-spot inside right reflector cup
     const bulbCore = ctx.createRadialGradient(154, 64, 2, 154, 64, 22)
-    bulbCore.addColorStop(0, 'rgba(255, 245, 196, 0.92)')
-    bulbCore.addColorStop(0.32, 'rgba(255, 140, 32, 0.72)')
-    bulbCore.addColorStop(0.7, 'rgba(255, 18, 6, 0.35)')
-    bulbCore.addColorStop(1, 'rgba(220, 0, 0, 0)')
+    bulbCore.addColorStop(0, 'rgba(220, 22, 26, 0.88)')
+    bulbCore.addColorStop(0.32, 'rgba(182, 10, 14, 0.74)')
+    bulbCore.addColorStop(0.7, 'rgba(130, 0, 6, 0.4)')
+    bulbCore.addColorStop(1, 'rgba(100, 0, 4, 0)')
     ctx.fillStyle = bulbCore
     ctx.beginPath()
     ctx.arc(154, 64, 22, 0, Math.PI * 2)
@@ -2045,22 +2105,22 @@ export const createLowerStopBellLampTexture = () => {
 
     // Vertical molded Fresnel prismatic lens ribs across the curved polycarbonate cover
     for (let x = 22; x < 236; x += 9) {
-        ctx.fillStyle = 'rgba(255, 90, 70, 0.16)'
+        ctx.fillStyle = 'rgba(175, 22, 28, 0.16)'
         ctx.fillRect(x, 16, 2.5, 96)
-        ctx.fillStyle = 'rgba(55, 0, 0, 0.24)'
+        ctx.fillStyle = 'rgba(42, 0, 2, 0.28)'
         ctx.fillRect(x + 3.5, 16, 2, 96)
     }
 
-    // Crisp curved top glossy acrylic reflection streak
+    // Subtle curved top acrylic sheen tinted crimson so it doesn't wash out the red
     drawRoundedRectPath(ctx, 28, 22, 200, 14, 7)
-    ctx.fillStyle = 'rgba(255, 210, 205, 0.26)'
+    ctx.fillStyle = 'rgba(180, 28, 34, 0.16)'
     ctx.fill()
 
     ctx.restore()
 
-    // Inner bright ruby rim bevel
+    // Inner deep crimson rim bevel
     drawRoundedRectPath(ctx, 13, 17, 230, 94, 47)
-    ctx.strokeStyle = 'rgba(255, 80, 65, 0.55)'
+    ctx.strokeStyle = 'rgba(175, 22, 28, 0.55)'
     ctx.lineWidth = 2.5
     ctx.stroke()
 
@@ -2068,8 +2128,8 @@ export const createLowerStopBellLampTexture = () => {
 }
 
 /**
- * Generates a soft feathered pure alarm-red radial glow sprite for the lower-deck
- * overhead stop-bell indicator light when passengers ring the bell.
+ * Generates a soft feathered deep blood-red radial glow sprite contained inside the
+ * lower-deck overhead stop-bell indicator shell when passengers ring the bell.
  */
 export const createRedGlowHaloTexture = () => {
     const canvas = makeCanvas(128, 128)
@@ -2077,12 +2137,261 @@ export const createRedGlowHaloTexture = () => {
     ctx.clearRect(0, 0, 128, 128)
 
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62)
-    g.addColorStop(0, 'rgba(255, 36, 12, 0.92)')
-    g.addColorStop(0.32, 'rgba(240, 8, 4, 0.62)')
-    g.addColorStop(0.68, 'rgba(200, 0, 0, 0.2)')
-    g.addColorStop(1, 'rgba(180, 0, 0, 0)')
+    g.addColorStop(0, 'rgba(190, 10, 14, 0.92)')
+    g.addColorStop(0.32, 'rgba(145, 4, 8, 0.62)')
+    g.addColorStop(0.68, 'rgba(98, 0, 4, 0.22)')
+    g.addColorStop(1, 'rgba(75, 0, 2, 0)')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, 128, 128)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the molded cool light-grey fiberglass side destination sign box (電牌箱)
+ * mounted along the lower-deck left window ledge, with chamfered perimeter bevel,
+ * shallow embossed horizontal recess groove, and recessed Phillips mounting screws.
+ */
+export const createSideSignBoxTexture = () => {
+    const w = 1024
+    const h = 256
+    const canvas = makeCanvas(w, h)
+    const ctx = canvas.getContext('2d')
+
+    // Satin molded fiberglass cool-grey/off-white base gradient
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, h)
+    baseGrad.addColorStop(0, '#dfe4e8')
+    baseGrad.addColorStop(0.18, '#d6dce1')
+    baseGrad.addColorStop(0.82, '#cbd1d7')
+    baseGrad.addColorStop(1, '#bcc3ca')
+    ctx.fillStyle = baseGrad
+    ctx.fillRect(0, 0, w, h)
+
+    // Subtle horizontal molded shading near left/right chamfered ends
+    const endShadeL = ctx.createLinearGradient(0, 0, 26, 0)
+    endShadeL.addColorStop(0, 'rgba(130, 140, 150, 0.34)')
+    endShadeL.addColorStop(0.45, 'rgba(245, 248, 252, 0.22)')
+    endShadeL.addColorStop(1, 'rgba(245, 248, 252, 0)')
+    ctx.fillStyle = endShadeL
+    ctx.fillRect(0, 0, 26, h)
+
+    const endShadeR = ctx.createLinearGradient(w, 0, w - 26, 0)
+    endShadeR.addColorStop(0, 'rgba(120, 130, 140, 0.36)')
+    endShadeR.addColorStop(0.45, 'rgba(245, 248, 252, 0.18)')
+    endShadeR.addColorStop(1, 'rgba(245, 248, 252, 0)')
+    ctx.fillStyle = endShadeR
+    ctx.fillRect(w - 26, 0, 26, h)
+
+    // Subtle top bevel highlight & bottom lip shadow
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+    ctx.fillRect(0, 0, w, 7)
+    ctx.fillStyle = 'rgba(110, 118, 128, 0.28)'
+    ctx.fillRect(0, 7, w, 2)
+    ctx.fillStyle = 'rgba(95, 102, 112, 0.42)'
+    ctx.fillRect(0, h - 6, w, 6)
+
+    // Subtle molded plastic micro-grain
+    for (let i = 0; i < 420; i++) {
+        const gx = (i * 197) % w
+        const gy = (i * 89) % h
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(90,98,108,0.06)'
+        ctx.fillRect(gx, gy, 2, 2)
+    }
+
+    // Shallow embossed horizontal rounded-rectangle groove across the middle of the panel
+    const gx = 92
+    const gy = 104
+    const gw = w - 184
+    const gh = 54
+    const gr = 12
+
+    // Outer recessed bevel shadow (top/left)
+    ctx.save()
+    drawRoundedRectPath(ctx, gx, gy, gw, gh, gr)
+    const grooveGrad = ctx.createLinearGradient(0, gy, 0, gy + gh)
+    grooveGrad.addColorStop(0, '#c2c9d0')
+    grooveGrad.addColorStop(0.24, '#cdd3d9')
+    grooveGrad.addColorStop(0.78, '#d4dadf')
+    grooveGrad.addColorStop(1, '#dce1e6')
+    ctx.fillStyle = grooveGrad
+    ctx.fill()
+    ctx.clip()
+
+    // Crisp recessed top & left inner wall shadow
+    drawRoundedRectPath(ctx, gx + 1, gy + 1, gw - 2, gh - 2, gr - 1)
+    ctx.strokeStyle = 'rgba(118, 126, 136, 0.58)'
+    ctx.lineWidth = 3.5
+    ctx.stroke()
+
+    // Soft bright inner shadow offset upward so bottom lip catches ceiling light
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'
+    ctx.lineWidth = 3
+    drawRoundedRectPath(ctx, gx - 1, gy - 2, gw + 2, gh, gr)
+    ctx.stroke()
+    ctx.restore()
+
+    // Subtle crisp lower bevel rim highlight just outside the bottom of the embossed slot
+    drawRoundedRectPath(ctx, gx, gy + 1, gw, gh, gr)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    // Recessed silver Phillips-head mounting screws (matching photo: left column + front column)
+    const drawPhillipsScrew = (sx, sy) => {
+        // Dark countersunk hole shadow
+        ctx.fillStyle = 'rgba(62, 68, 76, 0.68)'
+        ctx.beginPath()
+        ctx.arc(sx, sy, 9.5, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Slight light lip on lower countersink rim
+        ctx.strokeStyle = 'rgba(245, 248, 252, 0.55)'
+        ctx.lineWidth = 1.2
+        ctx.beginPath()
+        ctx.arc(sx, sy, 9.8, 0.25, Math.PI - 0.25)
+        ctx.stroke()
+
+        // Brushed silver dome head
+        const headGrad = ctx.createRadialGradient(sx - 2, sy - 2, 1, sx, sy, 7.5)
+        headGrad.addColorStop(0, '#eef2f6')
+        headGrad.addColorStop(0.6, '#b8c0c8')
+        headGrad.addColorStop(1, '#687078')
+        ctx.fillStyle = headGrad
+        ctx.beginPath()
+        ctx.arc(sx, sy, 7.2, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Phillips cross (+) recess
+        ctx.strokeStyle = 'rgba(38, 42, 48, 0.88)'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.moveTo(sx - 4.2, sy)
+        ctx.lineTo(sx + 4.2, sy)
+        ctx.moveTo(sx, sy - 4.2)
+        ctx.lineTo(sx, sy + 4.2)
+        ctx.stroke()
+    }
+
+    drawPhillipsScrew(52, 48)
+    drawPhillipsScrew(52, h - 48)
+    drawPhillipsScrew(w - 52, 48)
+    drawPhillipsScrew(w - 52, h - 48)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the vertical white/red KMB door-post safety sticker ("緊握扶手" / Hold Handrail)
+ * mounted on the silver rotary door actuator column of the lower-deck entrance door.
+ */
+export const createDoorPostStickerTexture = () => {
+    const canvas = makeCanvas(64, 256)
+    const ctx = canvas.getContext('2d')
+
+    ctx.fillStyle = '#f8fafc'
+    ctx.fillRect(0, 0, 64, 256)
+    ctx.strokeStyle = '#cbd5e1'
+    ctx.lineWidth = 2
+    ctx.strokeRect(1, 1, 62, 254)
+
+    // Red warning triangle/header badge at top
+    ctx.fillStyle = '#b91c1c'
+    ctx.fillRect(6, 8, 52, 42)
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.moveTo(32, 14)
+    ctx.lineTo(48, 42)
+    ctx.lineTo(16, 42)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#b91c1c'
+    ctx.font = 'bold 20px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('!', 32, 33)
+
+    // Vertical Traditional Chinese warning text
+    ctx.fillStyle = '#1e293b'
+    ctx.font = 'bold 26px "Noto Sans TC", "Microsoft JhengHei", sans-serif'
+    const chars = ['緊', '握', '扶', '手']
+    chars.forEach((ch, idx) => {
+        ctx.fillText(ch, 32, 74 + idx * 32)
+    })
+
+    // Small red divider & English label
+    ctx.fillStyle = '#b91c1c'
+    ctx.fillRect(10, 198, 44, 3)
+    ctx.fillStyle = '#334155'
+    ctx.font = 'bold 10px sans-serif'
+    ctx.fillText('HOLD', 32, 216)
+    ctx.fillText('HANDRAIL', 32, 232)
+
+    return finalizeTexture(canvas)
+}
+
+/**
+ * Generates the horizontal black wheelchair-bay stop bell button faceplate clamped onto
+ * the lower-left yellow handrail, featuring the blue wheelchair accessibility icon and
+ * flanking silver mounting rivets (matching KMB ATENU wheelchair bay photo).
+ */
+export const createWheelchairBellTexture = () => {
+    const canvas = makeCanvas(128, 64)
+    const ctx = canvas.getContext('2d')
+
+    // Matte-black molded clamp body
+    ctx.fillStyle = '#14171c'
+    ctx.fillRect(0, 0, 128, 64)
+
+    // Subtle top/bottom bevel highlight on black housing
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'
+    ctx.fillRect(0, 2, 128, 4)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+    ctx.fillRect(0, 58, 128, 6)
+
+    // Blue square wheelchair stop button in center
+    drawRoundedRectPath(ctx, 42, 10, 44, 44, 6)
+    const btnGrad = ctx.createLinearGradient(42, 10, 42, 54)
+    btnGrad.addColorStop(0, '#2563eb')
+    btnGrad.addColorStop(1, '#1d4ed8')
+    ctx.fillStyle = btnGrad
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(147, 197, 253, 0.5)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    // Crisp white wheelchair pictogram
+    ctx.strokeStyle = '#ffffff'
+    ctx.fillStyle = '#ffffff'
+    ctx.lineWidth = 3
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    // Head
+    ctx.beginPath()
+    ctx.arc(62, 20, 3, 0, Math.PI * 2)
+    ctx.fill()
+    // Back, seat & leg
+    ctx.beginPath()
+    ctx.moveTo(62, 24)
+    ctx.lineTo(62, 34)
+    ctx.lineTo(71, 34)
+    ctx.lineTo(74, 43)
+    ctx.stroke()
+    // Wheel arc
+    ctx.beginPath()
+    ctx.arc(61, 39, 7.5, 0.35, Math.PI * 1.45)
+    ctx.stroke()
+
+    // Flanking metallic silver screw rivets on left & right of black clamp
+    for (const rx of [16, 112]) {
+        ctx.fillStyle = '#d1d5db'
+        ctx.beginPath()
+        ctx.arc(rx, 32, 3.8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#4b5563'
+        ctx.beginPath()
+        ctx.arc(rx, 32, 1.6, 0, Math.PI * 2)
+        ctx.fill()
+    }
 
     return finalizeTexture(canvas)
 }
